@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **CDAL & BSX Hub (`requests.html`) & Feature Requests Backend**: Added a seventh **Feature Requests** tab (`requests.html`, `requests.js`) to the static Hub for Ratrider's enrolled mods, plus direct `Requests` links on Ratrider's rows in `mods.html`. New submissions are protected by Cloudflare Turnstile and held in a private `pending` queue inside the `cdal-feature-requests` Cloudflare Worker and D1 database (`tools/feature-requests-worker/`), appearing for public one-click voting and maintainer status updates (`accepted`, `planned`, `shipped`) only after acceptance via `requests.html?admin`.
+
 ## 0.9.2
 
 CDAL 0.9.2 (Public Beta, with CDAL Studio 0.9.2, BSX / BSX Lua / BSX Overlay 0.7.2 Public Alpha, Experimental default-off BSX Overlay 0.7.2, and Experimental Test `game.vfx` v2) brings **Crimson Frame** (`crimson_frame`), BSX Lua `0.7.2` camera/photo/VFX/Havok/lifecycle fixes (`PF-144` through `PF-149`), BSX Overlay slow-launch deadlines (`PF-147`), the `read store32` recipe op (`PF-142`), zero remaining single-fallback IDs on `1.0.0.4014`, `bsx_checked` on all 15 known game builds, and verified public data-delivery checks (`PF-140`).

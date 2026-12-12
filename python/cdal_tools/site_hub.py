@@ -1,4 +1,4 @@
-"""Static HTML/CSS/JS renderer for the unified 6-tab CDAL, BSX & BSX Lua hub."""
+"""Static HTML/CSS/JS renderer for the unified 7-tab CDAL, BSX & BSX Lua hub."""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ PAGES = (
     ("examples.html", "Examples & Cookbook"),
     ("game-builds.html", "Game Builds & IDs"),
     ("mods.html", "Enrolled Mods"),
+    ("requests.html", "Feature Requests"),
 )
 
 REPO_URL = "https://github.com/cdal-dev/CDAL"
@@ -38,6 +39,9 @@ RELEASES_URL = "https://github.com/cdal-dev/CDAL/releases"
 ENROLL_GUIDE_URL = "https://github.com/cdal-dev/CDAL/blob/main/docs/guides/ENROLL.md"
 ENROLL_FORM_URL = "https://github.com/cdal-dev/CDAL/issues/new?template=enroll-mod.yml"
 API_ISSUE_FORM_URL = "https://github.com/cdal-dev/CDAL/issues/new?template=lua-api-issue.yml"
+FEATURE_REQUESTS_AUTHOR = "Ratrider"
+FEATURE_REQUESTS_API_URL = "https://cdal-feature-requests.cdmw-workbench.workers.dev"
+FEATURE_REQUESTS_TURNSTILE_SITEKEY = "0x4AAAAAAGszJqzMydnNy2IX"
 
 CSS = """\
 /* CDAL design tokens, matched to studio/app/src/app.css */
@@ -547,6 +551,82 @@ tbody tr:hover td { background: var(--side); }
   .docs-nav-list.is-open { display: block; }
   .docs-article { padding: 20px 18px; }
   .docs-pager { grid-template-columns: 1fr; }
+}
+
+/* Feature Requests */
+.fr-stack { display: grid; gap: 12px; }
+.fr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.fr-card { display: flex; align-items: flex-start; gap: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.fr-vote-btn {
+  flex: 0 0 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 8px 6px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--side); color: var(--text);
+  cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.fr-vote-btn:hover:not(:disabled) { background: var(--sel); border-color: var(--accent); }
+.fr-vote-btn[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--accent);
+}
+.fr-vote-btn:disabled { opacity: 0.68; cursor: not-allowed; }
+.fr-vote-arrow { font-size: 11px; line-height: 1; }
+.fr-vote-cnt { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.fr-vote-lbl { font-size: 11px; opacity: 0.85; line-height: 1.1; }
+.fr-card-body { flex: 1 1 auto; min-width: 0; }
+.fr-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.fr-mod-pill {
+  display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 500;
+  padding: 2px 7px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--side); color: var(--text); cursor: pointer;
+}
+.fr-mod-pill:hover { border-color: var(--accent); color: var(--accent); }
+.fr-nexus-link { margin-left: auto; font-size: 12px; color: var(--muted); }
+.fr-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.fr-desc { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.52; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fr-byline { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fr-note-box {
+  margin-top: 10px; padding: 8px 11px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); background: var(--side); font-size: 12.5px; color: var(--text);
+}
+.fr-admin-bar {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.fr-admin-bar input[type="text"] { flex: 1 1 200px; min-width: 180px; }
+.fr-btn-ok { background: var(--ok); border-color: var(--ok); color: #FFFFFF; }
+.fr-btn-ok:hover { opacity: 0.92; background: var(--ok); border-color: var(--ok); color: #FFFFFF; }
+.fr-btn-danger { border-color: color-mix(in srgb, var(--fail) 45%, var(--line)); color: var(--fail); }
+.fr-btn-danger:hover { background: var(--fail-bg); border-color: var(--fail); color: var(--fail); }
+.fr-foot-bar { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); }
+.fr-modal-backdrop {
+  position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.56);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.fr-modal-backdrop[hidden] { display: none !important; }
+.fr-modal {
+  width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto;
+  background: var(--bg); border: 1px solid var(--line2); border-radius: var(--radius);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+}
+.fr-modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 13px 16px; background: var(--side); border-bottom: 1px solid var(--line);
+}
+.fr-modal-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.fr-modal-body { padding: 16px; display: grid; gap: 12px; }
+.fr-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fr-count { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fr-turnstile-wrap { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--side); min-height: 70px; }
+.fr-toast {
+  position: fixed; bottom: 16px; right: 16px; z-index: 70; max-width: 380px;
+  padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--line2);
+  background: var(--bg); color: var(--text); font-size: 12.5px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+@media (max-width: 640px) {
+  .fr-card { flex-direction: column; gap: 10px; padding: 12px; }
+  .fr-vote-btn { flex: none; width: 100%; flex-direction: row; justify-content: center; gap: 8px; padding: 6px 10px; }
+  .fr-nexus-link { margin-left: 0; }
 }
 
 /* Footer */
@@ -3638,13 +3718,18 @@ def _build_mods(
         author = str(m.get("author") or "")
         nexus = m.get("nexus") or ""
         mod_link = f'<a href="{escape(nexus)}" target="_blank" rel="noopener">{escape(mod_name)}</a>' if nexus else escape(mod_name)
+        req_link = (
+            f' <a class="api-report-link" href="requests.html?mod={escape(str(m["key"]), quote=True)}">Requests</a>'
+            if author.strip().casefold() == FEATURE_REQUESTS_AUTHOR.casefold()
+            else ""
+        )
         feat_cnt, id_cnt = _mod_counts(m, newest_id)
         b1 = (m.get("builds") or {}).get(newest_id, {}) if newest_id else {}
         b0 = (m.get("builds") or {}).get(prev_id, {}) if prev_id else {}
         search_q = f"{mod_name} {author}".lower()
         hidden_cls = ' class="mods-row-hidden"' if idx >= 10 else ""
         rows.append(f"""<tr{hidden_cls} data-q="{escape(search_q, quote=True)}">
-          <td><strong>{mod_link}</strong>{_site_pack_note(m)}</td>
+          <td><strong>{mod_link}</strong>{req_link}{_site_pack_note(m)}</td>
           <td>{escape(author)}</td>
           <td class="num">{feat_cnt} features</td>
           <td class="num">{id_cnt} IDs</td>
@@ -4431,6 +4516,893 @@ def _build_report_api(api: dict, stats: dict, **shell_kw) -> str:
     )
 
 
+def _feature_request_mods(enrolled: list[dict]) -> list[dict]:
+    """Return non-excluded enrolled mods authored by FEATURE_REQUESTS_AUTHOR for requests.html."""
+    target = FEATURE_REQUESTS_AUTHOR.casefold()
+    items = []
+    for m in enrolled:
+        if str(m.get("author") or "").strip().casefold() != target:
+            continue
+        key = str(m.get("key") or "").strip()
+        if not key:
+            continue
+        items.append({
+            "key": key,
+            "name": str(m.get("name") or key),
+            "nexus": str(m.get("nexus") or ""),
+        })
+    items.sort(key=lambda item: (item["name"].casefold(), item["key"]))
+    return items
+
+
+def _build_requests_js(request_mods: list[dict]) -> str:
+    """Build deterministic requests.js embedding Ratrider's enrolled mods and Worker configuration."""
+    config = {
+        "apiUrl": FEATURE_REQUESTS_API_URL,
+        "author": FEATURE_REQUESTS_AUTHOR,
+        "mods": request_mods,
+        "turnstileSitekey": FEATURE_REQUESTS_TURNSTILE_SITEKEY,
+    }
+    config_json = json.dumps(
+        config,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+    ).replace("<", "\\u003c")
+
+    script = """(function () {
+  "use strict";
+
+  var CFG = window.CDAL_REQUESTS_CONFIG || { apiUrl: "", author: "Ratrider", mods: [], turnstileSitekey: "" };
+  var MODS = Array.isArray(CFG.mods) ? CFG.mods : [];
+  var MOD_MAP = {};
+  MODS.forEach(function (m) { MOD_MAP[m.key] = m; });
+
+  var SESSION_KEY = "cdal-fr-admin-token-session";
+  var LOCAL_KEY = "cdal-fr-admin-token-local";
+
+  var appEl = document.getElementById("fr-app");
+  if (!appEl) return;
+
+  var q = new URLSearchParams(window.location.search || "");
+  var initialMod = q.get("mod") || "";
+  if (!MOD_MAP[initialMod]) initialMod = "all";
+
+  var state = {
+    modFilter: initialMod,
+    statusFilter: "all",
+    sortBy: "votes",
+    search: "",
+    loading: true,
+    loadError: "",
+    requests: [],
+    votedIds: {},
+    banner: "",
+    adminMode: q.has("admin"),
+    adminToken: readStoredToken(),
+    adminTab: "pending",
+    adminLoading: false,
+    adminError: "",
+    adminRequests: [],
+    adminCounts: { pending: 0, accepted: 0, planned: 0, shipped: 0, declined: 0 },
+    modalOpen: false,
+    submitting: false,
+    submitError: "",
+    turnstileToken: "",
+    turnstileWidgetId: null
+  };
+
+  function readStoredToken() {
+    try {
+      var s = sessionStorage.getItem(SESSION_KEY);
+      if (s) return s;
+      var l = localStorage.getItem(LOCAL_KEY);
+      return l || "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function saveStoredToken(token, remember) {
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LOCAL_KEY);
+      if (!token) return;
+      if (remember) localStorage.setItem(LOCAL_KEY, token);
+      else sessionStorage.setItem(SESSION_KEY, token);
+    } catch (_) {}
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function activeTheme() {
+    var root = document.documentElement;
+    var t = root.getAttribute("data-theme");
+    if (t === "light" || t === "dark") return t;
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+    return "light";
+  }
+
+  function modInfo(key) {
+    return MOD_MAP[key] || { key: key, name: key, nexus: "" };
+  }
+
+  function formatRelative(iso) {
+    if (!iso) return "";
+    var t = Date.parse(iso);
+    if (!Number.isFinite(t)) return iso;
+    var diff = Math.max(0, Math.floor((Date.now() - t) / 1000));
+    if (diff < 60) return "just now";
+    if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+    if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+    var days = Math.floor(diff / 86400);
+    if (days < 30) return days + "d ago";
+    return String(iso).slice(0, 10);
+  }
+
+  function statusBadge(status) {
+    if (status === "accepted") return '<span class="badge ok">Open for Voting</span>';
+    if (status === "planned") return '<span class="badge warn">Planned</span>';
+    if (status === "shipped") return '<span class="badge">Shipped</span>';
+    if (status === "pending") return '<span class="badge accent">Pending Review</span>';
+    return '<span class="badge fail">Declined</span>';
+  }
+
+  var toastEl = null;
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "fr-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.hidden = true;
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3800);
+  }
+
+  function apiFetch(path, opts) {
+    var o = opts || {};
+    var headers = Object.assign({}, o.headers || {});
+    if (o.body !== undefined && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+    return fetch(CFG.apiUrl + path, {
+      method: o.method || "GET",
+      headers: headers,
+      body: o.body !== undefined ? JSON.stringify(o.body) : undefined
+    }).then(function (resp) {
+      return resp.text().then(function (raw) {
+        var data = null;
+        try { data = raw ? JSON.parse(raw) : {}; } catch (_) { data = { error: raw }; }
+        if (!resp.ok) {
+          var err = new Error((data && data.error) || ("HTTP " + resp.status));
+          err.status = resp.status;
+          throw err;
+        }
+        return data || {};
+      });
+    });
+  }
+
+  function loadPublic() {
+    state.loading = true;
+    state.loadError = "";
+    render();
+    return apiFetch("/api/requests")
+      .then(function (data) {
+        state.requests = Array.isArray(data.requests) ? data.requests : [];
+        var voted = {};
+        (data.voted_ids || []).forEach(function (id) { voted[id] = true; });
+        state.votedIds = voted;
+        state.loading = false;
+        render();
+      })
+      .catch(function (err) {
+        state.loading = false;
+        state.loadError = (window.location.protocol === "file:")
+          ? "Feature requests require the live site (file:// cannot send requests to the Worker API)."
+          : ("Could not load feature requests: " + (err.message || "network error"));
+        render();
+      });
+  }
+
+  function loadAdmin() {
+    if (!state.adminToken) return Promise.resolve();
+    state.adminLoading = true;
+    state.adminError = "";
+    render();
+    return apiFetch("/api/admin/requests", {
+      headers: { Authorization: "Bearer " + state.adminToken }
+    })
+      .then(function (data) {
+        state.adminRequests = Array.isArray(data.requests) ? data.requests : [];
+        state.adminCounts = data.counts || { pending: 0, accepted: 0, planned: 0, shipped: 0, declined: 0 };
+        state.adminLoading = false;
+        render();
+      })
+      .catch(function (err) {
+        state.adminLoading = false;
+        if (err && err.status === 401) {
+          state.adminToken = "";
+          saveStoredToken("", false);
+          state.adminError = "Invalid or expired maintainer token.";
+        } else {
+          state.adminError = "Could not load moderation queue: " + (err.message || "error");
+        }
+        render();
+      });
+  }
+
+  function filteredPublic() {
+    var terms = state.search.trim().toLowerCase().split(/\\s+/).filter(Boolean);
+    var list = state.requests.filter(function (r) {
+      if (state.modFilter !== "all" && r.mod_key !== state.modFilter) return false;
+      if (state.statusFilter !== "all" && r.status !== state.statusFilter) return false;
+      if (terms.length) {
+        var mod = modInfo(r.mod_key);
+        var hay = (r.title + " " + r.description + " " + r.requester + " " + mod.name).toLowerCase();
+        for (var i = 0; i < terms.length; i++) {
+          if (hay.indexOf(terms[i]) === -1) return false;
+        }
+      }
+      return true;
+    });
+    list.sort(function (a, b) {
+      if (state.sortBy === "newest") {
+        return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+      }
+      var va = Number(a.vote_count || 0), vb = Number(b.vote_count || 0);
+      if (vb !== va) return vb - va;
+      return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    });
+    return list;
+  }
+
+  function renderPublicCard(r, isAdmin) {
+    var mod = modInfo(r.mod_key);
+    var voted = !!state.votedIds[r.id];
+    var shipped = r.status === "shipped";
+    var nexusHtml = mod.nexus
+      ? '<a class="fr-nexus-link" href="' + esc(mod.nexus) + '" target="_blank" rel="noopener">Nexus page</a>'
+      : "";
+    var noteHtml = r.maintainer_note
+      ? '<div class="fr-note-box"><strong>' + esc(CFG.author) + ' note:</strong> ' + esc(r.maintainer_note) + '</div>'
+      : "";
+    var adminControls = isAdmin
+      ? '<div class="fr-admin-bar">' +
+          '<select data-admin-status="' + esc(r.id) + '" aria-label="Change status">' +
+            '<option value="accepted"' + (r.status === "accepted" ? " selected" : "") + '>Open for Voting</option>' +
+            '<option value="planned"' + (r.status === "planned" ? " selected" : "") + '>Planned</option>' +
+            '<option value="shipped"' + (r.status === "shipped" ? " selected" : "") + '>Shipped</option>' +
+            '<option value="declined">Decline (Hide)</option>' +
+          '</select>' +
+          '<input type="text" data-note-input="' + esc(r.id) + '" value="' + esc(r.maintainer_note) + '" maxlength="500" placeholder="Optional maintainer note...">' +
+          '<button type="button" data-save-note="' + esc(r.id) + '">Save Note</button>' +
+          '<button type="button" class="fr-btn-danger" data-delete-id="' + esc(r.id) + '">Delete</button>' +
+        '</div>'
+      : "";
+
+    return (
+      '<article class="fr-card">' +
+        '<button type="button" class="fr-vote-btn" data-vote-id="' + esc(r.id) + '" aria-pressed="' + (voted ? "true" : "false") + '"' + (shipped ? ' disabled title="Voting is closed for shipped requests"' : "") + '>' +
+          '<span class="fr-vote-arrow">&#9650;</span>' +
+          '<span class="fr-vote-cnt">' + esc(r.vote_count) + '</span>' +
+          '<span class="fr-vote-lbl">' + (shipped ? "Done" : (voted ? "Voted" : "Vote")) + '</span>' +
+        '</button>' +
+        '<div class="fr-card-body">' +
+          '<div class="fr-card-meta">' +
+            '<button type="button" class="fr-mod-pill" data-mod-chip="' + esc(mod.key) + '">' + esc(mod.name) + '</button>' +
+            statusBadge(r.status) +
+            nexusHtml +
+          '</div>' +
+          '<h3 class="fr-title">' + esc(r.title) + '</h3>' +
+          '<p class="fr-desc">' + esc(r.description) + '</p>' +
+          '<div class="fr-byline">' +
+            '<span>Requested by <strong>' + esc(r.requester || "Anonymous Player") + '</strong></span>' +
+            '<span>&middot;</span>' +
+            '<time datetime="' + esc(r.created_at) + '" title="' + esc(r.created_at) + '">' + esc(formatRelative(r.created_at)) + '</time>' +
+          '</div>' +
+          noteHtml +
+          adminControls +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderAdminSection() {
+    if (!state.adminMode) return "";
+    if (!state.adminToken) {
+      return (
+        '<section class="card card-side" style="margin-bottom:16px" aria-label="Maintainer sign in">' +
+          '<div class="section-head" style="margin-top:0"><h2>Maintainer Sign-In</h2><span class="sub">Moderate pending submissions and update statuses</span></div>' +
+          (state.adminError ? '<div class="notice fail" style="margin-bottom:12px"><div>' + esc(state.adminError) + '</div></div>' : "") +
+          '<form id="fr-admin-login-form" class="toolbar" style="margin-bottom:6px">' +
+            '<input type="password" id="fr-admin-token-input" class="grow" placeholder="Paste maintainer admin token..." required autocomplete="off">' +
+            '<label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer">' +
+              '<input type="checkbox" id="fr-admin-remember"> Remember in this browser' +
+            '</label>' +
+            '<button type="submit" class="btn primary">Sign in</button>' +
+            '<button type="button" id="fr-admin-close">Close</button>' +
+          '</form>' +
+        '</section>'
+      );
+    }
+
+    var counts = state.adminCounts || {};
+    var tabs = [
+      { id: "pending", label: "Pending Queue (" + (counts.pending || 0) + ")" },
+      { id: "public", label: "Public Board (" + ((counts.accepted || 0) + (counts.planned || 0) + (counts.shipped || 0)) + ")" },
+      { id: "declined", label: "Declined (" + (counts.declined || 0) + ")" }
+    ];
+    var tabHtml = tabs.map(function (t) {
+      return '<button type="button" class="tab-pill" data-admin-tab="' + t.id + '" aria-pressed="' + (state.adminTab === t.id ? "true" : "false") + '">' + esc(t.label) + '</button>';
+    }).join("");
+
+    var bodyHtml = "";
+    if (state.adminLoading) {
+      bodyHtml = '<div class="card" style="color:var(--muted)">Loading moderation queue...</div>';
+    } else if (state.adminError) {
+      bodyHtml = '<div class="notice fail"><div>' + esc(state.adminError) + '</div></div>';
+    } else if (state.adminTab === "pending") {
+      var pending = state.adminRequests.filter(function (r) { return r.status === "pending"; });
+      bodyHtml = pending.length
+        ? '<div class="fr-stack">' + pending.map(function (r) {
+            var mod = modInfo(r.mod_key);
+            return (
+              '<article class="card">' +
+                '<div class="fr-card-meta">' +
+                  '<span class="badge">' + esc(mod.name) + '</span>' +
+                  statusBadge(r.status) +
+                  '<span style="margin-left:auto;font-size:12px;color:var(--muted)">' + esc(r.requester || "Anonymous Player") + ' &middot; ' + esc(formatRelative(r.created_at)) + '</span>' +
+                '</div>' +
+                '<h3 class="fr-title">' + esc(r.title) + '</h3>' +
+                '<p class="fr-desc">' + esc(r.description) + '</p>' +
+                '<div class="fr-admin-bar">' +
+                  '<input type="text" data-note-input="' + esc(r.id) + '" value="' + esc(r.maintainer_note) + '" maxlength="500" placeholder="Optional public note (or reason if declining)...">' +
+                  '<button type="button" class="fr-btn-ok" data-accept-id="' + esc(r.id) + '" data-target-status="accepted">Accept for Voting</button>' +
+                  '<button type="button" data-accept-id="' + esc(r.id) + '" data-target-status="planned">Accept as Planned</button>' +
+                  '<button type="button" class="fr-btn-danger" data-decline-id="' + esc(r.id) + '">Decline</button>' +
+                  '<button type="button" class="fr-btn-danger" data-delete-id="' + esc(r.id) + '">Delete</button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join("") + '</div>'
+        : '<div class="card" style="color:var(--muted)">Pending queue is clear.</div>';
+    } else if (state.adminTab === "declined") {
+      var declined = state.adminRequests.filter(function (r) { return r.status === "declined"; });
+      bodyHtml = declined.length
+        ? '<div class="fr-stack">' + declined.map(function (r) {
+            var mod = modInfo(r.mod_key);
+            return (
+              '<article class="card">' +
+                '<div class="fr-card-meta">' +
+                  '<span class="badge">' + esc(mod.name) + '</span>' +
+                  statusBadge(r.status) +
+                  '<span style="margin-left:auto;font-size:12px;color:var(--muted)">' + esc(r.requester || "Anonymous Player") + ' &middot; ' + esc(formatRelative(r.created_at)) + '</span>' +
+                '</div>' +
+                '<h3 class="fr-title">' + esc(r.title) + '</h3>' +
+                '<p class="fr-desc">' + esc(r.description) + '</p>' +
+                (r.maintainer_note ? '<div class="fr-note-box"><strong>Note:</strong> ' + esc(r.maintainer_note) + '</div>' : "") +
+                '<div class="fr-admin-bar">' +
+                  '<button type="button" data-reopen-id="' + esc(r.id) + '">Reopen for Voting</button>' +
+                  '<button type="button" class="fr-btn-danger" data-delete-id="' + esc(r.id) + '">Delete</button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join("") + '</div>'
+        : '<div class="card" style="color:var(--muted)">No declined requests.</div>';
+    } else {
+      var pubAdmin = state.adminRequests.filter(function (r) {
+        return r.status === "accepted" || r.status === "planned" || r.status === "shipped";
+      });
+      bodyHtml = pubAdmin.length
+        ? '<div class="fr-stack">' + pubAdmin.map(function (r) { return renderPublicCard(r, true); }).join("") + '</div>'
+        : '<div class="card" style="color:var(--muted)">No public requests yet.</div>';
+    }
+
+    return (
+      '<section class="card card-side" style="margin-bottom:18px" aria-label="Maintainer moderation">' +
+        '<div class="toolbar" style="justify-content:space-between">' +
+          '<div class="pill-row">' + tabHtml + '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" id="fr-admin-refresh">Refresh</button>' +
+            '<button type="button" id="fr-admin-logout">Sign out</button>' +
+          '</div>' +
+        '</div>' +
+        bodyHtml +
+      '</section>'
+    );
+  }
+
+  function render() {
+    var countsByMod = {};
+    state.requests.forEach(function (r) {
+      countsByMod[r.mod_key] = (countsByMod[r.mod_key] || 0) + 1;
+    });
+
+    var chips = [
+      '<button type="button" class="kind-chip" data-mod-chip="all" aria-pressed="' + (state.modFilter === "all" ? "true" : "false") + '">All ' + esc(CFG.author) + ' Mods <b>(' + state.requests.length + ')</b></button>'
+    ];
+    MODS.forEach(function (m) {
+      chips.push(
+        '<button type="button" class="kind-chip" data-mod-chip="' + esc(m.key) + '" aria-pressed="' + (state.modFilter === m.key ? "true" : "false") + '">' +
+          esc(m.name) + ' <b>(' + (countsByMod[m.key] || 0) + ')</b>' +
+        '</button>'
+      );
+    });
+
+    var submitDisabled = MODS.length === 0 ? " disabled" : "";
+    var bannerHtml = state.banner
+      ? '<div class="notice" style="border-left-color:var(--ok);background:var(--ok-bg)"><div>' + esc(state.banner) + '</div><button type="button" id="fr-banner-dismiss">Dismiss</button></div>'
+      : "";
+
+    var boardHtml = "";
+    if (state.loading) {
+      boardHtml = '<div class="card" style="color:var(--muted)">Loading feature requests...</div>';
+    } else if (state.loadError) {
+      boardHtml = '<div class="notice warn"><div>' + esc(state.loadError) + '</div><button type="button" id="fr-retry-btn">Retry</button></div>';
+    } else {
+      var list = filteredPublic();
+      boardHtml = list.length
+        ? '<div class="fr-stack">' + list.map(function (r) { return renderPublicCard(r, false); }).join("") + '</div>'
+        : '<div class="card" style="color:var(--muted)">No accepted requests match the current filters yet.</div>';
+    }
+
+    var footerAdminLabel = state.adminMode ? "Hide Maintainer Panel" : "Maintainer";
+
+    appEl.innerHTML =
+      bannerHtml +
+      '<div class="notice">' +
+        '<div><strong>Moderation Gate:</strong> New submissions go to ' + esc(CFG.author) + '\\'s private queue first. Once accepted, requests appear here for community voting.</div>' +
+        '<button type="button" class="btn primary" id="fr-open-submit"' + submitDisabled + '>+ Submit Feature Request</button>' +
+      '</div>' +
+      renderAdminSection() +
+      '<div class="fr-chips">' + chips.join("") + '</div>' +
+      '<div class="toolbar">' +
+        '<input type="search" id="fr-search" class="grow" value="' + esc(state.search) + '" placeholder="Filter requests by title, description, or mod..." aria-label="Filter feature requests">' +
+        '<select id="fr-status-filter" aria-label="Filter by status">' +
+          '<option value="all"' + (state.statusFilter === "all" ? " selected" : "") + '>All Public Statuses</option>' +
+          '<option value="accepted"' + (state.statusFilter === "accepted" ? " selected" : "") + '>Open for Voting</option>' +
+          '<option value="planned"' + (state.statusFilter === "planned" ? " selected" : "") + '>Planned</option>' +
+          '<option value="shipped"' + (state.statusFilter === "shipped" ? " selected" : "") + '>Shipped</option>' +
+        '</select>' +
+        '<select id="fr-sort" aria-label="Sort requests">' +
+          '<option value="votes"' + (state.sortBy === "votes" ? " selected" : "") + '>Sort: Most Voted</option>' +
+          '<option value="newest"' + (state.sortBy === "newest" ? " selected" : "") + '>Sort: Newest</option>' +
+        '</select>' +
+      '</div>' +
+      boardHtml +
+      '<div class="fr-foot-bar">' +
+        '<span>Tracking ' + MODS.length + ' enrolled mods by ' + esc(CFG.author) + ' &middot; Powered by Cloudflare Workers &amp; D1</span>' +
+        '<button type="button" id="fr-admin-toggle">' + footerAdminLabel + '</button>' +
+      '</div>';
+  }
+
+  var modalEl = document.getElementById("fr-modal");
+  var modalFormEl = document.getElementById("fr-submit-form");
+  var modSelEl = document.getElementById("fr-mod");
+  var titleEl = document.getElementById("fr-title");
+  var descEl = document.getElementById("fr-desc");
+  var authorEl = document.getElementById("fr-author");
+  var titleCountEl = document.getElementById("fr-title-count");
+  var descCountEl = document.getElementById("fr-desc-count");
+  var submitErrEl = document.getElementById("fr-submit-err");
+  var submitBtnEl = document.getElementById("fr-submit-btn");
+  var turnstileBoxEl = document.getElementById("fr-turnstile-box");
+
+  function showSubmitError(msg) {
+    if (!submitErrEl) return;
+    if (!msg) {
+      submitErrEl.hidden = true;
+      submitErrEl.textContent = "";
+    } else {
+      submitErrEl.textContent = msg;
+      submitErrEl.hidden = false;
+    }
+  }
+
+  function mountTurnstile(attempts) {
+    if (!turnstileBoxEl || !state.modalOpen) return;
+    if (!window.turnstile || typeof window.turnstile.render !== "function") {
+      if (attempts < 25) {
+        setTimeout(function () { mountTurnstile(attempts + 1); }, 200);
+      } else {
+        turnstileBoxEl.innerHTML = '<span style="font-size:12px;color:var(--warn)">Turnstile widget could not load. Check content blockers and reopen this form.</span>';
+      }
+      return;
+    }
+    if (state.turnstileWidgetId !== null) {
+      try { window.turnstile.remove(state.turnstileWidgetId); } catch (_) {}
+      state.turnstileWidgetId = null;
+    }
+    turnstileBoxEl.innerHTML = "";
+    state.turnstileToken = "";
+    state.turnstileWidgetId = window.turnstile.render(turnstileBoxEl, {
+      sitekey: CFG.turnstileSitekey,
+      action: "submit_feature_request",
+      theme: activeTheme(),
+      callback: function (tok) {
+        state.turnstileToken = tok || "";
+        showSubmitError("");
+      },
+      "expired-callback": function () {
+        state.turnstileToken = "";
+      },
+      "error-callback": function () {
+        state.turnstileToken = "";
+        showSubmitError("Turnstile verification failed. Please try the check again.");
+      }
+    });
+  }
+
+  function openModal() {
+    if (!modalEl || !MODS.length) return;
+    modSelEl.innerHTML = MODS.map(function (m) {
+      return '<option value="' + esc(m.key) + '">' + esc(m.name) + '</option>';
+    }).join("");
+    if (state.modFilter !== "all" && MOD_MAP[state.modFilter]) {
+      modSelEl.value = state.modFilter;
+    }
+    titleEl.value = "";
+    descEl.value = "";
+    authorEl.value = "";
+    titleCountEl.textContent = "0 / 120";
+    descCountEl.textContent = "0 / 1000";
+    showSubmitError("");
+    state.modalOpen = true;
+    modalEl.hidden = false;
+    mountTurnstile(0);
+    titleEl.focus();
+  }
+
+  function closeModal() {
+    if (!modalEl) return;
+    state.modalOpen = false;
+    modalEl.hidden = true;
+    state.turnstileToken = "";
+  }
+
+  function readNote(id) {
+    var input = appEl.querySelector('[data-note-input="' + id + '"]');
+    return input ? input.value.trim() : undefined;
+  }
+
+  function adminPatch(id, payload, okMsg) {
+    return apiFetch("/api/admin/requests/" + encodeURIComponent(id), {
+      method: "PATCH",
+      headers: { Authorization: "Bearer " + state.adminToken },
+      body: payload
+    })
+      .then(function () {
+        showToast(okMsg);
+        return Promise.all([loadAdmin(), loadPublic()]);
+      })
+      .catch(function (err) {
+        showToast("Action failed: " + (err.message || "error"));
+      });
+  }
+
+  appEl.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t) return;
+
+    if (t.closest("#fr-open-submit")) { openModal(); return; }
+    if (t.closest("#fr-banner-dismiss")) { state.banner = ""; render(); return; }
+    if (t.closest("#fr-retry-btn")) { loadPublic(); return; }
+
+    if (t.closest("#fr-admin-toggle")) {
+      state.adminMode = !state.adminMode;
+      render();
+      if (state.adminMode && state.adminToken) loadAdmin();
+      return;
+    }
+    if (t.closest("#fr-admin-close")) {
+      state.adminMode = false;
+      render();
+      return;
+    }
+    if (t.closest("#fr-admin-refresh")) {
+      loadAdmin();
+      loadPublic();
+      return;
+    }
+    if (t.closest("#fr-admin-logout")) {
+      state.adminToken = "";
+      state.adminRequests = [];
+      saveStoredToken("", false);
+      render();
+      return;
+    }
+
+    var chip = t.closest("[data-mod-chip]");
+    if (chip) {
+      state.modFilter = chip.getAttribute("data-mod-chip") || "all";
+      render();
+      return;
+    }
+
+    var aTab = t.closest("[data-admin-tab]");
+    if (aTab) {
+      state.adminTab = aTab.getAttribute("data-admin-tab") || "pending";
+      render();
+      return;
+    }
+
+    var voteBtn = t.closest("[data-vote-id]");
+    if (voteBtn) {
+      var id = voteBtn.getAttribute("data-vote-id");
+      if (!id || voteBtn.disabled) return;
+      voteBtn.disabled = true;
+      apiFetch("/api/requests/" + encodeURIComponent(id) + "/vote", { method: "POST" })
+        .then(function (res) {
+          var nextCnt = Number(res.vote_count || 0);
+          state.requests.forEach(function (r) {
+            if (r.id === id) r.vote_count = nextCnt;
+          });
+          state.adminRequests.forEach(function (r) {
+            if (r.id === id) r.vote_count = nextCnt;
+          });
+          if (res.voted) state.votedIds[id] = true;
+          else delete state.votedIds[id];
+          render();
+        })
+        .catch(function (err) {
+          voteBtn.disabled = false;
+          showToast("Vote failed: " + (err.message || "error"));
+        });
+      return;
+    }
+
+    var acceptBtn = t.closest("[data-accept-id]");
+    if (acceptBtn) {
+      var aid = acceptBtn.getAttribute("data-accept-id");
+      var nextSt = acceptBtn.getAttribute("data-target-status") || "accepted";
+      var noteVal = readNote(aid);
+      var body = { status: nextSt };
+      if (noteVal !== undefined) body.maintainer_note = noteVal;
+      adminPatch(aid, body, nextSt === "planned" ? "Accepted as Planned." : "Accepted for public voting.");
+      return;
+    }
+
+    var decBtn = t.closest("[data-decline-id]");
+    if (decBtn) {
+      var did = decBtn.getAttribute("data-decline-id");
+      var dNote = readNote(did);
+      var dBody = { status: "declined" };
+      if (dNote !== undefined) dBody.maintainer_note = dNote;
+      adminPatch(did, dBody, "Request declined.");
+      return;
+    }
+
+    var reopenBtn = t.closest("[data-reopen-id]");
+    if (reopenBtn) {
+      var rid = reopenBtn.getAttribute("data-reopen-id");
+      adminPatch(rid, { status: "accepted" }, "Reopened for voting.");
+      return;
+    }
+
+    var saveNoteBtn = t.closest("[data-save-note]");
+    if (saveNoteBtn) {
+      var nid = saveNoteBtn.getAttribute("data-save-note");
+      var nVal = readNote(nid) || "";
+      adminPatch(nid, { maintainer_note: nVal }, "Saved maintainer note.");
+      return;
+    }
+
+    var delBtn = t.closest("[data-delete-id]");
+    if (delBtn) {
+      var delId = delBtn.getAttribute("data-delete-id");
+      if (!window.confirm("Permanently delete this request and its votes?")) return;
+      apiFetch("/api/admin/requests/" + encodeURIComponent(delId), {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + state.adminToken }
+      })
+        .then(function () {
+          showToast("Request deleted.");
+          return Promise.all([loadAdmin(), loadPublic()]);
+        })
+        .catch(function (err) {
+          showToast("Delete failed: " + (err.message || "error"));
+        });
+    }
+  });
+
+  appEl.addEventListener("submit", function (e) {
+    if (!e.target || e.target.id !== "fr-admin-login-form") return;
+    e.preventDefault();
+    var tokInput = document.getElementById("fr-admin-token-input");
+    var remInput = document.getElementById("fr-admin-remember");
+    var token = tokInput ? tokInput.value.trim() : "";
+    if (!token) return;
+    state.adminToken = token;
+    saveStoredToken(token, !!(remInput && remInput.checked));
+    loadAdmin();
+  });
+
+  appEl.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "fr-search") {
+      var pos = e.target.selectionStart;
+      state.search = e.target.value;
+      render();
+      var el = document.getElementById("fr-search");
+      if (el) {
+        el.focus();
+        if (typeof pos === "number") el.setSelectionRange(pos, pos);
+      }
+    }
+  });
+
+  appEl.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t.id === "fr-status-filter") { state.statusFilter = t.value; render(); return; }
+    if (t.id === "fr-sort") { state.sortBy = t.value; render(); return; }
+    var stId = t.getAttribute("data-admin-status");
+    if (stId) {
+      var note = readNote(stId);
+      var payload = { status: t.value };
+      if (note !== undefined) payload.maintainer_note = note;
+      adminPatch(stId, payload, "Updated status.");
+    }
+  });
+
+  if (modalEl) {
+    document.getElementById("fr-modal-close").addEventListener("click", closeModal);
+    document.getElementById("fr-modal-cancel").addEventListener("click", closeModal);
+    modalEl.addEventListener("click", function (e) {
+      if (e.target === modalEl) closeModal();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && state.modalOpen) closeModal();
+    });
+    titleEl.addEventListener("input", function () {
+      titleCountEl.textContent = titleEl.value.length + " / 120";
+    });
+    descEl.addEventListener("input", function () {
+      descCountEl.textContent = descEl.value.length + " / 1000";
+    });
+    modalFormEl.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (state.submitting) return;
+      var modKey = modSelEl.value;
+      var title = titleEl.value.trim();
+      var description = descEl.value.trim();
+      var requester = authorEl.value.trim();
+
+      if (title.length < 5 || title.length > 120) {
+        showSubmitError("Short title must be between 5 and 120 characters.");
+        return;
+      }
+      if (description.length < 10 || description.length > 1000) {
+        showSubmitError("Details must be between 10 and 1000 characters.");
+        return;
+      }
+      if (!state.turnstileToken) {
+        showSubmitError("Complete the Cloudflare Turnstile verification check before submitting.");
+        return;
+      }
+
+      state.submitting = true;
+      submitBtnEl.disabled = true;
+      showSubmitError("");
+
+      apiFetch("/api/requests", {
+        method: "POST",
+        body: {
+          mod_key: modKey,
+          title: title,
+          description: description,
+          requester: requester,
+          turnstile_token: state.turnstileToken
+        }
+      })
+        .then(function () {
+          state.submitting = false;
+          submitBtnEl.disabled = false;
+          if (window.turnstile && state.turnstileWidgetId !== null) {
+            try { window.turnstile.reset(state.turnstileWidgetId); } catch (_) {}
+          }
+          closeModal();
+          state.banner = "Request received! It is now in " + CFG.author + "'s private pending queue and stays hidden until accepted.";
+          render();
+          if (state.adminMode && state.adminToken) loadAdmin();
+        })
+        .catch(function (err) {
+          state.submitting = false;
+          submitBtnEl.disabled = false;
+          state.turnstileToken = "";
+          if (window.turnstile && state.turnstileWidgetId !== null) {
+            try { window.turnstile.reset(state.turnstileWidgetId); } catch (_) {}
+          }
+          showSubmitError(err.message || "Could not submit request.");
+        });
+    });
+  }
+
+  loadPublic();
+  if (state.adminMode && state.adminToken) {
+    loadAdmin();
+  }
+})();
+"""
+    return f"window.CDAL_REQUESTS_CONFIG={config_json};\n{script}"
+
+
+def _build_requests(stats: dict, **shell_kw) -> str:
+    body = f"""
+  <noscript><div class="notice warn"><div>JavaScript is required to load, submit, and vote on feature requests.</div></div></noscript>
+  <div id="fr-app"></div>
+
+  <div class="fr-modal-backdrop" id="fr-modal" role="dialog" aria-modal="true" aria-labelledby="fr-modal-title" hidden>
+    <div class="fr-modal">
+      <div class="fr-modal-head">
+        <div>
+          <h2 id="fr-modal-title">Submit Feature Request</h2>
+          <div class="kpi-sub" style="margin-top:2px">Sent to {escape(FEATURE_REQUESTS_AUTHOR)}'s private moderation queue before appearing publicly.</div>
+        </div>
+        <button type="button" id="fr-modal-close" aria-label="Close modal">Close</button>
+      </div>
+      <form id="fr-submit-form" class="fr-modal-body">
+        <div class="report-field">
+          <label for="fr-mod">Mod</label>
+          <select id="fr-mod" required></select>
+        </div>
+        <div class="report-field">
+          <div class="fr-field-head">
+            <label for="fr-title">Short title</label>
+            <span class="fr-count" id="fr-title-count">0 / 120</span>
+          </div>
+          <input type="text" id="fr-title" maxlength="120" minlength="5" required placeholder="e.g. Save and load multi-light studio presets as JSON">
+        </div>
+        <div class="report-field">
+          <div class="fr-field-head">
+            <label for="fr-desc">Details &amp; use case</label>
+            <span class="fr-count" id="fr-desc-count">0 / 1000</span>
+          </div>
+          <textarea id="fr-desc" maxlength="1000" minlength="10" required placeholder="Describe how the feature should work in-game and why it helps..."></textarea>
+        </div>
+        <div class="report-field">
+          <label for="fr-author">Nexus or Discord name (optional)</label>
+          <input type="text" id="fr-author" maxlength="48" placeholder="Leave blank to post as Anonymous Player">
+        </div>
+        <div class="fr-turnstile-wrap">
+          <div id="fr-turnstile-box"></div>
+        </div>
+        <div class="notice fail" id="fr-submit-err" style="margin-bottom:0" hidden></div>
+        <div class="report-actions" style="justify-content:flex-end">
+          <button type="button" id="fr-modal-cancel">Cancel</button>
+          <button type="submit" class="btn primary" id="fr-submit-btn">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+"""
+    scripts = [
+        '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>',
+        f'<script src="{escape(_asset_url("requests.js", shell_kw.get("asset_versions")))}"></script>',
+    ]
+    return _shell_page(
+        "requests.html",
+        "Feature Requests",
+        f"Feature requests and community voting for {FEATURE_REQUESTS_AUTHOR}'s mods",
+        stats,
+        body,
+        extra_scripts=scripts,
+        **shell_kw,
+    )
+
+
 def build_site_files(
     data: dict,
     lua_api: dict,
@@ -4493,11 +5465,14 @@ def build_site_files(
     docs_body = json.dumps(clean_docs, ensure_ascii=False, separators=(",", ":"), sort_keys=True).replace("<", "\\u003c")
     docs_js_text = f"window.CDAL_DOCS={docs_body};\n"
     examples_js_text = f"window.CDAL_EXAMPLES={examples_body};\n"
+    request_mods = _feature_request_mods(enrolled)
+    requests_js_text = _build_requests_js(request_mods)
     versions = dict(asset_versions or {})
     versions.setdefault("site.css", _asset_v(CSS))
     versions.setdefault("common.js", _asset_v(COMMON_JS))
     versions.setdefault("docs.js", _asset_v(docs_js_text))
     versions.setdefault("examples.js", _asset_v(examples_js_text))
+    versions.setdefault("requests.js", _asset_v(requests_js_text))
     shell_kw = {
         "marks": marks,
         "discord_url": discord_url,
@@ -4510,6 +5485,7 @@ def build_site_files(
         "common.js": COMMON_JS,
         "docs.js": docs_js_text,
         "examples.js": examples_js_text,
+        "requests.js": requests_js_text,
         "index.html": _build_overview(stats, enrolled, builds, data.get("latest_game"), data.get("patch"),
                                       **shell_kw),
         "docs.html": _build_docs(clean_docs, stats, **shell_kw),
@@ -4518,5 +5494,6 @@ def build_site_files(
         "examples.html": _build_examples(clean_examples, stats, **shell_kw),
         "game-builds.html": _build_game_builds(builds, stats, **shell_kw),
         "mods.html": _build_mods(enrolled, builds, stats, **shell_kw),
+        "requests.html": _build_requests(stats, **shell_kw),
     }
     return files, stats

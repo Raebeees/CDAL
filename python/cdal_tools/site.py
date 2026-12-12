@@ -1416,12 +1416,14 @@ def output_files(languages: tuple[str, ...] = LANGUAGES) -> set[str]:
         "examples.html",
         "game-builds.html",
         "mods.html",
+        "requests.html",
         SITE_CSS,
         COMMON_JS,
         DOCS_JS,
         GAME_BUILDS_JS,
         LUA_API_JS,
         EXAMPLES_JS,
+        REQUESTS_JS,
         "status.json",
         "delivery.json",
         ".nojekyll",
@@ -2085,6 +2087,7 @@ DOCS_JS = "docs.js"
 GAME_BUILDS_JS = "game-builds.js"
 LUA_API_JS = "lua-api.js"
 EXAMPLES_JS = "examples.js"
+REQUESTS_JS = "requests.js"
 # The Builds table shows the newest few; the rest are one click away so the table doesn't grow with every patch.
 SHOWN_BUILDS = 5
 # Only the newest builds' counts stand against a total: nobody looked the IDs found later up on the older ones, so

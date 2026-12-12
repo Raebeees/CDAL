@@ -736,8 +736,8 @@ def test_output_is_exactly_the_language_files_and_deterministic(site_db, tmp_pat
     site.write(site_db, b)
     expected = {
         "index.html", "docs.html", "lua-api.html", "report-api.html", "examples.html", "game-builds.html", "mods.html",
-        "site.css", "common.js", "docs.js", "game-builds.js", "lua-api.js", "examples.js",
-        "status.json", "delivery.json", ".nojekyll",
+        "requests.html", "site.css", "common.js", "docs.js", "game-builds.js", "lua-api.js", "examples.js",
+        "requests.js", "status.json", "delivery.json", ".nojekyll",
     }
     assert site.output_files() == expected and set(_files(a)) == expected
     assert _files(a) == _files(b)
@@ -1725,7 +1725,8 @@ def test_hub_pages_examples_copy_and_no_em_dashes(site_db, tmp_path):
     banned = ("Local Preview", "Everything You Can Build", "Zero-Code", "CURATED",
               "Step-by-step copy-ready", "100% Author Opt-In", "\u2014", "&" "mdash;")
     for name in ("index.html", "docs.html", "lua-api.html", "report-api.html", "examples.html", "game-builds.html",
-                 "mods.html", "site.css", "common.js", "docs.js", "lua-api.js", "status.json"):
+                 "mods.html", "requests.html", "site.css", "common.js", "docs.js", "lua-api.js", "requests.js",
+                 "status.json"):
         text = (out / name).read_text(encoding="utf-8")
         for phrase in banned:
             assert phrase not in text, f"{phrase!r} found in {name}"
@@ -2530,3 +2531,45 @@ def test_enrolled_bsx_script_awaits_bsx_check_on_unchecked_build(site_db, tmp_pa
     assert "Awaiting BSX check" in mods_html and "Requirements met" in mods_html
     assert "Checked" in gb_html and "Awaiting check" in gb_html
     assert "\u2014" not in gb_html
+
+
+def test_feature_requests_page_lists_only_ratrider_mods_and_wires_api(site_db, tmp_path):
+    """requests.html and requests.js include only non-excluded enrolled Ratrider mods and link cleanly from mods.html."""
+    save(site_db.root / "mods" / "rat-one.json", {
+        "name": "Crimson Frame",
+        "author": "Ratrider",
+        "nexus": "https://www.nexusmods.com/crimsondesert/mods/4879",
+        "features": [{"name": "Main", "core": True, "ids": ["Test::Direct"]}],
+    })
+    save(site_db.root / "mods" / "rat-excluded.json", {
+        "name": "Hidden Mod",
+        "author": "ratrider",
+        "nexus": "https://www.nexusmods.com/crimsondesert/mods/9999",
+        "features": [{"name": "Main", "core": True, "ids": ["Test::Direct"]}],
+    })
+    save(site_db.root / "status-exclusions.json", {"mods": [9999]})
+    db = sourcedb.load(site_db.root)
+    (db.root.parent / "docs" / "reference" / "mods.json").write_text(mods.mods_json(db, mods.load(db)), encoding="utf-8")
+
+    out = tmp_path / "site"
+    site.write(db, out)
+    req_html = (out / "requests.html").read_text(encoding="utf-8")
+    req_js = (out / "requests.js").read_text(encoding="utf-8")
+    mods_html = (out / "mods.html").read_text(encoding="utf-8")
+
+    assert "Feature Requests" in req_html
+    assert "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" in req_html
+    assert "\u2014" not in req_html and "\u2014" not in req_js
+    assert req_js.startswith("window.CDAL_REQUESTS_CONFIG=")
+
+    cfg_line = req_js.splitlines()[0].removeprefix("window.CDAL_REQUESTS_CONFIG=").rstrip(";")
+    assert "</" not in cfg_line
+    cfg = json.loads(cfg_line)
+    assert cfg["apiUrl"] == site_hub.FEATURE_REQUESTS_API_URL
+    assert cfg["turnstileSitekey"] == site_hub.FEATURE_REQUESTS_TURNSTILE_SITEKEY
+    assert [m["key"] for m in cfg["mods"]] == ["rat-one"]
+    assert cfg["mods"][0]["name"] == "Crimson Frame"
+
+    assert 'href="requests.html?mod=rat-one"' in mods_html
+    assert "requests.html?mod=enrolled" not in mods_html
+    assert "rat-excluded" not in mods_html
