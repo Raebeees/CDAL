@@ -1,0 +1,142 @@
+{
+  "name": "Custom Mounts Framework",
+  "author": "Ratrider",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/4880",
+  "features": [
+    {
+      "name": "Mount Pack VFS & Live Tables",
+      "core": true,
+      "ids": [
+        "ResourceLoadWorker::CreateSelected",
+        "ResourceLoader::AppendWorker",
+        "ResourceLoader::Load",
+        "BasicsResourceLoader::HasMatchingChild",
+        "ResourceLoader::FindMatchingChildIndex",
+        "ResourceLoader::Slot9_RequestAdapter"
+      ]
+    },
+    {
+      "name": "Custom Mount DDS Headers",
+      "core": true,
+      "ids": [
+        "TextureHeaderCollection::LookupByPath",
+        "NativeByteBuffer::AllocateOrReuseTerminated"
+      ]
+    },
+    {
+      "name": "Custom Mount Spawner",
+      "core": true,
+      "ids": [
+        "ServerRequest::ExecuteQueuedEvent",
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "TransferActorKey::AcquireReference",
+        "ActorScope::Release",
+        "CharacterManager::sInstance",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable",
+        "pa::ServerChildOnlyInGameActor::vftable",
+        "WorldSystem::sInstance",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor",
+        "Actor::Key",
+        "Actor::Components",
+        "ActorComponents::TransformSync",
+        "CommonTransformSyncActorComponent::TransformSnapshot",
+        "TransformSnapshot::RelativeFrame",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientTransformSyncActorComponent::vftable"
+      ]
+    },
+    {
+      "name": "Summon placement",
+      "ids": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+      ]
+    },
+    {
+      "name": "Summon camera facing",
+      "ids": [
+        "ViewRenderer::sInstance",
+        "ViewRenderer::CameraPosition"
+      ]
+    },
+    {
+      "name": "Vehicle animation",
+      "ids": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "Actor::Components",
+        "Actor::Key",
+        "ActorComponents::CharacterControl",
+        "ActorComponents::Status",
+        "CommonStatusActorComponent::CharacterInfoRow",
+        "CharacterInfoManager::sInstance",
+        "pa::CharacterInfoManager::vftable",
+        "DefinitionTable::Capacity",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName",
+        "pa::IndexedStringA::sTable",
+        "ClientActorManager::FindActorScope",
+        "ClientActorScope::Release",
+        "WorldSystem::sInstance",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor",
+        "ActorComponents::TransformSync",
+        "CommonTransformSyncActorComponent::TransformSnapshot",
+        "TransformSnapshot::RelativeFrame",
+        "pa::ClientTransformSyncActorComponent::vftable",
+        "ReadLockScope::Acquire"
+      ]
+    },
+    {
+      "name": "Vehicle sound filter",
+      "ids": [
+        "ClientFrameEventSoundEvent::Dispatch",
+        "Actor::Key",
+        "Actor::Components",
+        "ActorComponents::CharacterControl",
+        "ActorComponents::TransformSync",
+        "pa::ClientTransformSyncActorComponent::vftable",
+        "ClientTransformSyncActorComponent::Owner"
+      ]
+    },
+    {
+      "name": "Vehicle motion input",
+      "ids": [
+        "CharacterMovement::SolveMotion",
+        "ActorComponents::CharacterControl",
+        "pa::ClientCharacterControlActorComponent::vftable",
+        "ClientCharacterControlActorComponent::MovementController",
+        "CharacterMovement::PhysicsBody"
+      ]
+    },
+    {
+      "name": "Vehicle camera steering",
+      "ids": [
+        "ViewRenderer::sInstance",
+        "ViewRenderer::ActiveCameraReference",
+        "ViewRenderer::CameraPosition",
+        "ViewRenderer::CameraDirection"
+      ]
+    },
+    {
+      "name": "Vehicle flight",
+      "ids": [
+        "Actor::IsGrounded"
+      ]
+    }
+  ]
+}

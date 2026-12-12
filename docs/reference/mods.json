@@ -1694,6 +1694,749 @@
    }
   },
   {
+   "key": "custom-mounts-framework",
+   "name": "Custom Mounts Framework",
+   "author": "Ratrider",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4880",
+   "features": [
+    {
+     "name": "Mount Pack VFS & Live Tables",
+     "core": true,
+     "ids": [
+      "ResourceLoadWorker::CreateSelected",
+      "ResourceLoader::AppendWorker",
+      "ResourceLoader::Load",
+      "BasicsResourceLoader::HasMatchingChild",
+      "ResourceLoader::FindMatchingChildIndex",
+      "ResourceLoader::Slot9_RequestAdapter"
+     ]
+    },
+    {
+     "name": "Custom Mount DDS Headers",
+     "core": true,
+     "ids": [
+      "TextureHeaderCollection::LookupByPath",
+      "NativeByteBuffer::AllocateOrReuseTerminated"
+     ]
+    },
+    {
+     "name": "Custom Mount Spawner",
+     "core": true,
+     "ids": [
+      "ServerRequest::ExecuteQueuedEvent",
+      "Unclassified::SpawnActorFromServerEvent",
+      "Actor::CallTransformSyncSlot40",
+      "ServerActor::Logout",
+      "SpawnActorResults::Free",
+      "TransferActorKey::AcquireReference",
+      "ActorScope::Release",
+      "CharacterManager::sInstance",
+      "SummonContainer::sInstance",
+      "SummonContainer::sAlternateInstance",
+      "Summon::TlsAlternateOffset",
+      "Summon::LogoutErrorCode",
+      "StringStorage::sEmptyString",
+      "StringStorage::sDefaultEmptyNameHash",
+      "pa::ScopeAttacherBase::vftable",
+      "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+      "pa::FieldAttacherForActor::vftable",
+      "pa::ServerChildOnlyInGameActor::vftable",
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "Actor::Key",
+      "Actor::Components",
+      "ActorComponents::TransformSync",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "TransformSnapshot::RelativeFrame",
+      "pa::ClientNormalInGameActor::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "pa::ClientTransformSyncActorComponent::vftable"
+     ]
+    },
+    {
+     "name": "Summon placement",
+     "ids": [
+      "ServerTransformSyncActorComponent::Teleport",
+      "TeleportInfo::DefaultCtor",
+      "pa::ServerTransformSyncActorComponent::vftable"
+     ]
+    },
+    {
+     "name": "Summon camera facing",
+     "ids": [
+      "ViewRenderer::sInstance",
+      "ViewRenderer::CameraPosition"
+     ]
+    },
+    {
+     "name": "Vehicle animation",
+     "ids": [
+      "CharacterScene::LocalToModel",
+      "Unclassified::SortedPairTableLookup",
+      "Actor::Components",
+      "Actor::Key",
+      "ActorComponents::CharacterControl",
+      "ActorComponents::Status",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "CharacterInfoManager::sInstance",
+      "pa::CharacterInfoManager::vftable",
+      "DefinitionTable::Capacity",
+      "DefinitionTable::RowEntries",
+      "DefinitionEntry::InternalName",
+      "pa::IndexedStringA::sTable",
+      "ClientActorManager::FindActorScope",
+      "ClientActorScope::Release",
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "ActorComponents::TransformSync",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "TransformSnapshot::RelativeFrame",
+      "pa::ClientTransformSyncActorComponent::vftable",
+      "ReadLockScope::Acquire"
+     ]
+    },
+    {
+     "name": "Vehicle sound filter",
+     "ids": [
+      "ClientFrameEventSoundEvent::Dispatch",
+      "Actor::Key",
+      "Actor::Components",
+      "ActorComponents::CharacterControl",
+      "ActorComponents::TransformSync",
+      "pa::ClientTransformSyncActorComponent::vftable",
+      "ClientTransformSyncActorComponent::Owner"
+     ]
+    },
+    {
+     "name": "Vehicle motion input",
+     "ids": [
+      "CharacterMovement::SolveMotion",
+      "ActorComponents::CharacterControl",
+      "pa::ClientCharacterControlActorComponent::vftable",
+      "ClientCharacterControlActorComponent::MovementController",
+      "CharacterMovement::PhysicsBody"
+     ]
+    },
+    {
+     "name": "Vehicle camera steering",
+     "ids": [
+      "ViewRenderer::sInstance",
+      "ViewRenderer::ActiveCameraReference",
+      "ViewRenderer::CameraPosition",
+      "ViewRenderer::CameraDirection"
+     ]
+    },
+    {
+     "name": "Vehicle flight",
+     "ids": [
+      "Actor::IsGrounded"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Mount Pack VFS & Live Tables",
+       "missing": [
+        "ResourceLoader::AppendWorker",
+        "ResourceLoader::FindMatchingChildIndex",
+        "ResourceLoader::Slot9_RequestAdapter"
+       ]
+      },
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount DDS Headers",
+       "missing": [
+        "TextureHeaderCollection::LookupByPath"
+       ]
+      },
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "Unclassified::SpawnActorFromServerEvent",
+        "Actor::CallTransformSyncSlot40",
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sEmptyString",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::ScopeAttacherBase::vftable",
+        "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "Unclassified::SortedPairTableLookup",
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3732": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "CharacterScene::LocalToModel",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Vehicle flight",
+       "missing": [
+        "Actor::IsGrounded"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3840": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "ServerActor::Logout",
+        "SpawnActorResults::Free",
+        "ActorScope::Release",
+        "SummonContainer::sInstance",
+        "SummonContainer::sAlternateInstance",
+        "Summon::TlsAlternateOffset",
+        "Summon::LogoutErrorCode",
+        "StringStorage::sDefaultEmptyNameHash",
+        "pa::FieldAttacherForActor::vftable"
+       ]
+      },
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    }
+   }
+  },
+  {
    "key": "havok-physics-ragdoll-blood",
    "name": "Havok Physics - Ragdoll - Destruction and Blood Control",
    "author": "Ratrider",
