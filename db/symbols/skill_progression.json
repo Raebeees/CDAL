@@ -1563,6 +1563,260 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6543,
+      "name": "ClientKnowledgeActorComponent::ApplyLearnList",
+      "kind": "function",
+      "description": "Win64 function entry: applies a learned-knowledge entry list to a pa::ClientKnowledgeActorComponent. RCX is ClientKnowledgeActorComponent* this, RDX is int32_t* result_out (writes 0 on success or nonzero error code, returned in RAX), R8B and R9B and entry RSP+0x28 are u8 flags, entry RSP+0x30 is a pointer to {Entry* data at +0, u32 count at +8} with 32-byte entries (u32 key at +0, u32 value at +4, u8 kind at +8), and entry RSP+0x38 is a caller-passed u8 immediately overwritten with 0 and reused as a local flag. Called only by TrocTrLearnKnowledgeListAck slot 2 and TrocTrNormalLearnKnowledgeListAck slot 2, and contains Unclassified::KnowledgeListAck_EntryIndexRead (3443). Not established: thread safety or direct-call safety outside packet dispatch. Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; not yet hook-tested in game. Used by KC - N.O.V.A's Bestiary (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str 서버에서 적용된 지식(%#)이 클라이언트에는 실패했습니다!",
+          "ops": [
+            "func_start",
+            "expect 44 88 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: func_start from the function's own Korean failure message"
+        },
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "expect 44 88 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: call 12 bytes before TrocTrLearnKnowledgeListAck failure message"
+        },
+        {
+          "pattern": "str TrNormalLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "expect 44 88 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: call 12 bytes before TrNormalLearnKnowledgeListAck failure message"
+        },
+        {
+          "pattern": "44 88 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? FF FF 48 81 EC ?? ?? 00 00 41 0F B6 F0 4C 8B E9 4C 8B 61 08",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: prologue byte fallback"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs followed the function's own UTF-8 failure string and both TrocTrLearnKnowledgeListAck / TrNormalLearnKnowledgeListAck callers across 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014, confirming it contains ID 3443.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6544,
+      "name": "KnowledgeInfoManager::KeyedCount",
+      "kind": "offset",
+      "description": "u32 entry count member inside pa::KnowledgeInfoManager (KnowledgeInfoManager::sInstance, ID 3720), bounding the KnowledgeInfo** pointer array at KnowledgeInfoManager::KeyedEntries (6545): 0x6C on 1.0.0.3576 and 0x5C on 1.0.0.3999 and 1.0.0.4014. Checked against zero inside ClientKnowledgeActorComponent::ApplyLearnList (6543) immediately before reading the hash bucket count. Borrowed memory; read with guarded pointers. Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; no in-game validation. Used by KC - N.O.V.A's Bestiary (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 45 8B 0C 24 4C 8B 1D ?? ?? ?? ?? 41 83 7B ?? 00 74 ?? 41 8B 4B ?? 85 C9",
+            "add 11",
+            "expect 41 83 7B ?? 00",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: cmp dword ptr [r11+disp8], 0 inside ClientKnowledgeActorComponent::ApplyLearnList"
+        },
+        {
+          "pattern": "str TrNormalLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 45 8B 0C 24 4C 8B 1D ?? ?? ?? ?? 41 83 7B ?? 00 74 ?? 41 8B 4B ?? 85 C9",
+            "add 11",
+            "expect 41 83 7B ?? 00",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: second caller anchor to cmp dword ptr [r11+disp8], 0 inside ApplyLearnList"
+        },
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "add 0x14B",
+            "expect 41 83 7B ?? 00 74 ?? 41 8B 4B ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: pre-0.8 compatible offset fallback inside ApplyLearnList"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs extracted disp8 from cmp dword ptr [r11+disp8], 0 immediately after loading KnowledgeInfoManager::sInstance (3720) inside ApplyLearnList (6543) on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6545,
+      "name": "KnowledgeInfoManager::KeyedEntries",
+      "kind": "offset",
+      "description": "Pointer member inside pa::KnowledgeInfoManager (KnowledgeInfoManager::sInstance, ID 3720) pointing to a flat array of KnowledgeInfo* entry pointers of length KnowledgeInfoManager::KeyedCount (6544): 0x80 on 1.0.0.3576 (disp32 encoding) and 0x70 on 1.0.0.3999 and 1.0.0.4014 (disp8 encoding). Inside ClientKnowledgeActorComponent::ApplyLearnList (6543), each indexed entry holds u32 knowledge key at +0x04 and u16 record ordinal at +0x08 (0xFFFF when absent). Borrowed memory; read with guarded pointers. Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; no in-game validation. Used by KC - N.O.V.A's Bestiary (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 49 8B 43 ?? 4C 8B 04 C8 45 39 48 04 74 1F",
+            "expect 49 8B 43 ?? 4C 8B 04 C8 45 39 48 04",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: mov rax, [r11+disp8] inside ApplyLearnList"
+        },
+        {
+          "pattern": "str TrNormalLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 49 8B 43 ?? 4C 8B 04 C8 45 39 48 04 74 1F",
+            "expect 49 8B 43 ?? 4C 8B 04 C8 45 39 48 04",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: second caller anchor to mov rax, [r11+disp8] inside ApplyLearnList"
+        },
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "add 0x183",
+            "expect 49 8B 43 ?? 4C 8B 04 C8 45 39 48 04",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: pre-0.8 compatible disp8 fallback inside ApplyLearnList"
+        },
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 49 8B 83 ?? ?? ?? ?? 4C 8B 04 C8 45 39 48 04 74 1F",
+            "expect 49 8B 83 ?? ?? ?? ?? 4C 8B 04 C8 45 39 48 04",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576: disp32 form mov rax, [r11+disp32] inside ApplyLearnList"
+        },
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "add 0x183",
+            "expect 49 8B 83 ?? ?? ?? ?? 4C 8B 04 C8 45 39 48 04",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576: pre-0.8 compatible disp32 fallback inside ApplyLearnList"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs extracted the entry-array pointer offset from mov rax, [r11+disp] followed by mov r8, [rax+rcx*8] and cmp [r8+4], r9d inside ApplyLearnList (6543) on 1.0.0.3576 (0x80 disp32), 1.0.0.3999 (0x70 disp8) and 1.0.0.4014 (0x70 disp8).",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6546,
+      "name": "ClientKnowledgeActorComponent::Records",
+      "kind": "offset",
+      "description": "Pointer member inside pa::ClientKnowledgeActorComponent (vtable ID 747) holding the base pointer to the 24-byte learned-knowledge record array indexed by the u16 ordinal from KnowledgeInfoManager::KeyedEntries (6545): 0x18 on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014. Each 24-byte record starts with an i32 state dword compared against 1 right after Unclassified::KnowledgeListAck_EntryIndexRead (3443) inside ClientKnowledgeActorComponent::ApplyLearnList (6543). Borrowed memory; read with guarded pointers. Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; no in-game validation. Used by KC - N.O.V.A's Bestiary (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 48 8D 0C 40 4C 8D 2C CD 00 00 00 00 48 8B 85 ?? ?? 00 00 48 8B 40 ?? 42 83 3C 28 01",
+            "add 19",
+            "expect 48 8B 40 ?? 42 83 3C 28 01",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: mov rax, [rax+disp8] right after ID 3443 inside ApplyLearnList"
+        },
+        {
+          "pattern": "str TrNormalLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0xC",
+            "expect E8",
+            "call",
+            "find_in_func 48 8D 0C 40 4C 8D 2C CD 00 00 00 00 48 8B 85 ?? ?? 00 00 48 8B 40 ?? 42 83 3C 28 01",
+            "add 19",
+            "expect 48 8B 40 ?? 42 83 3C 28 01",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: second caller anchor to mov rax, [rax+disp8] inside ApplyLearnList"
+        },
+        {
+          "pattern": "0F B7 C7 48 8D 0C 40 4C 8D 2C CD 00 00 00 00 48 8B 85 ?? ?? 00 00 48 8B 40 ?? 42 83 3C 28 01",
+          "ops": [
+            "add 22",
+            "expect 48 8B 40 ?? 42 83 3C 28 01",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: pre-0.8 compatible byte pattern fallback"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs extracted disp8 from mov rax, [rax+disp8] immediately following ID 3443 (24-byte stride index) and before cmp dword ptr [rax+r13], 1 inside ApplyLearnList (6543) on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

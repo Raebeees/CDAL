@@ -21620,6 +21620,34 @@
     "6542": {
       "name": "PartPrefabDyeSlotInfo::Lookup",
       "kind": "function"
+    },
+    "6543": {
+      "name": "ClientKnowledgeActorComponent::ApplyLearnList",
+      "kind": "function"
+    },
+    "6544": {
+      "name": "KnowledgeInfoManager::KeyedCount",
+      "kind": "offset"
+    },
+    "6545": {
+      "name": "KnowledgeInfoManager::KeyedEntries",
+      "kind": "offset"
+    },
+    "6546": {
+      "name": "ClientKnowledgeActorComponent::Records",
+      "kind": "offset"
+    },
+    "6547": {
+      "name": "ActorComponents::Knowledge",
+      "kind": "offset"
+    },
+    "6548": {
+      "name": "MiniMapIcon::Shown",
+      "kind": "offset"
+    },
+    "6549": {
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+      "kind": "vtable"
     }
   }
 }

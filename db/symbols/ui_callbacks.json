@@ -22,7 +22,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The primary vtable of pa::uiCommonScript::UIGamePlayControlRootNpcSellStore points from slot 118 to this function entry on both builds. It compares RDX with [RCX+0x170] and tests R8B, and one matching-control path passes an item record array to the inventory-operation helper via the object pointer chain through +0x68 and +0xD0 before releasing the stack-local actor scopes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The primary vtable of pa::uiCommonScript::UIGamePlayControlRootNpcSellStore points from slot 118 to this function entry on both builds. It compares RDX with [RCX+0x170] and tests R8B, and one matching-control path passes an item record array to the inventory-operation helper via the object pointer chain through +0x68 and +0xD0 before releasing the stack-local actor scopes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1219,
@@ -36,9 +44,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop DLC-scan follow-up, dlc2)"
         },
-        {"pattern": "4C 8D 05 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 48 8B F8 48 85 C0 75 ?? 88 85 ?? ?? ?? ?? 88 85", "ops": ["add -0x126", "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 05 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 48 8B F8 48 85 C0 75 ?? 88 85 ?? ?? ?? ?? 88 85",
+          "ops": [
+            "add -0x126",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The sole code reference to NpcStoreModalMessage passes it in R8 to a control lookup, and the same function references KeyGuide, Currency and RightRowCoin3 and passes text in RDX to UiControl::SetText. On each build, eleven direct call sites in ten functions target this exception-table entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The sole code reference to NpcStoreModalMessage passes it in R8 to a control lookup, and the same function references KeyGuide, Currency and RightRowCoin3 and passes text in RDX to UiControl::SetText. On each build, eleven direct call sites in ten functions target this exception-table entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1398,
@@ -62,7 +85,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary vtable slot 146 of pa::uiCommonScript::UIGamePlayControlRootCooking2 points to this function entry on both builds. It tests byte [R9] for tag 0x12, traverses 0x18-byte records, compares the record text with CraftTool, and can call UiControl::SetText on [this+0x248] and release the acquired actor scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary vtable slot 146 of pa::uiCommonScript::UIGamePlayControlRootCooking2 points to this function entry on both builds. It tests byte [R9] for tag 0x12, traverses 0x18-byte records, compares the record text with CraftTool, and can call UiControl::SetText on [this+0x248] and release the acquired actor scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6162,
@@ -521,6 +552,49 @@
           "1.0.0.3840",
           "1.0.0.3850",
           "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6549,
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 MSVC vtable of pa::uiCommonScript::UIGamePlayControlCommon_StatGauge, with 168 slots (0..167). Slot 167 (+0x538) holds pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167 (5801); the factory constructor writes this vtable to [rbx] before initializing gauge fields at +0x230..+0x268. Value is the vtable address itself; do not dereference it to acquire an object. Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; no in-game validation. Used by KC - UI EDITION (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlCommon_StatGauge@uiCommonScript@pa@@",
+          "source": "CDAL, from the game's RTTI on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014"
+        },
+        {
+          "pattern": "48 8B C5 48 F7 D8 48 0F 48 C5 C5 F0 57 C9 C4 E1 F2 2A C8 48 8B 8F 88 02 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x538"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: reverse pointer lookup from Slot167 (5801) minus 0x538"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 8B 05 ?? ?? ?? ?? 48 89 83 30 02 00 00 48 8B 05 ?? ?? ?? ?? 48 89 83 38 02 00 00 33 C0 48 89 83 40 02 00 00 48 C7 83 48 02 00 00 E8 03 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: factory constructor writing StatGauge vtable to [rbx]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs confirmed the 168-slot primary offset-0 vtable via RTTI on 1.0.0.3576, unique pointer lookup from Slot167 (5801) minus 0x538 on 1.0.0.3999 and 1.0.0.4014, and identical factory constructor xrefs.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
         "agreed_runs": 2,
         "tools": [

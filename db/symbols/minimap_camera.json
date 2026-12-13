@@ -456,6 +456,46 @@
           "cdal disasm"
         ]
       }
+    },
+    {
+      "id": 6548,
+      "name": "MiniMapIcon::Shown",
+      "kind": "offset",
+      "description": "u8 visibility flag offset on pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon entries (vtable ID 3360) iterated from MiniMap::IconScratchList (5712) inside MiniMap::UpdateView (1135): 0x274 on 1.0.0.3576 and 0x23C on 1.0.0.3999 and 1.0.0.4014. Read via movzx r12d, byte ptr [r14+disp32] immediately before reading the icon's u16 type key at +0xDE and float world X at +0xE0, and later tested against the recomputed in-range visibility state. Borrowed memory; read on the UpdateView thread with guarded pointers. Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; no in-game validation. Used by KC - UI EDITION (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootMiniMap@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x120",
+            "find_in_func 45 0F B6 A6 ?? ?? ?? ?? 41 0F B7 9E DE 00 00 00 C4 C1 7A 10 86 E0 00 00 00",
+            "expect 45 0F B6 A6 ?? ?? ?? ??",
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: movzx r12d, byte ptr [r14+disp32] inside MiniMap::UpdateView"
+        },
+        {
+          "pattern": "45 0F B6 A6 ?? ?? ?? ?? 41 0F B7 9E DE 00 00 00 C4 C1 7A 10 86 E0 00 00 00",
+          "ops": [
+            "expect 45 0F B6 A6 ?? ?? ?? ??",
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: pre-0.8 compatible pattern fallback for MiniMap::UpdateView icon loop"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs followed MiniMap::UpdateView (1135, slot 36 of UIGamePlayControlRootMiniMap) reading MiniMap::IconScratchList (5712) and extracted disp32 from movzx r12d, byte ptr [r14+disp32] immediately before the +0xDE type key and +0xE0 float X reads on 1.0.0.3576 (0x274), 1.0.0.3999 (0x23C) and 1.0.0.4014 (0x23C).",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

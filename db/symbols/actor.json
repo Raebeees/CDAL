@@ -626,7 +626,7 @@
         "agreed_runs": 2
       }
     },
-{
+    {
       "id": 65,
       "name": "pa::CharacterInfoManager::vftable",
       "kind": "vtable",
@@ -2612,7 +2612,7 @@
         "agreed_runs": 2
       }
     },
-{
+    {
       "id": 6286,
       "name": "ActorComponents::Ai",
       "kind": "offset",
@@ -2813,6 +2813,57 @@
         "signature": 0,
         "how": "Extracted from disp32 of lea rdx,[rdi+disp32] at -0x1E before the string \"CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107) and confirmed in Inventory::GetHolder (45) on 1.0.0.4014.",
         "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6547,
+      "name": "ActorComponents::Knowledge",
+      "kind": "offset",
+      "description": "Pointer member inside the actor component table ([actor + Actor::Components], ID 195) holding pa::ClientKnowledgeActorComponent* (vtable ID 747): 0x150 (component index 0x2A) on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014. Read by TrocTrLearnKnowledgeListAck slot 2 and TrocTrNormalLearnKnowledgeListAck slot 2 immediately before calling ClientKnowledgeActorComponent::ApplyLearnList (6543), and installed at index 0x2A by ClientActorManager::PopulateActorComponents (1942). Checked offline by two independent blind disassembly runs on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014; no in-game validation. Used by KC - N.O.V.A's Bestiary (byte pattern).",
+      "seen_in": "1.0.0.3576, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8B 40 68 48 8B 88 ?? ?? ?? ?? 48 85 C9",
+            "add 4",
+            "expect 48 8B 88 ?? ?? ?? ?? 48 85 C9",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: mov rcx, [rax+disp32] after loading Actor::Components inside TrocTrLearnKnowledgeListAck slot 2"
+        },
+        {
+          "pattern": "str TrocTrLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0x47",
+            "expect 48 8B 88 ?? ?? ?? ?? 48 85 C9",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: pre-0.8 compatible offset anchor in TrocTrLearnKnowledgeListAck slot 2"
+        },
+        {
+          "pattern": "str TrNormalLearnKnowledgeListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "add -0x43",
+            "expect 48 8B 88 ?? ?? ?? ?? 48 85 C9",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014: pre-0.8 compatible offset anchor in TrocTrNormalLearnKnowledgeListAck slot 2"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Two independent blind runs extracted disp32 from mov rcx, [rax+disp32] after mov rax, [rax+0x68] in both TrocTrLearnKnowledgeListAck and TrNormalLearnKnowledgeListAck slot 2 handlers, and corroborated component index 0x2A in ClientActorManager::PopulateActorComponents (1942) on 1.0.0.3576.",
+        "checked_builds": [
+          "1.0.0.3999",
           "1.0.0.4014"
         ],
         "agreed_runs": 2,

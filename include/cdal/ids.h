@@ -5407,5 +5407,12 @@
 #define CDAL_ID_StringInfo_Lookup 6540u /* function */
 #define CDAL_ID_EquipTypeInfo_Lookup 6541u /* function */
 #define CDAL_ID_PartPrefabDyeSlotInfo_Lookup 6542u /* function */
+#define CDAL_ID_ClientKnowledgeActorComponent_ApplyLearnList 6543u /* function */
+#define CDAL_ID_KnowledgeInfoManager_KeyedCount 6544u /* offset */
+#define CDAL_ID_KnowledgeInfoManager_KeyedEntries 6545u /* offset */
+#define CDAL_ID_ClientKnowledgeActorComponent_Records 6546u /* offset */
+#define CDAL_ID_ActorComponents_Knowledge 6547u /* offset */
+#define CDAL_ID_MiniMapIcon_Shown 6548u /* offset */
+#define CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_vftable 6549u /* vtable */
 
 #endif /* CDAL_IDS_H */

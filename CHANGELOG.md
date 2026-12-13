@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **Database (`6543`-`6549`)**: Added 7 offline-verified IDs on `1.0.0.3999` and `1.0.0.4014` for `N.O.V.A-Bestiary` (`ClientKnowledgeActorComponent::ApplyLearnList`, `KnowledgeInfoManager::KeyedCount`, `KnowledgeInfoManager::KeyedEntries`, `ClientKnowledgeActorComponent::Records`, `ActorComponents::Knowledge`) and `N.O.V.A-s-HUD` (`MiniMapIcon::Shown`, `pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable`).
 - **CDAL & BSX Hub (`requests.html`) & Feature Requests Backend**: Added a seventh **Feature Requests** tab (`requests.html`, `requests.js`) to the static Hub for Ratrider's enrolled mods, plus direct `Requests` links on Ratrider's rows in `mods.html`. New submissions are protected by Cloudflare Turnstile and held in a private `pending` queue inside the `cdal-feature-requests` Cloudflare Worker and D1 database (`tools/feature-requests-worker/`), appearing for public one-click voting and maintainer status updates (`accepted`, `planned`, `shipped`) only after acceptance via `requests.html?admin`.
 
 ## 0.9.2

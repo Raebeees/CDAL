@@ -153,6 +153,7 @@
 ---| '"ActorComponents::CharacterControl"'
 ---| '"ActorComponents::Equipment"'
 ---| '"ActorComponents::Inventory"'
+---| '"ActorComponents::Knowledge"'
 ---| '"ActorComponents::MercenaryClan"'
 ---| '"ActorComponents::Status"'
 ---| '"ActorComponents::TransformSync"'
@@ -624,6 +625,8 @@
 ---| '"ClientInteractionActorComponent::RequestPreemption"'
 ---| '"ClientInventory::ApplySharedCooldowns"'
 ---| '"ClientKnowledge::CopyCollectionsToViews"'
+---| '"ClientKnowledgeActorComponent::ApplyLearnList"'
+---| '"ClientKnowledgeActorComponent::Records"'
 ---| '"ClientMercenaryClan::RequestSetMainPetAndSpawn"'
 ---| '"ClientMercenaryClan::RequestSetMainPetAndSpawn_Site"'
 ---| '"ClientNet::OnRecvPacket"'
@@ -2314,6 +2317,8 @@
 ---| '"KnowledgeComponent::LearnStyleRead"'
 ---| '"KnowledgeGroupInfoManager::sInstance"'
 ---| '"KnowledgeInfo::LevelDataList"'
+---| '"KnowledgeInfoManager::KeyedCount"'
+---| '"KnowledgeInfoManager::KeyedEntries"'
 ---| '"KnowledgeInfoManager::sInstance"'
 ---| '"KnowledgeLearnUIEventWrap::Slot4"'
 ---| '"KnowledgeLearnableData::LearnStyle"'
@@ -2461,6 +2466,7 @@
 ---| '"MiniMap::UpdateView_Read4"'
 ---| '"MiniMap::UpdateView_Site"'
 ---| '"MiniMap::ViewTransitionTime_GlobalFloatValue"'
+---| '"MiniMapIcon::Shown"'
 ---| '"Mission::CollectControlledRows"'
 ---| '"MissionBranchData::ReadBinary"'
 ---| '"MissionFunctionData::ReadBinary"'
@@ -5086,6 +5092,7 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot9_Call"'
+---| '"pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_Status::Slot168"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_TabBar::BuildEntries"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot1"'
@@ -5514,6 +5521,7 @@ local ids = {
     ["ActorComponents::CharacterControl"] = "ActorComponents::CharacterControl",
     ["ActorComponents::Equipment"] = "ActorComponents::Equipment",
     ["ActorComponents::Inventory"] = "ActorComponents::Inventory",
+    ["ActorComponents::Knowledge"] = "ActorComponents::Knowledge",
     ["ActorComponents::MercenaryClan"] = "ActorComponents::MercenaryClan",
     ["ActorComponents::Status"] = "ActorComponents::Status",
     ["ActorComponents::TransformSync"] = "ActorComponents::TransformSync",
@@ -5985,6 +5993,8 @@ local ids = {
     ["ClientInteractionActorComponent::RequestPreemption"] = "ClientInteractionActorComponent::RequestPreemption",
     ["ClientInventory::ApplySharedCooldowns"] = "ClientInventory::ApplySharedCooldowns",
     ["ClientKnowledge::CopyCollectionsToViews"] = "ClientKnowledge::CopyCollectionsToViews",
+    ["ClientKnowledgeActorComponent::ApplyLearnList"] = "ClientKnowledgeActorComponent::ApplyLearnList",
+    ["ClientKnowledgeActorComponent::Records"] = "ClientKnowledgeActorComponent::Records",
     ["ClientMercenaryClan::RequestSetMainPetAndSpawn"] = "ClientMercenaryClan::RequestSetMainPetAndSpawn",
     ["ClientMercenaryClan::RequestSetMainPetAndSpawn_Site"] = "ClientMercenaryClan::RequestSetMainPetAndSpawn_Site",
     ["ClientNet::OnRecvPacket"] = "ClientNet::OnRecvPacket",
@@ -7675,6 +7685,8 @@ local ids = {
     ["KnowledgeComponent::LearnStyleRead"] = "KnowledgeComponent::LearnStyleRead",
     ["KnowledgeGroupInfoManager::sInstance"] = "KnowledgeGroupInfoManager::sInstance",
     ["KnowledgeInfo::LevelDataList"] = "KnowledgeInfo::LevelDataList",
+    ["KnowledgeInfoManager::KeyedCount"] = "KnowledgeInfoManager::KeyedCount",
+    ["KnowledgeInfoManager::KeyedEntries"] = "KnowledgeInfoManager::KeyedEntries",
     ["KnowledgeInfoManager::sInstance"] = "KnowledgeInfoManager::sInstance",
     ["KnowledgeLearnUIEventWrap::Slot4"] = "KnowledgeLearnUIEventWrap::Slot4",
     ["KnowledgeLearnableData::LearnStyle"] = "KnowledgeLearnableData::LearnStyle",
@@ -7822,6 +7834,7 @@ local ids = {
     ["MiniMap::UpdateView_Read4"] = "MiniMap::UpdateView_Read4",
     ["MiniMap::UpdateView_Site"] = "MiniMap::UpdateView_Site",
     ["MiniMap::ViewTransitionTime_GlobalFloatValue"] = "MiniMap::ViewTransitionTime_GlobalFloatValue",
+    ["MiniMapIcon::Shown"] = "MiniMapIcon::Shown",
     ["Mission::CollectControlledRows"] = "Mission::CollectControlledRows",
     ["MissionBranchData::ReadBinary"] = "MissionBranchData::ReadBinary",
     ["MissionFunctionData::ReadBinary"] = "MissionFunctionData::ReadBinary",
@@ -10447,6 +10460,7 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor"] = "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
     ["pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"] = "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167",
     ["pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot9_Call"] = "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot9_Call",
+    ["pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable"] = "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
     ["pa::uiCommonScript::UIGamePlayControlCommon_Status::Slot168"] = "pa::uiCommonScript::UIGamePlayControlCommon_Status::Slot168",
     ["pa::uiCommonScript::UIGamePlayControlCommon_TabBar::BuildEntries"] = "pa::uiCommonScript::UIGamePlayControlCommon_TabBar::BuildEntries",
     ["pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot1"] = "pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot1",
