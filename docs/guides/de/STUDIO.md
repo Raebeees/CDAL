@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ f1fa7f5b -->
+<!-- translated from STUDIO.md @ 228d6def -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -175,12 +175,12 @@ Jeder Teil, der Code nutzt, den das Spiel nicht mehr hat, bekommt einen Eintrag 
 
 Studio prüft die „Done means“-Liste aus AGENTS.md gegen deinen Quellcode, wenn du diesen Schritt öffnest, und von selbst erneut jedes Mal, wenn du eine Datei im Ordner des Mods speicherst. Lass den Schritt beim Portieren neben deinem Editor offen und sieh zu, wie die roten Zeilen grün werden. **Erneut prüfen** führt ihn von Hand aus. Die Liste:
 
-- `DllMain` prüft nur den Prozess und startet einen Thread. Studio liest seinen Rumpf und die Funktionen, die er aufruft, und nennt jeden Aufruf, der dort nicht hingehört.
+- `DllMain` prüft nur den Prozess und startet einen Thread. Studio liest den CDAL-Build-Rumpf und die Funktionen, die er aufruft, und nennt jeden Aufruf, der dort nicht hingehört.
 - Der Thread ruft `cdal::init()` auf und protokolliert `cdal::last_error()`.
 - Jede Funktion hat ein `require()` mit all ihren IDs.
 - Keine stillgelegten IDs. IDs ohne Wert auf deinem Spiel-Build werden markiert.
 - Keine Spieladresse, kein RVA und kein Bytemuster ist übrig.
-- Jeder Hook und Patch geht über `cdal::hooks`, und kein MinHook, SafetyHook oder Detours ist im Build übrig.
+- Jeder Spiel-Hook und Patch geht über `cdal::hooks` (Win32- und DirectX-Hooks dürfen bleiben), und kein MinHook, SafetyHook oder Detours ist im Build übrig.
 - Der Build definiert `CDAL_SHARED`, linkt `cdal.lib` und liefert keine `cdal.dll` mit.
 - Kein anderes Programm bleibt unportiert, und keine Prüfung des Hashs oder der Version der Spieldatei bleibt übrig.
 

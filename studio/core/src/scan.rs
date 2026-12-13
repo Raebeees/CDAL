@@ -65,6 +65,7 @@ pub const VENDOR_DIRS: &[&str] = &[
     "target",
     "_deps",
     "cdal",
+    "packaging",
 ];
 pub const MAX_FILE: u64 = 4 << 20;
 
@@ -118,6 +119,7 @@ const ASSET_EXTS: &[&str] = &[
     ".ttf", ".otf", ".woff", ".woff2", ".ttc", ".fnt",
     ".hlsl", ".glsl", ".fx", ".cso", ".spv", ".vert", ".frag", ".obj", ".fbx", ".gltf", ".glb",
     ".txt", ".json", ".ini", ".cfg", ".toml", ".yaml", ".yml", ".xml", ".csv", ".tsv", ".md", ".html", ".css", ".lang", ".po", ".mo", ".log",
+    ".uibin", ".uibinary",
 ];
 pub const EMBED_EXTS: &[&str] = &[".rc", ".asm", ".s"];
 
@@ -142,6 +144,13 @@ struct Res {
     comment: Regex,
     note: Regex,
     load: Regex,
+    load_ident: Regex,
+    mh_create: Regex,
+    direct_gpa_literal: Regex,
+    direct_gpa_var: Regex,
+    mh_target_var: Regex,
+    init_token: Regex,
+    single_str_init: Regex,
     embed_res: Regex,
     embed_src: Regex,
     dll_name: Regex,
@@ -187,6 +196,25 @@ fn res() -> &'static Res {
         comment: Regex::new(r"^\s*(//|/\*|\*|#|;|--)").unwrap(),
         note: Regex::new(r"^\s*(//|/\*|\*(?:\s|/|$)|;|--)").unwrap(),
         load: Regex::new(r#"\bLoadLibrary(?:Ex)?[AW]?\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:(?:L|u8|u)?["']([^"']*)["'])?"#).unwrap(),
+        load_ident: Regex::new(r"^\bLoadLibrary(?:Ex)?[AW]?\s*\(\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?\s*(?:,|\))").unwrap(),
+        mh_create: Regex::new(r"\bMH_CreateHook(?:Ex)?\s*\(").unwrap(),
+        direct_gpa_literal: Regex::new(
+            r#"^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*GetProcAddress\s*\(\s*(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"#,
+        )
+        .unwrap(),
+        direct_gpa_var: Regex::new(
+            r"^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*GetProcAddress\s*\(\s*([A-Za-z_]\w*)\s*,",
+        )
+        .unwrap(),
+        mh_target_var: Regex::new(
+            r"^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*([A-Za-z_]\w*)\s*(?:,|\))",
+        )
+        .unwrap(),
+        init_token: Regex::new(r"\b(?:TEXT|_T|L|u8|u)\b|[(),\s]+").unwrap(),
+        single_str_init: Regex::new(
+            r#"(?m)^(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']*)["']\s*\)?\s*(?:;|,|$)"#,
+        )
+        .unwrap(),
         embed_res: Regex::new(r#"(?i)\bRCDATA\b|["'][^"']*\.(?:asi|dll)["']"#).unwrap(),
         embed_src: Regex::new(r"(?i)^\s*#\s*embed\b|\bincbin\b|\{\s*0[xX]4[dD]\s*,\s*0[xX]5[aA]\s*,").unwrap(),
         dll_name: Regex::new(r#"(?i)["']([^"']*\.dll)["']"#).unwrap(),
@@ -671,6 +699,112 @@ fn match_pattern(cat: &Catalog, prep: &Prepared, pat: &Pat) -> Vec<Match> {
     out
 }
 
+/// Returns `content` with lines a CDAL build leaves out (`#if 0`, `#ifndef KC_CDAL`, `#else` of `#ifdef USE_CDAL`)
+/// blanked to empty lines, preserving 1-based line numbers.
+pub fn strip_left_out(content: &str) -> String {
+    let mut lines = text::splitlines(content);
+    let (dropped, _) = left_out(&lines);
+    for (l, d) in lines.iter_mut().zip(dropped) {
+        if d {
+            *l = "";
+        }
+    }
+    lines.join("\n")
+}
+
+fn is_system_dll_proc_hook(r: &Res, lines: &[&str], idx: usize) -> bool {
+    let Some(m) = r.mh_create.find(lines[idx]) else {
+        return false;
+    };
+    let args = &lines[idx][m.end()..];
+    if let Some(dm) = r.direct_gpa_literal.captures(args) {
+        return system_dll(&dm[1]);
+    }
+    let mut mod_var: Option<String> = None;
+    let mut gpa_idx = idx;
+    if let Some(vm) = r.direct_gpa_var.captures(args) {
+        mod_var = Some(vm[1].to_string());
+    } else if let Some(tm) = r.mh_target_var.captures(args) {
+        let target_var = &tm[1];
+        let pat = format!(
+            r#"\b{}\s*=\s*[^=;]*\bGetProcAddress\s*\(\s*(?:(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']|([A-Za-z_]\w*)\s*,)"#,
+            regex::escape(target_var)
+        );
+        let gpa_assign_re = Regex::new(&pat).unwrap();
+        for j in (idx.saturating_sub(12)..=idx).rev() {
+            if comment_line(r, lines[j]) {
+                continue;
+            }
+            if let Some(am) = gpa_assign_re.captures(lines[j]) {
+                if let Some(dll) = am.get(1) {
+                    return system_dll(dll.as_str());
+                }
+                if let Some(mv) = am.get(2) {
+                    mod_var = Some(mv.as_str().to_string());
+                    gpa_idx = j;
+                    break;
+                }
+            }
+        }
+    } else {
+        return false;
+    }
+    let Some(mod_var) = mod_var else {
+        return false;
+    };
+    let pat = format!(
+        r#"\b{}\s*=\s*[^=;]*\b(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"#,
+        regex::escape(&mod_var)
+    );
+    let mod_assign_re = Regex::new(&pat).unwrap();
+    for k in (gpa_idx.saturating_sub(15)..=gpa_idx).rev() {
+        if comment_line(r, lines[k]) {
+            continue;
+        }
+        if let Some(mm) = mod_assign_re.captures(lines[k]) {
+            return system_dll(&mm[1]);
+        }
+    }
+    false
+}
+
+fn load_var_is_system_dlls(r: &Res, ident: &str, code_text: &str) -> bool {
+    let pat = format!(r"\b{}\s*(?:\[[^\]]*\])?\s*=", regex::escape(ident));
+    let assign_re = Regex::new(&pat).unwrap();
+    let matches: Vec<_> = assign_re
+        .find_iter(code_text)
+        .filter(|m| code_text.as_bytes().get(m.end()) != Some(&b'='))
+        .collect();
+    if matches.is_empty() {
+        return false;
+    }
+    for m in matches {
+        let rest = code_text[m.end()..].trim_start();
+        if let Some(after_brace) = rest.strip_prefix('{') {
+            let Some(end) = after_brace.find('}') else {
+                return false;
+            };
+            let inner = &after_brace[..end];
+            let strs: Vec<&str> = r.quoted_str.captures_iter(inner).filter_map(|c| c.get(1).map(|g| g.as_str())).collect();
+            if strs.is_empty() || !strs.iter().all(|s| system_dll(s)) {
+                return false;
+            }
+            let stripped = r.quoted_str.replace_all(inner, "");
+            if !r.init_token.replace_all(&stripped, "").is_empty() {
+                return false;
+            }
+        } else {
+            let Some(sm) = r.single_str_init.captures(rest) else {
+                return false;
+            };
+            if !system_dll(&sm[1]) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preprocess: bool) -> FileResult {
     let r = res();
     let mut fr = FileResult::default();
@@ -759,11 +893,16 @@ fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preproces
         }
         for (rx, what, action) in &r.hooks {
             if rx.is_match(line) {
+                let (w, a) = if *what == "MinHook function hook" && is_system_dll_proc_hook(r, &lines, i) {
+                    (HOOK_CALLS[0].1, HOOK_CALLS[0].2)
+                } else {
+                    (*what, *action)
+                };
                 fr.hooks.push(HookHit {
                     file: rel.to_string(),
                     line: n,
-                    what: what.to_string(),
-                    action: action.to_string(),
+                    what: w.to_string(),
+                    action: a.to_string(),
                     text: text::take_chars(line.trim(), 160),
                 });
                 break;
@@ -855,13 +994,22 @@ pub fn binary_hits(rel: &str, content: &str, resource: bool) -> Vec<BinaryHit> {
         }
         return out;
     }
+    let code_text: String = code.iter().map(|(_, l)| *l).collect::<Vec<_>>().join("\n");
     let writes: Vec<usize> = code.iter().filter(|(_, l)| r.memory_write.is_match(l)).map(|(n, _)| *n).collect();
     for (n, line) in &code {
         let mut loaded = false;
         for c in r.load.captures_iter(line) {
+            let whole = c.get(0).unwrap();
             let name = c.get(1).map(|m| m.as_str());
             if name.is_some_and(system_dll) {
                 continue;
+            }
+            if name.is_none() {
+                if let Some(im) = r.load_ident.captures(&line[whole.start()..]) {
+                    if load_var_is_system_dlls(r, &im[1], &code_text) {
+                        continue;
+                    }
+                }
             }
             out.push(hit(*n, "load", base_name(name.unwrap_or("")), line));
             loaded = true;
@@ -927,20 +1075,41 @@ fn carried(root: &Path) -> Vec<BinaryHit> {
 }
 
 /// Resource scripts and assembly in the mod's own folders, where a program is built into the mod.
-fn embedded(root: &Path) -> Vec<BinaryHit> {
+fn embedded(root: &Path) -> (Vec<BinaryHit>, Vec<LeftOut>) {
     if root.is_file() {
-        return vec![];
+        return (vec![], vec![]);
     }
     let skip = |d: &str| VENDOR_DIRS.contains(&d.to_lowercase().as_str()) || d.starts_with('.');
-    text::walk_limit(root, &skip, text::MAX_ENTRIES)
+    let mut hits = Vec::new();
+    let mut lo = Vec::new();
+    for p in text::walk_limit(root, &skip, text::MAX_ENTRIES)
         .0
         .into_iter()
         .filter(|p| EMBED_EXTS.contains(&text::ext_lower(p).as_str()) && !is_generated(p))
-        .flat_map(|p| match text::read_lossy(&p) {
-            Ok(t) => binary_hits(&text::rel(root, &p), &t, true),
-            Err(_) => vec![],
-        })
-        .collect()
+    {
+        let Ok(t) = text::read_lossy(&p) else { continue };
+        let rel = text::rel(root, &p);
+        if text::ext_lower(&p) == ".rc" {
+            let mut lines = text::splitlines(&t);
+            let (dropped, parts) = left_out(&lines);
+            lo.extend(parts.into_iter().map(|(line, end, why)| LeftOut {
+                file: rel.clone(),
+                line,
+                end,
+                why,
+            }));
+            for (l, d) in lines.iter_mut().zip(dropped) {
+                if d {
+                    *l = "";
+                }
+            }
+            let kept = lines.join("\n");
+            hits.extend(binary_hits(&rel, &kept, true));
+        } else {
+            hits.extend(binary_hits(&rel, &t, true));
+        }
+    }
+    (hits, lo)
 }
 
 /// Scans a mod's source folder (or one file). `vendor` includes bundled libraries.
@@ -973,7 +1142,9 @@ pub fn scan(cat: &Catalog, root: &Path, vendor: bool) -> Result<Report> {
         rep.binaries.extend(fr.binaries);
         rep.left_out.extend(fr.left_out);
     }
-    rep.binaries.extend(embedded(root));
+    let (emb_hits, emb_left_out) = embedded(root);
+    rep.binaries.extend(emb_hits);
+    rep.left_out.extend(emb_left_out);
     rep.binaries.extend(carried(root));
     Ok(rep)
 }
@@ -1512,6 +1683,102 @@ mod tests {
             let hits = binary_hits("extract.cpp", sample, false);
             assert!(hits.iter().any(|h| h.kind == "extract"), "{sample} -> {hits:?}");
         }
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn dual_build_rc_system_dll_arrays_packaging_and_proc_hooks() {
+        let dir = std::env::temp_dir().join(format!("studio-dual-fp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::create_dir_all(dir.join("res")).unwrap();
+        std::fs::create_dir_all(dir.join("packaging/game_builds")).unwrap();
+
+        std::fs::write(
+            dir.join("res/mod.rc"),
+            "#ifndef KC_CDAL\n\
+             5000 RCDATA \"gc_core.bin\"\n\
+             #endif\n\
+             6001 RCDATA \"gc_bar.uibin\"\n\
+             6002 RCDATA \"kc_hud.uibinary\"\n\
+             6003 RCDATA \"payload.bin\"\n\
+             6004 RCDATA \"extra.asi\"\n",
+        )
+        .unwrap();
+
+        std::fs::write(
+            dir.join("src/hooks.cpp"),
+            "#include <windows.h>\n\
+             const wchar_t* kXiDlls[3] = { L\"xinput1_4.dll\", L\"xinput1_3.dll\", L\"xinput9_1_0.dll\" };\n\
+             const wchar_t* kMixed[2] = { L\"xinput1_4.dll\", L\"core.asi\" };\n\
+             void load_pads(int i, const wchar_t* path) {\n\
+               HMODULE m = LoadLibraryW(kXiDlls[i]);\n\
+               HMODULE bad1 = LoadLibraryW(kMixed[i]);\n\
+               HMODULE bad2 = LoadLibraryW(path);\n\
+             }\n\
+             void hook_win32() {\n\
+               HMODULE k = GetModuleHandleW(L\"kernel32.dll\");\n\
+               void* cf = k ? (void*)GetProcAddress(k, \"CreateFileW\") : nullptr; void* ga = k ? (void*)GetProcAddress(k, \"GetFileAttributesExW\") : nullptr;\n\
+               MH_CreateHook(cf, nullptr, nullptr);\n\
+               MH_CreateHook(ga, nullptr, nullptr);\n\
+               HMODULE nt = GetModuleHandleW(L\"ntdll.dll\");\n\
+               void* f = (void*)GetProcAddress(nt, \"NtCreateFile\");\n\
+               MH_CreateHook(f, nullptr, nullptr);\n\
+               HMODULE other = GetModuleHandleW(L\"OtherMod.asi\");\n\
+               void* op = (void*)GetProcAddress(other, \"Init\");\n\
+               MH_CreateHook(op, nullptr, nullptr);\n\
+               void* gameFn = (void*)(base + 0x1234);\n\
+               MH_CreateHook(gameFn, nullptr, nullptr);\n\
+             }\n",
+        )
+        .unwrap();
+
+        std::fs::write(
+            dir.join("packaging/game_builds/harness.cpp"),
+            "const char* p = \"48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0A\";\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("packaging/game_builds/vt2.py"), "x = 0x5a0fd98\n").unwrap();
+        std::fs::write(dir.join("packaging/extra.asi"), b"MZ").unwrap();
+
+        let cat = Catalog::embedded().unwrap();
+        let rep = scan(&cat, &dir, false).unwrap();
+
+        // .rc #ifndef KC_CDAL goes to left_out; .uibin/.uibinary are skipped; payload.bin & extra.asi still flag.
+        assert!(
+            rep.left_out.iter().any(|l| l.file.replace('\\', "/") == "res/mod.rc" && l.line == 1 && l.end == 3),
+            "{:?}",
+            rep.left_out
+        );
+        let embeds: Vec<_> = rep.binaries.iter().filter(|b| b.kind == "embed").map(|b| b.line).collect();
+        assert_eq!(embeds, vec![6, 7], "{:?}", rep.binaries);
+
+        // packaging/ source files are skipped, while packaging/extra.asi is still caught by carried().
+        assert!(rep.patterns.is_empty(), "{:?}", rep.patterns);
+        assert!(
+            rep.binaries.iter().any(|b| b.kind == "file" && b.name == "extra.asi"),
+            "{:?}",
+            rep.binaries
+        );
+
+        // kXiDlls is skipped; kMixed and dynamic path still flag as load.
+        let load_lines: Vec<_> = rep.binaries.iter().filter(|b| b.kind == "load").map(|b| b.line).collect();
+        assert_eq!(load_lines, vec![6, 7], "{:?}", rep.binaries);
+
+        // kernel32/ntdll GetProcAddress hooks become DLL export hooks; OtherMod.asi and gameFn stay MinHook function hook.
+        let hooks: Vec<_> = rep.hooks.iter().map(|h| (h.line, h.what.as_str())).collect();
+        assert_eq!(
+            hooks,
+            vec![
+                (12, "MinHook hook on a DLL export"),
+                (13, "MinHook hook on a DLL export"),
+                (16, "MinHook hook on a DLL export"),
+                (19, "MinHook function hook"),
+                (21, "MinHook function hook"),
+            ],
+            "{:?}",
+            hooks
+        );
         std::fs::remove_dir_all(dir).ok();
     }
 }

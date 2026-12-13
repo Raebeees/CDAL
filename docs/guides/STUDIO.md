@@ -172,12 +172,12 @@ Each part that uses code the game no longer has gets an item under **Gone from t
 
 Studio checks AGENTS.md's "Done means" list against your source when you open this step, and again by itself each time you save a file in the mod's folder. Keep the step open beside your editor while you port, and watch the red lines turn green. **Check again** runs it by hand. The list:
 
-- `DllMain` only checks the process and starts a thread. Studio reads its body and the functions it calls, and names each call that doesn't belong there.
+- `DllMain` only checks the process and starts a thread. Studio reads its CDAL build body and the functions it calls, and names each call that doesn't belong there.
 - The thread calls `cdal::init()` and logs `cdal::last_error()`.
 - Each feature has one `require()` with all its IDs.
 - No retired IDs. IDs with no value on your game build are flagged.
 - No game address, RVA or byte pattern is left.
-- Every hook and patch goes through `cdal::hooks`, and no MinHook, SafetyHook or Detours is left in the build.
+- Every game hook and patch goes through `cdal::hooks` (Win32 and DirectX hooks may stay), and no MinHook, SafetyHook or Detours is left in the build.
 - The build defines `CDAL_SHARED`, links `cdal.lib` and doesn't ship `cdal.dll`.
 - No other program is left unported, and no check of the game's file hash or version is left.
 

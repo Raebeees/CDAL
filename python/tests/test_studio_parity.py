@@ -104,3 +104,21 @@ def test_enrollment_code_matches_python(tmp_path, capsys):
                              "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
                             check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
     assert rs_pub == py_pub and '"public_ids":true' in py_pub
+
+
+def test_dual_build_scan_parity(tmp_path):
+    """Python port-scan and Rust cdal-studio scan agree on .rc preprocessing, .uibin, system-DLL arrays,
+    skipped packaging folders, and GetProcAddress system-DLL MH_CreateHook calls."""
+    from test_tools import _dual_build_fp_mod
+
+    _dual_build_fp_mod(tmp_path)
+    norm = _norm()
+    py = norm(json.loads(port_scan.to_json(port_scan.scan(sourcedb.load(ROOT / "db"), str(tmp_path)))))
+    out = subprocess.run([str(EXE), "scan", str(tmp_path), "--json", "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
+                         check=True, capture_output=True, text=True, encoding="utf-8").stdout
+    rs = norm(json.loads(out))
+    assert rs == py
+    assert py["patterns"] == []
+    assert [h[1] for h in py["hooks"]] == [12, 13, 16, 19, 21]
+    assert [h[2] for h in py["hooks"][:3]] == ["MinHook hook on a DLL export"] * 3
+

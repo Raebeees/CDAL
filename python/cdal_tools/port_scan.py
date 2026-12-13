@@ -36,7 +36,7 @@ PREPROCESSED_EXTS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", "
 # Bundled libraries: their hook calls and patterns are not the mod's own.
 VENDOR_DIRS = {".git", ".vs", ".vscode", "build", "out", "bin", "obj", "x64", "external", "extern", "third_party",
                "thirdparty", "3rdparty", "vendor", "deps", "lib", "libs", "minhook", "safetyhook", "zydis", "imgui",
-               "kiero", "detours", "polyhook", "node_modules", "target", "_deps", "cdal"}
+               "kiero", "detours", "polyhook", "node_modules", "target", "_deps", "cdal", "packaging"}
 MAX_FILE = 4 << 20
 
 # One run of a byte pattern: a byte or wildcard ("48", "?", "??"), or several written together ("48895C24??").
@@ -97,9 +97,26 @@ ASSET_EXTS = (".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv", ".bik", ".bk2", "
               ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".ico", ".cur", ".dds", ".tga", ".svg", ".ktx", ".ktx2", ".hdr", ".exr",
               ".ttf", ".otf", ".woff", ".woff2", ".ttc", ".fnt",
               ".hlsl", ".glsl", ".fx", ".cso", ".spv", ".vert", ".frag", ".obj", ".fbx", ".gltf", ".glb",
-              ".txt", ".json", ".ini", ".cfg", ".toml", ".yaml", ".yml", ".xml", ".csv", ".tsv", ".md", ".html", ".css", ".lang", ".po", ".mo", ".log")
+              ".txt", ".json", ".ini", ".cfg", ".toml", ".yaml", ".yml", ".xml", ".csv", ".tsv", ".md", ".html", ".css", ".lang", ".po", ".mo", ".log",
+              ".uibin", ".uibinary")
 EMBED_EXTS = {".rc", ".asm", ".s"}
 LOAD_RE = re.compile(r"""\bLoadLibrary(?:Ex)?[AW]?\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:(?:L|u8|u)?["']([^"']*)["'])?""")
+LOAD_IDENT_RE = re.compile(r"\bLoadLibrary(?:Ex)?[AW]?\s*\(\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?\s*(?:,|\))")
+MH_CREATE_RE = re.compile(r"\bMH_CreateHook(?:Ex)?\s*\(")
+DIRECT_GPA_LITERAL_RE = re.compile(
+    r"""^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*GetProcAddress\s*\(\s*(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"""
+)
+DIRECT_GPA_VAR_RE = re.compile(
+    r"""^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*GetProcAddress\s*\(\s*([A-Za-z_]\w*)\s*,"""
+)
+MH_TARGET_VAR_RE = re.compile(
+    r"""^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*([A-Za-z_]\w*)\s*(?:,|\))"""
+)
+INIT_TOKEN_RE = re.compile(r"\b(?:TEXT|_T|L|u8|u)\b|[(),\s]+")
+SINGLE_STR_INIT_RE = re.compile(
+    r"""^(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']*)["']\s*\)?\s*(?:;|,|$)""",
+    re.MULTILINE,
+)
 EMBED_RES = re.compile(r"""\bRCDATA\b|["'][^"']*\.(?:asi|dll)["']""", re.IGNORECASE)
 EMBED_SRC = re.compile(r"""^\s*#\s*embed\b|\bincbin\b|\{\s*0[xX]4[dD]\s*,\s*0[xX]5[aA]\s*,""", re.IGNORECASE)
 FIND_RESOURCE_RE = re.compile(r"\bFindResource(?:Ex)?[AW]?\s*\(")
@@ -540,6 +557,76 @@ def _window_asset_only(code: list[tuple[int, str]], lo: int, hi: int) -> bool:
     return has_asset
 
 
+def _load_var_is_system_dlls(ident: str, code_text: str) -> bool:
+    assign_re = re.compile(rf"\b{re.escape(ident)}\s*(?:\[[^\]]*\])?\s*=")
+    matches = [m for m in assign_re.finditer(code_text) if m.end() >= len(code_text) or code_text[m.end()] != "="]
+    if not matches:
+        return False
+    for m in matches:
+        rest = code_text[m.end():].lstrip()
+        if rest.startswith("{"):
+            end = rest.find("}", 1)
+            if end < 0:
+                return False
+            inner = rest[1:end]
+            strs = [q.group(1) for q in QUOTED_STR_RE.finditer(inner)]
+            if not strs or not all(_system_dll(s) for s in strs):
+                return False
+            stripped = QUOTED_STR_RE.sub("", inner)
+            if INIT_TOKEN_RE.sub("", stripped):
+                return False
+        else:
+            sm = SINGLE_STR_INIT_RE.match(rest)
+            if not sm or not _system_dll(sm.group(1)):
+                return False
+    return True
+
+
+def _is_system_dll_proc_hook(lines: list[str], idx: int) -> bool:
+    m = MH_CREATE_RE.search(lines[idx])
+    if not m:
+        return False
+    args = lines[idx][m.end():]
+    dm = DIRECT_GPA_LITERAL_RE.match(args)
+    if dm:
+        return _system_dll(dm.group(1))
+    mod_var: str | None = None
+    gpa_idx = idx
+    vm = DIRECT_GPA_VAR_RE.match(args)
+    if vm:
+        mod_var = vm.group(1)
+    else:
+        tm = MH_TARGET_VAR_RE.match(args)
+        if not tm:
+            return False
+        target_var = tm.group(1)
+        gpa_assign_re = re.compile(
+            rf"""\b{re.escape(target_var)}\s*=\s*[^=;]*\bGetProcAddress\s*\(\s*(?:(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']|([A-Za-z_]\w*)\s*,)"""
+        )
+        for j in range(idx, max(-1, idx - 13), -1):
+            if comment_line(lines[j]):
+                continue
+            am = gpa_assign_re.search(lines[j])
+            if am:
+                if am.group(1):
+                    return _system_dll(am.group(1))
+                mod_var = am.group(2)
+                gpa_idx = j
+                break
+    if not mod_var:
+        return False
+    mod_assign_re = re.compile(
+        rf"""\b{re.escape(mod_var)}\s*=\s*[^=;]*\b(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"""
+    )
+    for k in range(gpa_idx, max(-1, gpa_idx - 16), -1):
+        if comment_line(lines[k]):
+            continue
+        mm = mod_assign_re.search(lines[k])
+        if mm:
+            return _system_dll(mm.group(1))
+    return False
+
+
 def binary_hits(rel: str, lines: list[str], resource: bool = False) -> list[BinaryHit]:
     """The other-program and version-pin lines of one file. `resource`: a .rc or assembly file."""
     out: list[BinaryHit] = []
@@ -554,6 +641,7 @@ def binary_hits(rel: str, lines: list[str], resource: bool = False) -> list[Bina
                     continue
                 out.append(BinaryHit(rel, n, "embed", name, line.strip()[:160]))
         return out
+    code_text = "\n".join(l for _, l in code)
     writes = [n for n, l in code if MEMORY_WRITE_RE.search(l)]
     loads = set()
     for n, line in code:
@@ -561,6 +649,10 @@ def binary_hits(rel: str, lines: list[str], resource: bool = False) -> list[Bina
             name = m.group(1)
             if name is not None and _system_dll(name):
                 continue
+            if name is None:
+                im = LOAD_IDENT_RE.match(line, m.start())
+                if im and _load_var_is_system_dlls(im.group(1), code_text):
+                    continue
             out.append(BinaryHit(rel, n, "load", _base(name or ""), line.strip()[:160]))
             loads.add(n)
         if EMBED_SRC.search(line):
@@ -669,6 +761,8 @@ def scan(db: SourceDB, root: str | Path, vendor: bool = False) -> Report:
                     rep.values.append(ValueHit(rel, n, line.strip()[:160], s.id, s.name, cpp_name(s), build, status))
             for rx, what, action in HOOK_CALLS:
                 if re.search(rx, line):
+                    if what == "MinHook function hook" and _is_system_dll_proc_hook(lines, n - 1):
+                        _, what, action = HOOK_CALLS[0]
                     rep.hooks.append(HookHit(rel, n, what, action, line.strip()[:160]))
                     break
             if DLLMAIN_RE.search(line):
@@ -681,7 +775,13 @@ def scan(db: SourceDB, root: str | Path, vendor: bool = False) -> Report:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        rep.binaries += binary_hits(str(path.relative_to(root)), text.splitlines(), resource=True)
+        rel = str(path.relative_to(root))
+        lines = text.splitlines()
+        if path.suffix.lower() == ".rc":
+            dropped, parts = left_out(lines)
+            rep.left_out += [LeftOut(rel, a, b, why) for a, b, why in parts]
+            lines = ["" if d else l for l, d in zip(lines, dropped)]
+        rep.binaries += binary_hits(rel, lines, resource=True)
     for path in _carried(root):
         rep.binaries.append(BinaryHit(str(path.relative_to(root)), 0, "file", path.name, ""))
     return rep

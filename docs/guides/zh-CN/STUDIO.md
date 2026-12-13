@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ f1fa7f5b -->
+<!-- translated from STUDIO.md @ 228d6def -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -175,12 +175,12 @@ Studio 把这些发现分组为**功能**。它会把每个 hook 调用与提供
 
 当你打开这一步时，Studio 会用 AGENTS.md 中的 “Done means” 清单检查你的源码；之后你每次保存模组文件夹中的文件，它都会自动再检查一次。移植时请把这一步开在编辑器旁边，看着红色的行变绿。**重新检查** 可以手动运行。清单如下：
 
-- `DllMain` 只检查进程并启动线程。Studio 会读取它的函数体及它调用的函数，并逐一指出不该出现在那里的调用。
+- `DllMain` 只检查进程并启动线程。Studio 会读取其 CDAL 构建的函数体及它调用的函数，并逐一指出不该出现在那里的调用。
 - 线程调用 `cdal::init()` 并记录 `cdal::last_error()`。
 - 每个功能有一个包含其全部 ID 的 `require()`。
 - 没有已退役的 ID。在你的游戏版本上没有值的 ID 会被标出。
 - 没有残留任何游戏地址、RVA 或字节特征码。
-- 每个 hook 和补丁都通过 `cdal::hooks`，构建中也没有残留 MinHook、SafetyHook 或 Detours。
+- 每个游戏 hook 和补丁都通过 `cdal::hooks`（Win32 和 DirectX hook 可以保留），构建中也没有残留 MinHook、SafetyHook 或 Detours。
 - 构建定义了 `CDAL_SHARED`，链接了 `cdal.lib`，并且不附带 `cdal.dll`。
 - 没有留下未移植的其他程序，也没有留下对游戏文件哈希或版本的检查。
 

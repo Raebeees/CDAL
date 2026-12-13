@@ -177,13 +177,14 @@ pub fn read(files: &[(String, String)]) -> Option<Vec<DllMain>> {
     let mut found = Vec::new();
     let mut saw_any = false;
     for (rel, text) in files {
-        let bl = blank(text);
+        let kept = crate::scan::strip_left_out(text);
+        let bl = blank(&kept);
         let b = bl.as_bytes();
         for m in r.dllmain.find_iter(&bl) {
             saw_any = true;
             let Some((start, end)) = body_after(b, m.end() - 1) else { continue };
             let mut d = DllMain {
-                at: format!("{rel}:{}", line_of(text, m.start())),
+                at: format!("{rel}:{}", line_of(&kept, m.start())),
                 problems: Vec::new(),
                 checks_process: false,
             };
@@ -193,13 +194,13 @@ pub fn read(files: &[(String, String)]) -> Option<Vec<DllMain>> {
                 for c in r.forbidden.captures_iter(&code) {
                     let g = c.iter().skip(1).flatten().next().unwrap();
                     let call = g.as_str().trim_start_matches('.').to_string();
-                    let at = format!("{rel}:{}", line_of(text, from + g.start()));
+                    let at = format!("{rel}:{}", line_of(&kept, from + g.start()));
                     if !d.problems.iter().any(|p| p.at == at && p.call == call) {
                         d.problems.push(Problem { call, at });
                     }
                 }
                 // The exe name is a string literal, blanked in `code`: read the original, minus the lambdas.
-                if r.game_check.is_match(&cut_out(&text[from..to], &cut)) {
+                if r.game_check.is_match(&cut_out(&kept[from..to], &cut)) {
                     d.checks_process = true;
                 }
                 code
@@ -278,5 +279,45 @@ mod tests {
         assert_eq!(b.len(), s.len());
         assert!(!b.contains('}') && !b.contains('{'));
         assert_eq!(b.matches('\n').count(), 1);
+    }
+
+    #[test]
+    fn dual_build_dllmain_skips_non_cdal_and_if_zero_branches() {
+        let clean_dual = "static bool in_game_process();\n\
+            static void open_paths() {\n  CopyFileW(L\"a\", L\"b\", FALSE);\n}\n\
+            BOOL WINAPI DllMain(HINSTANCE m, DWORD r, LPVOID) {\n\
+              if (r == DLL_PROCESS_ATTACH && in_game_process()) {\n\
+            #ifdef KC_CDAL\n\
+                HANDLE t = CreateThread(nullptr, 0, nullptr, nullptr, 0, nullptr);\n\
+            #else\n\
+                open_paths();\n\
+                LoadLibraryW(L\"core.asi\");\n\
+            #endif\n\
+            #if 0\n\
+                DeleteFileW(L\"old.ini\");\n\
+            #endif\n\
+              }\n\
+              return TRUE;\n\
+            }\n";
+        let d = one(clean_dual).unwrap();
+        assert_eq!(d.len(), 1);
+        assert!(d[0].problems.is_empty(), "{:?}", d[0].problems);
+        assert!(d[0].checks_process);
+
+        let dirty_cdal = "static bool in_game_process();\n\
+            BOOL WINAPI DllMain(HINSTANCE m, DWORD r, LPVOID) {\n\
+              if (r == DLL_PROCESS_ATTACH && in_game_process()) {\n\
+            #ifdef KC_CDAL\n\
+                LoadLibraryW(L\"bad.asi\");\n\
+            #else\n\
+                CopyFileW(L\"a\", L\"b\", FALSE);\n\
+            #endif\n\
+              }\n\
+              return TRUE;\n\
+            }\n";
+        let d2 = one(dirty_cdal).unwrap();
+        assert_eq!(d2[0].problems.len(), 1);
+        assert_eq!(d2[0].problems[0].call, "LoadLibraryW");
+        assert_eq!(d2[0].problems[0].at, "main.cpp:5");
     }
 }

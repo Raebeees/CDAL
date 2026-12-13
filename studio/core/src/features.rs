@@ -34,6 +34,7 @@ const SKIP_DIRS: &[&str] = &[
     "_deps",
     "cdal",
     "node_modules",
+    "packaging",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

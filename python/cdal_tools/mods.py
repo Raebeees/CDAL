@@ -713,7 +713,7 @@ def generated(db: SourceDB, docs: Path) -> dict[Path, str]:
 
 SOURCE_EXTS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm", ".tpp"}
 SKIP_DIRS = {".git", ".vs", "build", "out", "bin", "obj", "x64", "external", "extern", "third_party", "thirdparty",
-             "3rdparty", "vendor", "deps", "_deps", "cdal", "node_modules"}
+             "3rdparty", "vendor", "deps", "_deps", "cdal", "node_modules", "packaging"}
 # cdal::require({...}) and CDAL Studio's cdal_port::require("Feature", {...}), whose string names the feature.
 REQUIRE_RE = re.compile(r"\brequire\s*\(\s*(?:\"((?:[^\"\\\n]|\\.)*)\"\s*,\s*)?\{([^{}]*)\}", re.DOTALL)
 # cdal::Feature x{"Owner", "Name"} (or an owner constant, or parentheses): x.require({...}) is the feature "Name".

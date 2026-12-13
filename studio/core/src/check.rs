@@ -195,9 +195,10 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
             .contains(&ext.as_str())
         {
             if let Ok(t) = text::read_lossy(p) {
-                src += &t;
+                let kept = scan::strip_left_out(&t);
+                src += &kept;
                 src.push('\n');
-                src_files.push((rel, t));
+                src_files.push((rel, kept));
             }
         }
     }
@@ -424,11 +425,23 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
     });
 
     // 5. Hooks through cdal::hooks, with an owner.
-    let game_hooks: Vec<&scan::HookHit> = rep
+    let non_setup_game_hooks: Vec<&scan::HookHit> = rep
         .hooks
         .iter()
-        .filter(|h| !h.what.contains("DirectX") && !h.what.contains("DLL export"))
+        .filter(|h| !h.what.contains("DirectX") && !h.what.contains("DLL export") && h.what != "MinHook set-up")
         .collect();
+    let has_kept_non_game_hook = rep
+        .hooks
+        .iter()
+        .any(|h| h.what.contains("DirectX") || h.what.contains("DLL export"));
+    let game_hooks: Vec<&scan::HookHit> = if non_setup_game_hooks.is_empty() && has_kept_non_game_hook {
+        vec![]
+    } else {
+        rep.hooks
+            .iter()
+            .filter(|h| !h.what.contains("DirectX") && !h.what.contains("DLL export"))
+            .collect()
+    };
     let mut no_owner: Vec<String> = Vec::new();
     for (rel, t) in &src_files {
         // Commented-out code isn't a hook: blank those lines, keeping the line numbers.
@@ -2389,6 +2402,69 @@ mod tests {
         .unwrap();
         let r3 = run(&cat, &dir).unwrap();
         assert_eq!(r3.items.iter().find(|i| i.id == "build").map(|i| i.state), Some(State::Ok));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dual_build_dllmain_and_system_dll_hooks_pass_check() {
+        let cat = Catalog::embedded().unwrap();
+        let dir = std::env::temp_dir().join(format!("studio-check-dual-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("CMakeLists.txt"),
+            "target_compile_definitions(m PRIVATE CDAL_SHARED)\ntarget_link_libraries(m PRIVATE \"${SDK}/lib/cdal.lib\")\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("main.cpp"),
+            "static bool in_game_process();\n\
+             static void open_paths() { CopyFileW(L\"a\", L\"b\", FALSE); }\n\
+             BOOL WINAPI DllMain(HINSTANCE, DWORD r, LPVOID) {\n\
+               if (r == DLL_PROCESS_ATTACH && in_game_process()) {\n\
+             #ifdef KC_CDAL\n\
+                 HANDLE t = CreateThread(nullptr, 0, nullptr, nullptr, 0, nullptr);\n\
+             #else\n\
+                 open_paths();\n\
+             #endif\n\
+               }\n\
+               return TRUE;\n\
+             }\n\
+             void start() {\n\
+               if (!cdal::init()) log(cdal::last_error());\n\
+               std::string m;\n\
+               if (!cdal::require({ids::WorldSystem::sInstance}, &m)) return;\n\
+               g.install(ids::WorldSystem::sInstance, &f, {\"My Mod\", 0}, &err);\n\
+               MH_Initialize();\n\
+               HMODULE u = GetModuleHandleW(L\"user32.dll\");\n\
+               void* clip = (void*)GetProcAddress(u, \"ClipCursor\");\n\
+               if (clip) MH_CreateHook(clip, &hk, &orig);\n\
+             }\n\
+             FunctionHook<F> g;\n",
+        )
+        .unwrap();
+        let r = run(&cat, &dir).unwrap();
+        assert_eq!(r.items.iter().find(|i| i.id == "startup").map(|i| i.state), Some(State::Ok), "{:?}", r.items);
+        assert_eq!(r.items.iter().find(|i| i.id == "hooks").map(|i| i.state), Some(State::Ok), "{:?}", r.items);
+        assert_eq!(r.verdict, "fully", "{:?}", r.left);
+
+        // Leftover MH_Initialize() with no DirectX or DLL-export hooks still fails.
+        std::fs::write(
+            dir.join("main.cpp"),
+            "static bool in_game_process();\n\
+             BOOL WINAPI DllMain(HINSTANCE, DWORD, LPVOID) { if (in_game_process()) {} return TRUE; }\n\
+             void start() {\n\
+               if (!cdal::init()) log(cdal::last_error());\n\
+               std::string m;\n\
+               if (!cdal::require({ids::WorldSystem::sInstance}, &m)) return;\n\
+               g.install(ids::WorldSystem::sInstance, &f, {\"My Mod\", 0}, &err);\n\
+               MH_Initialize();\n\
+             }\n\
+             FunctionHook<F> g;\n",
+        )
+        .unwrap();
+        let r2 = run(&cat, &dir).unwrap();
+        assert_eq!(r2.items.iter().find(|i| i.id == "hooks").map(|i| i.state), Some(State::Fail), "{:?}", r2.items);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

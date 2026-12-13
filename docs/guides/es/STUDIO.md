@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ f1fa7f5b -->
+<!-- translated from STUDIO.md @ 228d6def -->
 # CDAL Studio: porta o empieza un mod en una sola ventana
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -175,12 +175,12 @@ Cada parte que usa código que el juego ya no tiene recibe un elemento en **Desa
 
 Studio comprueba la lista «Done means» de AGENTS.md contra tu código cuando abres este paso, y de nuevo por sí solo cada vez que guardas un archivo en la carpeta del mod. Deja el paso abierto junto a tu editor mientras portas y mira cómo las líneas rojas se vuelven verdes. **Comprobar de nuevo** lo ejecuta a mano. La lista:
 
-- `DllMain` solo comprueba el proceso e inicia un hilo. Studio lee su cuerpo y las funciones a las que llama, y nombra cada llamada que no debe estar ahí.
+- `DllMain` solo comprueba el proceso e inicia un hilo. Studio lee su cuerpo de la compilación CDAL y las funciones a las que llama, y nombra cada llamada que no debe estar ahí.
 - El hilo llama a `cdal::init()` y registra `cdal::last_error()`.
 - Cada función tiene un `require()` con todos sus ID.
 - Ningún ID retirado. Se marcan los ID sin valor en tu build del juego.
 - No queda ninguna dirección del juego, RVA ni patrón de bytes.
-- Cada hook y parche pasa por `cdal::hooks`, y no queda MinHook, SafetyHook ni Detours en la compilación.
+- Cada hook y parche del juego pasa por `cdal::hooks` (los hooks de Win32 y DirectX pueden quedarse), y no queda MinHook, SafetyHook ni Detours en la compilación.
 - La compilación define `CDAL_SHARED`, enlaza `cdal.lib` y no incluye `cdal.dll`.
 - No queda ningún otro programa sin portar ni ninguna comprobación del hash o la versión del archivo del juego.
 

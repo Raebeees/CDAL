@@ -1514,6 +1514,83 @@ def test_port_scan_skips_system_dlls_and_rc_assets(tmp_path):
         assert any(h.kind == "extract" for h in hits), sample
 
 
+def _dual_build_fp_mod(root: Path) -> None:
+    (root / "src").mkdir(parents=True)
+    (root / "res").mkdir()
+    (root / "packaging" / "game_builds").mkdir(parents=True)
+    (root / "res" / "mod.rc").write_text(
+        "#ifndef KC_CDAL\n"
+        '5000 RCDATA "gc_core.bin"\n'
+        "#endif\n"
+        '6001 RCDATA "gc_bar.uibin"\n'
+        '6002 RCDATA "kc_hud.uibinary"\n'
+        '6003 RCDATA "payload.bin"\n'
+        '6004 RCDATA "extra.asi"\n',
+        encoding="utf-8",
+    )
+    (root / "src" / "hooks.cpp").write_text(
+        "#include <windows.h>\n"
+        'const wchar_t* kXiDlls[3] = { L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll" };\n'
+        'const wchar_t* kMixed[2] = { L"xinput1_4.dll", L"core.asi" };\n'
+        "void load_pads(int i, const wchar_t* path) {\n"
+        "  HMODULE m = LoadLibraryW(kXiDlls[i]);\n"
+        "  HMODULE bad1 = LoadLibraryW(kMixed[i]);\n"
+        "  HMODULE bad2 = LoadLibraryW(path);\n"
+        "}\n"
+        "void hook_win32() {\n"
+        '  HMODULE k = GetModuleHandleW(L"kernel32.dll");\n'
+        '  void* cf = k ? (void*)GetProcAddress(k, "CreateFileW") : nullptr; '
+        'void* ga = k ? (void*)GetProcAddress(k, "GetFileAttributesExW") : nullptr;\n'
+        "  MH_CreateHook(cf, nullptr, nullptr);\n"
+        "  MH_CreateHook(ga, nullptr, nullptr);\n"
+        '  HMODULE nt = GetModuleHandleW(L"ntdll.dll");\n'
+        '  void* f = (void*)GetProcAddress(nt, "NtCreateFile");\n'
+        "  MH_CreateHook(f, nullptr, nullptr);\n"
+        '  HMODULE other = GetModuleHandleW(L"OtherMod.asi");\n'
+        '  void* op = (void*)GetProcAddress(other, "Init");\n'
+        "  MH_CreateHook(op, nullptr, nullptr);\n"
+        "  void* gameFn = (void*)(base + 0x1234);\n"
+        "  MH_CreateHook(gameFn, nullptr, nullptr);\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (root / "packaging" / "game_builds" / "harness.cpp").write_text(
+        'const char* p = "48 8B 05 ?? ?? ?? ?? 48 85 C0 74 0A";\n',
+        encoding="utf-8",
+    )
+    (root / "packaging" / "game_builds" / "vt2.py").write_text("x = 0x5a0fd98\n", encoding="utf-8")
+    (root / "packaging" / "extra.asi").write_bytes(b"MZ")
+
+
+def test_port_scan_dual_build_rc_arrays_packaging_and_proc_hooks(tmp_path):
+    from cdal_tools import port_scan
+
+    _dual_build_fp_mod(tmp_path)
+    db = sourcedb.load(REPO / "db")
+    rep = port_scan.scan(db, tmp_path)
+
+    assert any(
+        l.file.replace("\\", "/") == "res/mod.rc" and l.line == 1 and l.end == 3 for l in rep.left_out
+    ), rep.left_out
+    embeds = [b.line for b in rep.binaries if b.kind == "embed"]
+    assert embeds == [6, 7], rep.binaries
+
+    assert rep.patterns == [], rep.patterns
+    assert any(b.kind == "file" and b.name == "extra.asi" for b in rep.binaries), rep.binaries
+
+    load_lines = [b.line for b in rep.binaries if b.kind == "load"]
+    assert load_lines == [6, 7], rep.binaries
+
+    hooks = [(h.line, h.what) for h in rep.hooks]
+    assert hooks == [
+        (12, "MinHook hook on a DLL export"),
+        (13, "MinHook hook on a DLL export"),
+        (16, "MinHook hook on a DLL export"),
+        (19, "MinHook function hook"),
+        (21, "MinHook function hook"),
+    ], hooks
+
+
 # --- Nexus Mods library -------------------------------------------------------------------------------
 
 class _FakeNexus:

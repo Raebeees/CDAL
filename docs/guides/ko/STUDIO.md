@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ f1fa7f5b -->
+<!-- translated from STUDIO.md @ 228d6def -->
 # CDAL Studio: 창 하나에서 모드 포팅하거나 시작하기
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -175,12 +175,12 @@ Studio가 할 일은 에이전트가 시작되면 끝나요. 포팅은 에이전
 
 이 단계를 열면, 그리고 모드 폴더에서 파일을 저장할 때마다 Studio가 AGENTS.md의 "Done means" 목록을 소스와 대조해 검사해요. 포팅하는 동안 편집기 옆에 이 단계를 열어 두고 빨간 줄이 초록색으로 바뀌는 걸 지켜보세요. **다시 검사**는 직접 실행해요. 목록:
 
-- `DllMain`은 프로세스를 확인하고 스레드를 시작하기만 해요. Studio는 그 본문과 거기서 부르는 함수를 읽고, 거기 있으면 안 되는 호출을 하나하나 알려 줘요.
+- `DllMain`은 프로세스를 확인하고 스레드를 시작하기만 해요. Studio는 CDAL 빌드의 본문과 거기서 부르는 함수를 읽고, 거기 있으면 안 되는 호출을 하나하나 알려 줘요.
 - 스레드가 `cdal::init()`을 호출하고 `cdal::last_error()`를 로그에 남겨요.
 - 기능마다 모든 ID가 들어간 `require()`가 하나 있어요.
 - 은퇴한 ID가 없어요. 내 게임 빌드에서 값이 없는 ID는 표시돼요.
 - 게임 주소, RVA, 바이트 패턴이 남아 있지 않아요.
-- 모든 hook과 패치가 `cdal::hooks`를 거치고, 빌드에 MinHook, SafetyHook, Detours가 남아 있지 않아요.
+- 모든 게임 hook과 패치가 `cdal::hooks`를 거치고(Win32 및 DirectX hook은 그대로 둘 수 있어요), 빌드에 MinHook, SafetyHook, Detours가 남아 있지 않아요.
 - 빌드가 `CDAL_SHARED`를 정의하고, `cdal.lib`를 링크하고, `cdal.dll`을 함께 배포하지 않아요.
 - 포팅되지 않은 다른 프로그램도, 게임 파일의 해시나 버전 검사도 남아 있지 않아요.
 
