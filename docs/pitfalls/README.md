@@ -1033,14 +1033,14 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 
 - **Status:** fixed
 - **Kind:** process
-- **Reported:** 2026-11-24, by CI on a pull request that changed only data (`bsx_lua_integration` failed, then passed on a rerun).
+- **Reported:** 2026-11-24, by CI on a pull request that changed only data (`bsx_lua_integration` failed, then passed on a rerun); recurred 2026-12-13 in `bsx_lua_api9` (tests 12B and 12D) on two consecutive loaded runner attempts.
 - **Builds:** none
 - **IDs:** none
-- **What broke:** The test checks that a Lua script got its three key events, and the script had gone off. The same run on an idle PC passes. With 3 busy processes per core it failed in 13 and 33 of 40 runs in two tries, and every failed run's log says `callback time limit exceeded`; of 15 runs on an idle PC none failed.
-- **Root cause:** The test gave all its scripts `TimeBudgetMs=20`, so that its endless script stops soon. The limit is wall time, so a callback that only waits for the processor runs into it too. The CI runner shares a PC with other work.
-- **Fix or workaround:** The test uses the largest limit (2000 ms), which its endless script still hits; 40 of 40 runs with the same load pass. On a failure it prints the log, which was lost with the runner's next build.
-- **Check that catches it now:** `bsx_lua_integration` itself: its first key callback now stalls for 100 ms, which fails every time under the old limit.
-- **Lessons:** A test that isn't about a time limit must not run near one. A script's `TimeBudgetMs` is wall time: on a slow PC a small value turns off scripts that are fine.
+- **What broke:** In `bsx_lua_integration`, a script that should log three key events went off. On an idle PC it passed; with 3 busy processes per core it failed in 13 and 33 of 40 runs in two tries, and every failed run's log says `callback time limit exceeded`. On 2026-12-13, `bsx_lua_api9` also failed twice in a row on a slow loaded Windows runner during initial multi-module script load (once in `havok_physics_ragdoll_blood` and once in `crimson_frame`), even after `Watchdog` added `GetThreadTimes` CPU accounting.
+- **Root cause:** `bsx_lua_integration` gave all its scripts `TimeBudgetMs=20` so its endless script stopped soon, tripping on wall time while waiting for the processor. Later, `bsx/lua/tests/api8_tests.inc` and `bsx/lua/tests/api9_tests.inc` used `TimeBudgetMs=15` and `TimeBudgetMs=20` to test `Watchdog::HostPause`; on Windows, `GetThreadTimes` has 15.625 ms tick granularity, so loading large multi-module API 9 scripts (`havok_physics_ragdoll_blood` and `crimson_frame`) across two clock ticks on a busy runner exceeded both the 20 ms script budget and CPU threshold before `WORLD_READY`.
+- **Fix or workaround:** `bsx_lua_integration` uses the largest limit (2000 ms), which its endless script still hits (40 of 40 runs with the same load pass), and prints the log on failure. `api8_tests.inc` and `api9_tests.inc` host-pause tests now use `TimeBudgetMs=50` for inline scripts and `TimeBudgetMs=100` for full example/cookbook scripts (`havok_physics_ragdoll_blood` and `crimson_frame`), with mocked slow host calls raised proportionally to `60`-`120` ms (`> TimeBudgetMs`), and print `last_error` before asserting `error_count == 0`.
+- **Check that catches it now:** `bsx_lua_integration` (first key callback stalls for 100 ms), plus `bsx_lua_api8` and `bsx_lua_api9` (`TimeBudgetMs=50`/`100` host-pause subtests).
+- **Lessons:** A test that isn't about a tight timeout limit must not run near Windows' 15.625 ms `GetThreadTimes` tick granularity or under tight startup wall margins; keep mocked host stalls above `TimeBudgetMs` so host-pause coverage stays strict without flaking under load.
 
 ### PF-065: Studio said "sign in to GitHub" for every sign-in problem
 

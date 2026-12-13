@@ -1142,7 +1142,7 @@ void api8_tests(const fs::path& root) {
         )lua", R"({"name":"HpMod","version":"1.0.0","lua_api":8,"uses":["ui","world","snapshots"]})");
 
         Fake hfake;
-        hfake.settings["TimeBudgetMs"] = 15;
+        hfake.settings["TimeBudgetMs"] = 50;
         hfake.settings["HotReload"] = 0;
         hfake.settings["SnapshotProvider"] = 1;
         Requirements hreq{};
@@ -1151,23 +1151,23 @@ void api8_tests(const fs::path& root) {
         hreq.value = [](void*, std::string_view) { return Value{true, 0u, "resolved"}; };
         hreq.exact_build = [](void*) -> uint32_t { return 3840u; };
         hreq.vfx_availability = [](void*) -> VfxAvailability {
-            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             VfxAvailability v{}; v.available = v.can_spawn = true; return v;
         };
         hreq.audio_availability = [](void*, AudioAvailability& a) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             a.available = a.initialized = a.has_post = true; return true;
         };
         hreq.audio_observed_events = [](void*, std::vector<AudioObservedEvent>&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         hreq.audio_observed_objects = [](void*, std::vector<uint64_t>&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         hreq.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             out.sequence = 1; return true;
         };
 
@@ -1180,6 +1180,7 @@ void api8_tests(const fs::path& root) {
         hfake.frame(2);
         on(hhost, 1);
         CHECK(hfake.logged("HOST_PAUSE_OK"));
+        if (hhost.status()[0].error_count) std::cerr << "API8 HostPause: " << hhost.status()[0].last_error << '\n';
         CHECK(hhost.status()[0].error_count == 0);
     }
     {
@@ -1530,15 +1531,15 @@ void api8_tests(const fs::path& root) {
 
         Fake hpfake;
         hpfake.settings["HotReload"] = 0;
-        hpfake.settings["TimeBudgetMs"] = 15;
+        hpfake.settings["TimeBudgetMs"] = 50;
         hpfake.settings["ServerCommands"] = 0;
         Requirements hpreq{};
         hpreq.read_active_buffs = [](void*, uint32_t, std::vector<ActiveBuffEntry>&, std::string&) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         hpreq.read_active_quests = [](void*, std::vector<QuestStatusEntry>&, std::string&) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
 

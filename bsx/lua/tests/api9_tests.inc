@@ -3274,7 +3274,7 @@ void api9_tests(const fs::path& root) {
 
         Fake h9_fake;
         h9_fake.settings["HotReload"] = 0;
-        h9_fake.settings["TimeBudgetMs"] = 15;
+        h9_fake.settings["TimeBudgetMs"] = 50;
         h9_fake.settings["SnapshotProvider"] = 1;
         h9_fake.settings["ServerCommands"] = 1;
         const auto snap9 = Directory(hp9_dir / "hp9_mod").changes_snapshot();
@@ -3287,7 +3287,7 @@ void api9_tests(const fs::path& root) {
         h9_req.require_ids = [](void*, const std::vector<std::string>&) { return std::string{}; };
         h9_req.address = [](void* u, std::string_view name) -> Address {
             if (name == "WorldSystem::sInstance") {
-                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                std::this_thread::sleep_for(std::chrono::milliseconds(60));
                 return {reinterpret_cast<std::uintptr_t>(u), "resolved"};
             }
             return {0x1000u, "resolved"};
@@ -3299,48 +3299,48 @@ void api9_tests(const fs::path& root) {
         h9_req.exact_build = [](void*) -> uint32_t { return 3850u; };
         h9_req.install_snapshot = [](void*, std::string&) -> bool { return true; };
         h9_req.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             out.sequence = 1;
             return true;
         };
         h9_req.read_player_state = [](void*, PlayerStateSnapshot& out, std::string&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             out.has_in_safe_zone = true;
             return true;
         };
         h9_req.get_blood_settings = [](void*, BloodSettingsConfig& out) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             out = BloodSettingsConfig{};
             return true;
         };
         h9_req.set_blood_decal_lifetime_scale = [](void*, float, std::string&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         h9_req.get_destruction_settings = [](void*, DestructionSettingsConfig& out) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             out = DestructionSettingsConfig{};
             return true;
         };
         h9_req.set_destruction_persistent = [](void*, bool, std::string&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         h9_req.get_ragdoll_tuning = [](void*, RagdollTuningConfig& out) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             out = RagdollTuningConfig{};
             return true;
         };
         h9_req.set_ragdoll_impulse_scale = [](void*, float, std::string&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         h9_req.list_owned_actors = [](void*, uint64_t, std::vector<SpawnedActorInfo>&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
         h9_req.list_owned_props = [](void*, uint64_t, std::vector<SpawnedPropInfo>&) -> bool {
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
             return true;
         };
 
@@ -3353,11 +3353,12 @@ void api9_tests(const fs::path& root) {
         h9_fake.frame(2);
         on(h9_host, 1);
         CHECK(h9_fake.logged("API9_HOST_PAUSE_OK"));
+        if (h9_host.status()[0].error_count) std::cerr << "12A HostPause: " << h9_host.status()[0].last_error << '\n';
         CHECK(h9_host.status()[0].error_count == 0);
     }
 
     // 12B. havok_physics_ragdoll_blood must not poll status/position before world_ready or after title_screen,
-    //      must not retry deterministic player_position failures, and must survive slow host calls under TimeBudgetMs=20.
+    //      must not retry deterministic player_position failures, and must survive slow host calls under TimeBudgetMs=100.
     {
         const auto wd_dir = root / "v9_havok_watchdog";
         fs::create_directories(wd_dir);
@@ -3374,7 +3375,7 @@ void api9_tests(const fs::path& root) {
 
         Fake wd_fake;
         wd_fake.settings["HotReload"] = 0;
-        wd_fake.settings["TimeBudgetMs"] = 20;
+        wd_fake.settings["TimeBudgetMs"] = 100;
         wd_fake.settings["SnapshotProvider"] = 1;
         wd_fake.settings["ServerCommands"] = 1;
 
@@ -3385,7 +3386,7 @@ void api9_tests(const fs::path& root) {
             auto& c = *static_cast<WatchdogCounters*>(u);
             if (name == "WorldSystem::sInstance") {
                 ++c.world_pos_lookups;
-                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                std::this_thread::sleep_for(std::chrono::milliseconds(120));
                 return {reinterpret_cast<std::uintptr_t>(&c.zero_world), "resolved"};
             }
             return {0x1000u, "resolved"};
@@ -3402,19 +3403,19 @@ void api9_tests(const fs::path& root) {
         };
         wd_req.get_blood_settings = [](void* u, BloodSettingsConfig& out) -> bool {
             ++static_cast<WatchdogCounters*>(u)->blood_calls;
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
             out = BloodSettingsConfig{};
             return true;
         };
         wd_req.get_destruction_settings = [](void* u, DestructionSettingsConfig& out) -> bool {
             ++static_cast<WatchdogCounters*>(u)->dest_calls;
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
             out = DestructionSettingsConfig{};
             return true;
         };
         wd_req.get_ragdoll_tuning = [](void* u, RagdollTuningConfig& out) -> bool {
             ++static_cast<WatchdogCounters*>(u)->rag_calls;
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
             out = RagdollTuningConfig{};
             return true;
         };
@@ -3432,7 +3433,12 @@ void api9_tests(const fs::path& root) {
         CHECK(counters.dest_calls == 0);
         CHECK(counters.rag_calls == 0);
         CHECK(counters.world_pos_lookups == 0);
-        CHECK(wd_host.status()[0].error_count == 0);
+        {
+            const auto st_rows = wd_host.status();
+            CHECK(st_rows.size() == 1);
+            if (st_rows[0].error_count) std::cerr << "Havok watchdog pre-world: " << st_rows[0].last_error << '\n';
+            CHECK(st_rows[0].error_count == 0);
+        }
 
         bsx_world_ready_event wd_wr{sizeof wd_wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
         wd_fake.send(BSX_EVENT_WORLD_READY, &wd_wr);
@@ -3465,7 +3471,12 @@ void api9_tests(const fs::path& root) {
         CHECK(counters.dest_calls == 0);
         CHECK(counters.rag_calls == 0);
         CHECK(counters.world_pos_lookups == 0);
-        CHECK(wd_host.status()[0].error_count == 0);
+        {
+            const auto st_rows = wd_host.status();
+            CHECK(st_rows.size() == 1);
+            if (st_rows[0].error_count) std::cerr << "Havok watchdog post-title: " << st_rows[0].last_error << '\n';
+            CHECK(st_rows[0].error_count == 0);
+        }
     }
 
     // A deliberate reload must complete cleanup while the old panel is stopping.
@@ -3489,7 +3500,7 @@ void api9_tests(const fs::path& root) {
     }
 
     // 12C. Watchdog::HostPause coverage for bsx.system.info, bsx.memory.info, bsx.i18n.*,
-    //      bsx.ui.mouse, and remaining game.* getters under TimeBudgetMs=15 (>600 ms total host wait).
+    //      bsx.ui.mouse, and remaining game.* getters under TimeBudgetMs=50 (>600 ms total host wait).
     {
         const auto hp_sys_dir = root / "v9_hostpause_os_svc";
         script(hp_sys_dir, "hp_sys_mod", R"lua(
@@ -3551,7 +3562,7 @@ void api9_tests(const fs::path& root) {
 
         Fake hs_fake;
         hs_fake.settings["HotReload"] = 0;
-        hs_fake.settings["TimeBudgetMs"] = 15;
+        hs_fake.settings["TimeBudgetMs"] = 50;
         hs_fake.services[BSX_LOCALE_SERVICE_V1] = &slow_locale;
         hs_fake.services[BSX_OVERLAY_STATE_SERVICE_V2] = &slow_overlay;
 
@@ -3593,6 +3604,7 @@ void api9_tests(const fs::path& root) {
         hs_fake.frame(2);
         on(hs_host, 1);
         CHECK(hs_fake.logged("HOSTPAUSE_OS_SVC_OK"));
+        if (hs_host.status()[0].error_count) std::cerr << "12C HostPause: " << hs_host.status()[0].last_error << '\n';
         CHECK(hs_host.status()[0].error_count == 0);
     }
 
@@ -3834,7 +3846,7 @@ void api9_tests(const fs::path& root) {
         }
     }
 
-    // 12D. crimson_frame must gate heavy frame work on world_ready and survive slow host calls under TimeBudgetMs=20.
+    // 12D. crimson_frame must gate heavy frame work on world_ready and survive slow host calls under TimeBudgetMs=100.
     {
         const auto psp_wd_dir = root / "v9_psp_watchdog";
         fs::create_directories(psp_wd_dir);
@@ -3849,7 +3861,7 @@ void api9_tests(const fs::path& root) {
 
         Fake psp_fake;
         psp_fake.settings["HotReload"] = 0;
-        psp_fake.settings["TimeBudgetMs"] = 20;
+        psp_fake.settings["TimeBudgetMs"] = 100;
         psp_fake.settings["SnapshotProvider"] = 1;
         psp_fake.settings["ServerCommands"] = 1;
         approve(psp_fake, psp_wd_dir, "crimson_frame");
@@ -3879,13 +3891,13 @@ void api9_tests(const fs::path& root) {
         };
         psp_req.read_player_state = [](void* u, PlayerStateSnapshot& out, std::string&) -> bool {
             ++static_cast<PspCounters*>(u)->state_reads;
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
             out = PlayerStateSnapshot{};
             return true;
         };
         psp_req.get_camera_pose = [](void* u, CameraPoseSnapshot& out, std::string&) -> bool {
             ++static_cast<PspCounters*>(u)->cam_pose_reads;
-            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
             out = CameraPoseSnapshot{};
             out.valid = true;
             out.fov = 65.0f;
@@ -3901,7 +3913,12 @@ void api9_tests(const fs::path& root) {
         }
         CHECK(psp_cnt.state_reads <= 6);
         CHECK(psp_cnt.cam_pose_reads == 0);
-        CHECK(psp_host.status()[0].error_count == 0);
+        {
+            const auto st_rows = psp_host.status();
+            CHECK(st_rows.size() == 1);
+            if (st_rows[0].error_count) std::cerr << "Crimson Frame watchdog pre-world: " << st_rows[0].last_error << '\n';
+            CHECK(st_rows[0].error_count == 0);
+        }
 
         bsx_world_ready_event psp_wr{sizeof psp_wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
         psp_fake.send(BSX_EVENT_WORLD_READY, &psp_wr);
@@ -3909,7 +3926,12 @@ void api9_tests(const fs::path& root) {
             psp_fake.frame(++psp_frame);
         }
         CHECK(psp_fake.logged("PHOTO_STUDIO_POSE_READY"));
-        CHECK(psp_host.status()[0].error_count == 0);
-        CHECK(psp_host.status()[0].state == "on");
+        {
+            const auto st_rows = psp_host.status();
+            CHECK(st_rows.size() == 1);
+            if (st_rows[0].error_count) std::cerr << "Crimson Frame watchdog post-world: " << st_rows[0].last_error << '\n';
+            CHECK(st_rows[0].error_count == 0);
+            CHECK(st_rows[0].state == "on");
+        }
     }
 }
