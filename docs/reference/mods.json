@@ -6981,6 +6981,1258 @@
    }
   },
   {
+   "key": "nova",
+   "name": "N.O.V.A's HUD",
+   "author": "Naesia",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4767",
+   "discord": "1404381476329492521",
+   "features": [
+    {
+     "name": "Game UI",
+     "core": true,
+     "ids": [
+      "pa::IndexedStringA::Intern",
+      "UIClassList::Add",
+      "UIClassList::Remove",
+      "UIClassList::Sort",
+      "UIElement::RefreshClassStyle",
+      "MiniMap::UpdateView",
+      "pa::uiCommonScript::UIGamePlayControlRootMiniMap::vftable",
+      "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+      "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+     ]
+    },
+    {
+     "name": "Compass heading",
+     "ids": [
+      "UiControl::SetTextWithMode",
+      "PlayerCameraTPSMode::Slot2",
+      "PlayerCameraMode::Slot4",
+      "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+      "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+      "pa::gameClientScript::PlayerCameraAimMode::vftable",
+      "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+      "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+      "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+     ]
+    },
+    {
+     "name": "Objective marker",
+     "ids": [
+      "MiniMap::IconScratchList",
+      "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+      "MiniMapIcon::Shown"
+     ]
+    },
+    {
+     "name": "HUD bars: spirit",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+     ]
+    },
+    {
+     "name": "Enemy radar",
+     "ids": [
+      "ClientActorManager::sInstance",
+      "pa::ClientActorManager::vftable",
+      "ClientActorManager::ActorRegistry",
+      "ClientActorRegistry::Actors",
+      "ClientActorRegistry::ActorCount",
+      "Actor::Key",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "ActorComponents::Ai",
+      "ActorComponents::TransformSync",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "TransformSnapshot::RelativeFrame",
+      "CommonStatusActorComponent::DeadFlag",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "pa::ClientGimmickActorComponent::vftable",
+      "pa::ClientAiActorComponent::vftable"
+     ]
+    },
+    {
+     "name": "Enemy radar: live tiers",
+     "ids": [
+      "CharacterInfoManager::sInstance",
+      "pa::CharacterInfoManager::vftable",
+      "DefinitionTable::Capacity",
+      "DefinitionTable::RowEntries",
+      "DefinitionEntry::Row",
+      "DefinitionEntry::InternalName"
+     ]
+    },
+    {
+     "name": "World tracker",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+      "Unclassified::SystemPointerBlock_E8"
+     ]
+    },
+    {
+     "name": "World pins",
+     "ids": [
+      "pa::IndexedStringA::sTable"
+     ]
+    },
+    {
+     "name": "Damage direction",
+     "ids": [
+      "ClientAttackActorComponent::HandleTargetResult",
+      "Actor::Key"
+     ]
+    },
+    {
+     "name": "Aim focus",
+     "ids": [
+      "CommonTargetActorComponent::SetField17C",
+      "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+     ]
+    },
+    {
+     "name": "Aim diagnostic",
+     "ids": [
+      "ConditionData_IsCrossHairTarget::Evaluate",
+      "TrocTrCurrentTargetChangedAck::Receive",
+      "PoseModifierAimIK::Update"
+     ]
+    },
+    {
+     "name": "Mount diagnostic",
+     "ids": [
+      "TrocTrAttachLinkVehicleAck::Receive",
+      "TrocTrRideOffByServerAck::Receive",
+      "Actor::Key"
+     ]
+    },
+    {
+     "name": "Minimap: world map",
+     "ids": [
+      "Unclassified::Function3133",
+      "WorldMap::UpdateView",
+      "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable"
+     ]
+    },
+    {
+     "name": "Minimap: view",
+     "ids": [
+      "MiniMap::UpdateView",
+      "pa::uiCommonScript::UIGamePlayControlRootMiniMap::vftable"
+     ]
+    },
+    {
+     "name": "Minimap: radar",
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::sInstance",
+      "pa::ClientActorManager::vftable",
+      "ClientActorManager::ActorRegistry",
+      "ClientActorRegistry::Actors",
+      "ClientActorRegistry::ActorCount",
+      "ClientUserActor::ControlledActorOffset",
+      "Actor::Key",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "ActorComponents::Ai",
+      "ActorComponents::TransformSync",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "TransformSnapshot::RelativeFrame",
+      "CommonStatusActorComponent::DeadFlag",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "pa::ClientGimmickActorComponent::vftable"
+     ]
+    },
+    {
+     "name": "Minimap: names",
+     "ids": [
+      "ItemInfoManager::sInstance",
+      "GimmickInfoManager::sInstance",
+      "CharacterInfoManager::sInstance",
+      "DefinitionTable::Capacity",
+      "DefinitionTable::RowEntries",
+      "DefinitionEntry::Row",
+      "DefinitionEntry::InternalName"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate",
+        "TrocTrCurrentTargetChangedAck::Receive"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: world map",
+       "missing": [
+        "Unclassified::Function3133"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: world map",
+       "missing": [
+        "Unclassified::Function3133"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: world map",
+       "missing": [
+        "Unclassified::Function3133"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: world map",
+       "missing": [
+        "Unclassified::Function3133"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: world map",
+       "missing": [
+        "Unclassified::Function3133"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Add",
+        "UIClassList::Remove",
+        "UIClassList::Sort",
+        "UIElement::RefreshClassStyle",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: world map",
+       "missing": [
+        "Unclassified::Function3133"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Remove",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Game UI",
+       "missing": [
+        "UIClassList::Remove",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "pa::VariantDataImpl_UIResourceReferenceSpecifier::vftable"
+       ]
+      },
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode",
+        "PlayerCameraTPSMode::Slot2",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "pa::gameClientScript::PlayerCameraAimMode::vftable",
+        "pa::gameClientScript::PlayerCameraBlackHoleMode::vftable",
+        "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
+        "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMap::IconScratchList",
+        "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Aim focus",
+       "missing": [
+        "PlayerCameraTwoTargetLockOnMode::Slot4_Body"
+       ]
+      },
+      {
+       "feature": "Aim diagnostic",
+       "missing": [
+        "ConditionData_IsCrossHairTarget::Evaluate"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientGimmickActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::Slot167"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "World tracker",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
+        "Unclassified::SystemPointerBlock_E8"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionTable::RowEntries",
+        "DefinitionEntry::Row",
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3732": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Compass heading",
+       "missing": [
+        "UiControl::SetTextWithMode"
+       ]
+      },
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar",
+       "missing": [
+        "ActorComponents::Ai",
+        "pa::ClientAiActorComponent::vftable"
+       ]
+      },
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "DefinitionEntry::InternalName"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive",
+        "TrocTrRideOffByServerAck::Receive"
+       ]
+      },
+      {
+       "feature": "Minimap: radar",
+       "missing": [
+        "ActorComponents::Ai"
+       ]
+      },
+      {
+       "feature": "Minimap: names",
+       "missing": [
+        "DefinitionEntry::InternalName"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3840": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable"
+       ]
+      },
+      {
+       "feature": "Mount diagnostic",
+       "missing": [
+        "TrocTrAttachLinkVehicleAck::Receive"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3850": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Objective marker",
+       "missing": [
+        "MiniMapIcon::Shown"
+       ]
+      },
+      {
+       "feature": "HUD bars: spirit",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    }
+   }
+  },
+  {
    "key": "parley",
    "name": "Parley - NPC Dialogue Framework",
    "author": "Mikael0",
