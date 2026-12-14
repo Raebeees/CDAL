@@ -5,6 +5,7 @@
 #include "hotkey_capture.hpp"
 #include "item_width.hpp"
 #include "presentation.hpp"
+#include "reshade_cursor.hpp"
 #include <cstring>
 #include <cwchar>
 #include <iostream>
@@ -19,6 +20,56 @@ InputEvent message(UINT msg, WPARAM wp = 0, LPARAM lp = 0, unsigned modifiers = 
 }
 InputEvent raw(LONG x, LONG y, bool absolute = false) {
     InputEvent e; e.kind = InputEvent::raw_mouse; e.x = x; e.y = y; e.absolute = absolute; return e;
+}
+
+// Model both versions of ReShade's 19191 GetIO. Use a real ImGui foreground
+// list so a successful read of the flag alone cannot satisfy the fallback test.
+struct CursorTable {
+    struct IO {
+        ImVec2 MousePos{120, 80}, DisplaySize{800, 600};
+        bool MouseDrawCursor = false;
+    };
+    bool copied = true;
+    mutable IO live, snapshot;
+    IO& GetIO() const {
+        if (!copied) return live;
+        snapshot = live;
+        return snapshot;
+    }
+    ImGuiStyle& (*GetStyle)() = ImGui::GetStyle;
+    ImGuiMouseCursor (*GetMouseCursor)() = ImGui::GetMouseCursor;
+    ImDrawList* (*GetForegroundDrawList)(ImGuiViewport*) = ImGui::GetForegroundDrawList;
+    void (*ImDrawList_AddConcavePolyFilled)(ImDrawList*, const ImVec2*, int, ImU32) =
+        [](ImDrawList* list, const ImVec2* points, int n, ImU32 col) { list->AddConcavePolyFilled(points, n, col); };
+    void (*ImDrawList_AddPolyline)(ImDrawList*, const ImVec2*, int, ImU32, ImDrawFlags, float) =
+        [](ImDrawList* list, const ImVec2* points, int n, ImU32 col, ImDrawFlags flags, float width) {
+            list->AddPolyline(points, n, col, flags, width);
+        };
+};
+void check_reshade_cursor() {
+    CursorTable table;
+    auto* list = ImGui::GetForegroundDrawList();
+    const int initial = list->VtxBuffer.Size;
+    CHECK(!draw_reshade_cursor(table, false, false)); // closed or Play
+    CHECK(!draw_reshade_cursor(table, true, true));   // Windows pointer
+    table.live.MouseDrawCursor = true;               // ReShade's own menu
+    CHECK(!draw_reshade_cursor(table, true, false) && table.live.MouseDrawCursor);
+    CHECK(!draw_reshade_cursor(table, false, false) && table.live.MouseDrawCursor);
+    table.live.MouseDrawCursor = false;
+    table.copied = false;
+    CHECK(!draw_reshade_cursor(table, true, false) && table.live.MouseDrawCursor);
+    table.copied = true;
+    table.live.MouseDrawCursor = false;
+    table.live.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    CHECK(!draw_reshade_cursor(table, true, false));
+    table.live.MousePos = ImVec2(120, 80);
+    CHECK(list->VtxBuffer.Size == initial);
+    CHECK(draw_reshade_cursor(table, true, false));
+    CHECK(!table.live.MouseDrawCursor && list->VtxBuffer.Size > initial);
+    const int with_arrow = list->VtxBuffer.Size;
+    CHECK(!draw_reshade_cursor(table, false, false) && list->VtxBuffer.Size == with_arrow);
+    table.GetForegroundDrawList = nullptr;
+    CHECK(!draw_reshade_cursor(table, true, false));
 }
 }
 int main() {
@@ -51,6 +102,8 @@ int main() {
         io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height); CHECK(pixels && width && height);
         InputQueue input;
         const auto frame = [&](bool open = true) { input.frame(io, 800, 600, 1.0f / 60, open); ImGui::NewFrame(); };
+        frame(false); check_reshade_cursor(); ImGui::Render();
+        CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
         frame(); CHECK(io.MouseDrawCursor && io.DisplaySize.x == 800 && io.DeltaTime > 0); ImGui::EndFrame();
         CHECK(overlay_input_message(WM_CHAR) && overlay_input_message(WM_MOUSEWHEEL));
         CHECK(!overlay_input_message(WM_SIZE) && !overlay_input_message(WM_ACTIVATEAPP));

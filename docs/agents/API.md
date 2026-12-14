@@ -589,7 +589,7 @@ lifetime, but a disabled provider disappears from lookup.
 
 The [overlay implementation guide](../../bsx/overlay/README.md) documents
 FRAME-side UI construction, the frozen internal widget vocabulary, ReShade's
-exact ImGui 19191 function table and GPU/input compatibility notes.
+exact ImGui 19191 function table, the [cursor fallback for copied IO](../../bsx/overlay/README.md#reshade-and-widget-versioning) and GPU/input compatibility notes.
 After opt-in, DXGI discovery runs off the plugin-load thread. An independent
 watchdog allows 120 seconds from load for the overlay's first `BSX_EVENT_FRAME`,
 then 30 seconds from that callback to finish discovery. Later callbacks do

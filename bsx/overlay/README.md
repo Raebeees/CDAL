@@ -396,6 +396,14 @@ belongs to ReShade. If add-on registration or the exact table is unavailable,
 log detection and attempt the standalone CDAL hooks. ReShade loaded later is not
 dynamically adopted; restart with a consistent load order.
 
+In Edit mode, BSX uses the Windows or ReShade pointer when one is already
+visible. Some ReShade versions expose a copy of the mouse settings. If a
+request to show the pointer does not stick, BSX draws an outlined arrow over
+the menu and logs `ReShade cursor fallback active` once in `BSX/bsx.log`.
+The arrow disappears in Play mode or when you close the menu. If the window
+stays visible in Play, press F10 to edit it and click **Pinned** to unpin it.
+The next F10 closes the window.
+
 The complete ImGui table comes from the pinned upstream header and is selected
 by `IMGUI_VERSION_NUM`; mismatched layouts are never cast to the known version.
 The local frozen `WidgetsV1` vocabulary (text, separator, header, input, button)

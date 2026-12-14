@@ -623,6 +623,7 @@ never select an arbitrary same-device queue. Retain call-through slots for
 in-flight detours, fence GPU resources before resizing, and fail closed on
 unsupported devices/queues. Build UI and queue console actions on FRAME. ReShade
 integration must request its exact versioned ImGui table, with no layout casts.
+A compatible table can return copied IO. Follow the [cursor fallback](../../bsx/overlay/README.md#reshade-and-widget-versioning) when a write does not persist.
 Missed creation or a discovery timeout switches the overlay off; never wait for
 discovery from FRAME or join a blocked graphics worker during shutdown.
 

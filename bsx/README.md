@@ -335,7 +335,8 @@ diagnostics to `bsx.log`. Standalone rendering submits through CDAL hooks with
 owner `BSX.Overlay`, observes frame-generation requests on ID 76 without
 disabling normal rendering, and warns on screen when FSR frame generation is active
 because FidelityFX UI composition is not wired up. ReShade API 17 / ImGui 19191
-uses its overlay callback instead.
+uses its own overlay callback. See the [ReShade cursor fallback](overlay/README.md#reshade-and-widget-versioning)
+if the menu responds to clicks but the pointer disappears.
 
 The loader reserves `get_service("BSX.Status/1")` for the fixed copied-row
 table in `include/bsx/status.h`. It needs no new BSX ABI field or API-version bump;

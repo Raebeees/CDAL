@@ -3,6 +3,7 @@
 #include "bidi_arabic.hpp"
 #include "hotkey_capture.hpp"
 #include "item_width.hpp"
+#include "reshade_cursor.hpp"
 #include <algorithm>
 #include <Psapi.h>
 #include <imgui.h>
@@ -16,7 +17,7 @@
 namespace bsx::overlay {
 namespace {
 const imgui_function_table_19191* table = nullptr;
-bool we_forced_cursor = false;
+bool cursor_fallback_logged = false;
 thread_local bool clamp_item_widths = false;
 struct ScopedItemWidthClamp {
     bool prev;
@@ -81,10 +82,6 @@ void draw(reshade::api::effect_runtime* runtime) {
         if (!menu_interactive) {
             app->capturing_hotkey = false;
             app->capture_is_overlay_toggle = false;
-            if (we_forced_cursor) {
-                table->GetIO().MouseDrawCursor = false;
-                we_forced_cursor = false;
-            }
         }
         if (!menu_open && !want_hud && !want_toasts && !want_draws) return;
         // Probe ReShade's active ImGui font for representative glyphs of the active language.
@@ -115,18 +112,7 @@ void draw(reshade::api::effect_runtime* runtime) {
                 app->force_refresh.store(true, std::memory_order_release);
             }
         }
-        if (menu_interactive) {
-            runtime->block_input_next_frame();
-            CURSORINFO ci{sizeof ci};
-            const bool want_cursor = !(GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0);
-            if (want_cursor) {
-                if (!table->GetIO().MouseDrawCursor) we_forced_cursor = true;
-                table->GetIO().MouseDrawCursor = true;
-            } else if (we_forced_cursor) {
-                table->GetIO().MouseDrawCursor = false;
-                we_forced_cursor = false;
-            }
-        }
+        if (menu_interactive) runtime->block_input_next_frame();
         const WidgetsV1 widgets{
             [](const char* text) { table->TextUnformatted(shape_imgui_text(text).c_str(), nullptr); },
             [] { table->Separator(); },
@@ -466,6 +452,16 @@ void draw(reshade::api::effect_runtime* runtime) {
         const bool hovered = menu_interactive && (table->IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
                                                    table->IsAnyItemHovered() || table->IsAnyItemActive());
         app->publish_pointer(io.MousePos.x, io.MousePos.y, io.MouseDown, hovered);
+        // Replay can close the window or switch to Play. Draw last so script
+        // primitives never cover the pointer, even with no active script HUD.
+        if (menu_interactive) {
+            CURSORINFO ci{sizeof ci};
+            const bool os_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0;
+            if (draw_reshade_cursor(*table, app->is_interactive(), os_visible) && !cursor_fallback_logged) {
+                cursor_fallback_logged = true;
+                app->log("ReShade cursor fallback active (ImGui table 19191, copied IO).");
+            }
+        }
     } catch (...) { app->disable("off: ReShade overlay callback exception"); }
 }
 void callback(reshade::api::effect_runtime* runtime) {
