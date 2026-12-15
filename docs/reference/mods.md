@@ -18,6 +18,7 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | Naesia | 13 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Kilroy's Dynamic Wind](https://www.nexusmods.com/crimsondesert/mods/4865) | IKilroyZA | 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [N.O.V.A's HUD](https://www.nexusmods.com/crimsondesert/mods/4767) | Naesia | 16 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
 | [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 30 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
@@ -45,6 +46,7 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | 196 | – | – | – | 100% |
 | [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | 109 | – | – | – | 100% |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | 10 | – | – | – | 100% |
+| [Kilroy's Dynamic Wind](https://www.nexusmods.com/crimsondesert/mods/4865) | 3 | – | – | – | 100% |
 | [N.O.V.A's HUD](https://www.nexusmods.com/crimsondesert/mods/4767) | 62 | – | – | – | 100% |
 | [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) | 34 | 6 | 6 | 0 | 100% |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | 200 | – | – | – | 100% |

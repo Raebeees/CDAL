@@ -1,0 +1,16 @@
+{
+  "name": "Kilroy's Dynamic Wind",
+  "author": "IKilroyZA",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/4865",
+  "features": [
+    {
+      "name": "Dynamic wind scaling",
+      "core": true,
+      "ids": [
+        "Weather::GetDustIntensity",
+        "Weather::DustClampedInput",
+        "Weather::DustSecondPathMaximum"
+      ]
+    }
+  ]
+}

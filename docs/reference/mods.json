@@ -6981,6 +6981,85 @@
    }
   },
   {
+   "key": "kilroy-s-dynamic-wind",
+   "name": "Kilroy's Dynamic Wind",
+   "author": "IKilroyZA",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4865",
+   "features": [
+    {
+     "name": "Dynamic wind scaling",
+     "core": true,
+     "ids": [
+      "Weather::GetDustIntensity",
+      "Weather::DustClampedInput",
+      "Weather::DustSecondPathMaximum"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3392": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3424": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3446": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3460": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3462": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3479": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3527": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3576": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3663": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3732": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3840": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    }
+   }
+  },
+  {
    "key": "nova",
    "name": "N.O.V.A's HUD",
    "author": "Naesia",
