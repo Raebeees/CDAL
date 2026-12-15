@@ -275,7 +275,7 @@ More complete plugins: [examples/hello_cdal](../../examples/hello_cdal/hello_cda
 
 BSX Lua runs mods written in Lua, a small scripting language: a script is a folder with a `script.json` and a `main.lua`, and needs no compiler. [Write your first Lua mod](../../bsx/lua/FIRST_MOD.md) takes you from an empty folder to a script that reacts to a hotkey and reads the player.
 
-BSX Lua is Public Alpha (up to Lua API 9; `game.vfx` v2 is Experimental Test); players need BSX installed to run your script ([BSX](#bsx-public-alpha) above).
+BSX Lua is Public Alpha (released through API 9, [API 10 in development](BSX_ABILITIES.md), `game.vfx` v2 is Experimental Test); players need BSX installed to run your script ([BSX](#bsx-public-alpha) above).
 
 ### 6. Or write a BSX plugin in C or C++
 

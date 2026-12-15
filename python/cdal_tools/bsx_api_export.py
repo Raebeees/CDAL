@@ -123,7 +123,8 @@ def _infer_tier(summary: str, name: str) -> str:
         "game.buffs.apply", "game.buffs.remove", "game.buffs.clear",
         "game.actors.add_groggy", "game.actors.apply_impulse",
         "game.combat.hitstop", "game.combat.set_stat_bonus", "game.combat.clear_stat_bonuses",
-        "game.audio.post", "game.audio.stop",
+        "game.combat.damage_actor", "game.combat.damage_result",
+        "game.audio.post", "game.audio.post_banked", "game.audio.stop",
         "game.camera.reset_rig", "game.input.reset_gamepad_camera",
         "game.ui.add_class", "game.ui.remove_class", "game.ui.clear_hud_overrides",
         "game.blood.reset", "game.physics.reset", "game.physics.reset_destruction",
@@ -186,6 +187,9 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
         if u not in uses:
             uses.append(u)
 
+    if name == "game.equipment.has_item":
+        add_use("inventory")
+        add_use("definitions")
     if category == "bsx.bus":
         add_use("bus")
     if category in {"bsx.ui", "bsx.ui.panel", "bsx.draw"}:
@@ -212,7 +216,7 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
         add_use("camera")
     elif category == "game.camera" or name in {"game.player_position", "game.camera_position", "game.position", "game.actors.nearby", "game.actors.screen_bounds"}:
         add_use("positions")
-    if (name in {"game.player", "game.equipment", "game.stats"} or category in {"game.equipment", "game.stats"}) and name not in {"game.stats.read", "game.stats.add", "game.stats.add_actor"}:
+    if (name in {"game.player", "game.equipment", "game.stats"} or category in {"game.equipment", "game.stats"}) and name not in {"game.stats.read", "game.stats.add", "game.stats.add_actor", "game.equipment.has_item"}:
         add_use("player")
     if category == "game.inventory" or name in {"game.equipment_snapshot", "game.equip_request", "game.request.equip", "game.request.unequip", "game.request.use_item"}:
         add_use("inventory")
@@ -299,6 +303,16 @@ def _infer_event_status(name: str) -> tuple[str, str]:
 
 def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
     """Classify runtime status and behavioral caveats for a BSX Lua helper."""
+    if category in {"game.projectiles", "shot"}:
+        return "preview", "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage."
+    if name in {"game.combat.action", "game.combat.watch_actions"}:
+        return "preview", "Experimental API 10. Animation tags cannot establish skill identity, release or hit success."
+    if name in {"game.combat.damage_actor", "game.combat.damage_result"}:
+        return "preview", "Experimental API 10. Check the ticket for a stored HP change and observe death separately."
+    if name == "game.audio.post_banked":
+        return "preview", "Experimental API 10. Requests a named game sound bank on demand. Check the playing ID and listen in game."
+    if category in {"game.targeting", "game.abilities", "cast"} or name == "game.equipment.has_item":
+        return "preview", "Experimental API 10. Check the returned value and reason before continuing a cast."
     if name in {"game.request.equip", "game.request.unequip"}:
         return (
             "known_issue",

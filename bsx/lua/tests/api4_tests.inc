@@ -3123,6 +3123,14 @@ void api4_test(const fs::path& root) {
 
         script(dir, "w21_ro", R"lua(
             bsx.on('combat_damage', function(e)
+                if e.is_ability then
+                    assert(e.amount == 5 and e.raw_delta == '-5000' and not e.is_heal and
+                           e.target_key == 556 and e.attacker_key == 42 and
+                           e.is_player_attacker and not e.is_player_target and e.realm == 'server')
+                    bsx.log('W21_EV_ABILITY_DAMAGE')
+                    return
+                end
+                assert(e.is_ability == false)
                 assert(e.amount == 420 and e.raw_delta == '-420000' and e.is_heal == false and
                        e.target_key == 555 and e.attacker_key == 42 and
                        e.is_player_target == false and e.is_player_attacker == true and
@@ -3187,6 +3195,11 @@ void api4_test(const fs::path& root) {
             r.u32_a = 555; r.u32_b = 42; r.u32_c = (2u | 8u); r.i32_a = 420;
             r.u64_a = static_cast<uint64_t>(-420000LL); r.b1 = 7;
         });
+        push_rec(Wave21EventKind::CombatDamage, [](Wave21EventRecord& r) {
+            server_commands::Command cmd{};
+            cmd.source_key = 42; cmd.target_key = 556; cmd.delta = -25000;
+            CHECK(server_commands::ability_damage_event(cmd, {DamageResult::State::Applied, 556, 5000, 0}, r));
+        });
 
         ServerCommandsFixture fix;
         auto reqs = fix.requirements();
@@ -3239,7 +3252,7 @@ void api4_test(const fs::path& root) {
         for (const char* line : {
             "W21_EV_FISHING", "W21_EV_LOOT", "W21_EV_SKILL_LEARN", "W21_EV_SKILL_RESET",
             "W21_EV_PET", "W21_EV_DLG", "W21_EV_JOURNAL", "W21_EV_MG_REC", "W21_EV_BOSSRUSH",
-            "W21_EV_COMBAT_DAMAGE", "W21_API7_ACTIONS_OK", "W21_RO_GATED", "W21_API6_GATED"}) {
+            "W21_EV_COMBAT_DAMAGE", "W21_EV_ABILITY_DAMAGE", "W21_API7_ACTIONS_OK", "W21_RO_GATED", "W21_API6_GATED"}) {
             CHECK(fake.logged(line));
         }
         for (std::size_t k = 1; k <= 10; ++k) CHECK(s_w21.enabled_kinds[k]);

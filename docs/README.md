@@ -33,7 +33,7 @@ Start with the folder for what you want to do. Every guide is linked from this p
 9. [Interoperability and load order](guides/INTEROP.md): Lua exports, shared hook overrides, BSX services, and `.asi` hook chains.
 10. [Integrating with BSX and BSX Lua](guides/BSX_INTEGRATION.md): choosing a mod layer, consuming or exposing BSX C ABI services, Lua interop, boundaries, and shipping.
 
-BSX plugins and Lua scripts have their own guides: [BSX](../bsx/README.md), [your first BSX plugin](../bsx/FIRST_PLUGIN.md), [BSX Lua](../bsx/lua/README.md) and [your first Lua mod](../bsx/lua/FIRST_MOD.md).
+BSX plugins and Lua scripts have their own guides: [BSX](../bsx/README.md), [your first BSX plugin](../bsx/FIRST_PLUGIN.md), [BSX Lua](../bsx/lua/README.md), [API 10 abilities](guides/BSX_ABILITIES.md) and [your first Lua mod](../bsx/lua/FIRST_MOD.md).
 
 ## AI coding agents
 

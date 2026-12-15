@@ -87,7 +87,7 @@ def test_plugin_and_lua_ini(tmp_path):
 
 @pytest.mark.parametrize("extra, expected", [
     ('"need_ids":[]', "nearest valid key is 'needs_ids'"),
-    ('"lua_api":10', "integer 1..9"), ('"lua_api":true', "integer 1..9"),
+    ('"lua_api":11', "integer 1..10"), ('"lua_api":true', "integer 1..10"),
     ('"changes":1', "boolean true or false"), ('"needs_ids":"x"', "128 unique"),
     ('"needs_ids":["x","x"]', "128 unique"), ('"packs":["../x.cdal"]', "safe relative"),
     ('"native":true', "requires lua_api 3"), ('"version":"2"', "duplicate manifest key"),

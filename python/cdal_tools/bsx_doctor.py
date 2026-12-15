@@ -196,8 +196,8 @@ def manifest(data: bytes) -> dict:
             raise ValueError(f"{key}: expected a nonempty UTF-8 string, at most 256 bytes, no controls")
         if key in ("changes", "native", "data_only") and type(value) is not bool:
             raise ValueError(f"{key}: expected boolean true or false")
-        if key == "lua_api" and (type(value) is not int or value not in (1, 2, 3, 4, 5, 6, 7, 8, 9)):
-            raise ValueError("lua_api: expected integer 1..9")
+        if key == "lua_api" and (type(value) is not int or value not in range(1, 11)):
+            raise ValueError("lua_api: expected integer 1..10")
         if key in ("needs_ids", "needs_plugins", "packs", "uses", "requires"):
             if (not isinstance(value, list) or len(value) > 128 or not all(string(v) for v in value)
                     or len(set(value)) != len(value)):

@@ -168,6 +168,7 @@ struct Script {
     bool call_active = false;
     // Snapshot generations invalidate at event receipt, even if the Lua queue is full.
     // Identity values are comparison tokens only; never dereference them later.
+    std::atomic<uint64_t> ability_epoch{1};
     std::atomic<uint64_t> snapshot_generation{1};
     std::array<std::uintptr_t, 3> snapshot_identity{};
     std::array<bool, BSX_EVENT_REVIVE + 1> subscriptions{};
@@ -564,6 +565,7 @@ struct Runtime {
     std::atomic<uint32_t> game_thread_id{0};
     std::atomic_flag dispatching = ATOMIC_FLAG_INIT;
     bool started = false, discovered = false, reported = false;
+    std::atomic<uint64_t> world_epoch{1};
     std::atomic<bool> world_ready{false};
     std::atomic<bool> tweaks_need_reapply{false};
     std::atomic<uint32_t> movie_depth{0};

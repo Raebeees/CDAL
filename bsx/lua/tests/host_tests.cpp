@@ -1,7 +1,10 @@
 #include "host_internal.hpp"
 #include "adapter_decode.hpp"
+#include "action_reader.hpp"
+#include "audio_banks.hpp"
 #include "combat_anim_runtime.hpp"
 #include "request_observer.hpp"
+#include "server_commands.hpp"
 #include "clock_rate.hpp"
 #include <bsx/locale.h>
 #include <windows.h>
@@ -573,7 +576,7 @@ void manifests(const fs::path& root) {
     script(root, "present", "bsx.log('requirements met')", R"({"name":"Present","version":"1","needs_ids":["Game::Update"],"needs_plugins":["Present"]})");
     script(root, "native", "bsx.log('must not run')", R"({"name":"Native","version":"1","native":true})");
     script(root, "duplicate", "bsx.log('must not run')", R"({"name":"Dup","version":"1","needs_ids":[],"needs_ids":["Missing::ID"]})");
-    script(root, "future", "bsx.log('must not run')", R"({"name":"Future","version":"1","lua_api":10})");
+    script(root, "future", "bsx.log('must not run')", R"({"name":"Future","version":"1","lua_api":11})");
     script(root, "escape", "bsx.log('must not run')", R"({"name":"Escape","version":"1","packs":["../pack.json"]})");
     auto load_pack = +[](void*, std::string_view, const fs::path& path) -> PackResults {
         if (path.filename() != "ok.pack") throw std::runtime_error("bad pack");
@@ -870,8 +873,9 @@ void game(const fs::path& root) {
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":7})").lua_api == 7);
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":8})").lua_api == 8);
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":9})").lua_api == 9);
+    CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":10})").lua_api == 10);
     bool refused = false;
-    try { parse_manifest(R"({"name":"a","version":"1","lua_api":10})"); } catch (...) { refused = true; }
+    try { parse_manifest(R"({"name":"a","version":"1","lua_api":11})"); } catch (...) { refused = true; }
     CHECK(refused);
 }
 // Synthetic objects with the checked inventory/equipment layouts. No game files.
@@ -1698,6 +1702,7 @@ void request_events(const fs::path& root) {
 #include "rule_examples_gap_tests.inc"
 #include "api8_tests.inc"
 #include "api9_tests.inc"
+#include "api10_tests.inc"
 #include "console_tests.inc"
 #include "cosave_tests.inc"
 #include "keys_tests.inc"
@@ -1923,6 +1928,7 @@ int main(int argc, char** argv) {
         }
         else if (which == "api8") api8_tests(root);
         else if (which == "api9") { adapter_decode_tests(); api9_tests(root); }
+        else if (which == "api10") api10_tests(root);
         else if (which == "bus_service") bus_service_tests(root);
         else if (which == "config") configs(root);
         else if (which == "reload") reload(root);

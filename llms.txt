@@ -49,6 +49,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 ## BSX and BSX Lua
 
+- [Lua API 10 actions and abilities](docs/guides/BSX_ABILITIES.md) covers experimental action observations, equipment checks, targeting, cast timing, visual shots, on-demand thunder and damage tickets with server timing and Combat Meter feedback in development builds.
 - [Crimson Frame](bsx/lua/cookbook/crimson_frame/README.md) demonstrates approved Lua API 9 posing, camera bookmarks, preset sharing and reset across saves.
 - [Lua lifecycle](bsx/lua/README.md) covers paused timers, dependency reloads, pack validation and restoring gameplay hooks after a world change.
 

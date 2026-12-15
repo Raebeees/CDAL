@@ -179,6 +179,14 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-149](#pf-149-photo-studio-pose-stuttered-after-returning-to-the-default-expression) | Photo Studio Pose stuttered after returning to the Default expression | contract | fixed |
 | [PF-150](#pf-150-studio-check-and-port-scan-flagged-dual-build-code-and-win32-export-hooks) | Studio Check and port-scan flagged dual-build code and Win32 export hooks | tool | fixed |
 | [PF-151](#pf-151-bsx-overlay-accepts-clicks-without-a-visible-cursor) | BSX Overlay accepts clicks without a visible cursor | contract | fixed |
+| [PF-152](#pf-152-stale-spell-targets-and-queued-changes-mistaken-for-successful-hits) | Stale spell targets and queued changes mistaken for successful hits | contract | workaround |
+| [PF-153](#pf-153-arc-beacon-shortcut-collided-with-game-controls) | Arc Beacon shortcut collided with game controls | contract | workaround |
+| [PF-154](#pf-154-arc-beacon-gave-no-visible-response-without-a-target) | Arc Beacon gave no visible response without a target | contract | workaround |
+| [PF-155](#pf-155-arc-beacon-reported-flight-without-a-visible-effect) | Arc Beacon reported flight without a visible effect | contract | workaround |
+| [PF-156](#pf-156-arc-beacon-passed-through-enemies-and-ended-silently) | Arc Beacon passed through enemies and ended silently | contract | workaround |
+| [PF-157](#pf-157-arc-beacon-looked-artificial-and-repeated-hits-left-low-hp-unchanged) | Arc Beacon looked artificial and repeated hits left low HP unchanged | contract | workaround |
+| [PF-158](#pf-158-arc-beacon-had-no-launch-or-impact-sound) | Arc Beacon had no launch or impact sound | contract | workaround |
+| [PF-159](#pf-159-arc-beacon-left-the-client-alive-at-zero-server-hp) | Arc Beacon left the client alive at zero server HP | contract | workaround |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2184,3 +2192,107 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** BSX checks a fresh `GetIO()` after requesting the pointer. If the request did not reach ReShade, it draws an outlined arrow on the foreground list after script drawings. The fallback runs only in Edit mode with the Windows and ReShade pointers hidden. [Pinning](../../bsx/overlay/README.md#build-and-use) still controls whether F10 closes the menu or switches to Play.
 - **Check that catches it now:** `bsx_overlay_interaction` exercises both live and copied IO, invalid positions, existing cursors and inactive menus. Offline checks against ReShade 6.5.1, 6.6.2 and 6.8.0 with their matching ImGui versions verified clicks, the native cursor on 6.5.1 and the fallback on the other two. The maintainer confirmed the cursor fix worked in game with the test DLL.
 - **Lessons:** Check whether the player can interact with the menu before diagnosing a missing pointer. The standalone renderer (`bsx/overlay/renderer.cpp`) uses its own ImGui context. Play mode deliberately returns input to the game.
+
+### PF-152: Stale spell targets and queued changes mistaken for successful hits
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, from offline Lua simulations of targeting, visual effect refusal and actor stat requests.
+- **Builds:** Lua script behavior independent of game build. In-game reproduction is pending.
+- **IDs:** none
+- **What broke:** A last-observed key could select an out-of-range or friendly actor. A missing target could center splash on the player or leave coordinates unset. A failed visual spawn could leave a simulated flight running. A refused stat request could be counted as accepted.
+- **Root cause:** The target observer stores a previous observation. A protected Lua call can succeed while the helper returns nil and a reason. Even a true queue result only confirms acceptance.
+- **Fix or workaround:** Use [API 10 selection and casting](../guides/BSX_ABILITIES.md) for new scripts. Reject missing coordinates, check the actual request result, stop flight on effect loss and revalidate the actual contact before any separate effect. Existing scripts need to opt in.
+- **Check that catches it now:** `bsx_lua_abilities` exercises stale and mismatched observations, allegiance, range, missing coordinates, refusal, missed shots and interruptions. `bsx_lua_api10` covers the host gates and equipment key versus row.
+- **Lessons:** Keep intended target, physical contact, queue acceptance and observed damage separate. Avoid inferring release or impact from an animation transition.
+
+### PF-153: Arc Beacon shortcut collided with game controls
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, a tester reported the Ctrl and Alt modifiers were already used in game.
+- **Builds:** Input mapping depends on the player's bindings.
+- **IDs:** none
+- **What broke:** Arc Beacon used a fixed keyboard chord that could also trigger game controls.
+- **Root cause:** BSX observes input. Registering a shortcut leaves the game's own binding active.
+- **Fix or workaround:** The tester also had mouse buttons bound in game. The example defaults to O. Set `Hotkey` in the script's `settings.ini` to an available button and reload.
+- **Check that catches it now:** `bsx_lua_abilities` checks O and overrides for Mouse 4, Mouse 5 and middle-click. Only the player can confirm that a particular button is free in their setup.
+- **Lessons:** Keep frequently used gameplay shortcuts configurable and log the selected binding.
+
+### PF-154: Arc Beacon gave no visible response without a target
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, during a live test with the shortcut set to O. The separate on-hit effect worked.
+- **Builds:** 1.0.0.4014 with the experimental Lua API 10 host.
+- **IDs:** none
+- **What broke:** Four presses reached the cast callback. All four logged `no eligible target` and stopped before the effect request.
+- **Root cause:** The example required a visible hostile for every launch. The old message did not distinguish range, allegiance and visibility, so the exact filter in this session remains unknown.
+- **Fix or workaround:** [Arc Beacon](../guides/BSX_ABILITIES.md) opts into a forward visual when the search completes without a target. It reports selection counts and shows flight or refusal feedback when the overlay is available. Required targets and failed visibility queries still refuse the fallback.
+- **Check that catches it now:** `bsx_lua_abilities` tests the O binding, empty searches, blocked sight lines, stale snapshots, explicit restrictions, collision and cancellation. A live retest is pending.
+- **Lessons:** Trace input, target selection and effect activation separately. An on-hit effect can work independently of all three.
+
+### PF-155: Arc Beacon reported flight without a visible effect
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, a tester saw cooldown and flight notices but no visible Arc Beacon.
+- **Builds:** 1.0.0.4014 with the experimental Lua API 10 host.
+- **IDs:** none
+- **What broke:** Two forward casts ran for about 1.38 seconds and ended without contact. The script selected an equipment effect for free flight. The nearest 16 rows often had no usable faction.
+- **Root cause:** A prepared instance was enough to show the flight notice. It gave no proof that particles were visible. In one live sample, 34 of 35 nearby actors had unknown faction. The camera looked down with a vertical component of -0.332 from a hand height of one metre, putting the old path below foot height after three metres. A downward query at that location reported no contact on either tested layer. The exact particle rendering failure and collision coverage remain unconfirmed.
+- **Fix or workaround:** [Arc Beacon](../guides/BSX_ABILITIES.md) prefers a loaded lightning projectile, draws a projected charge and trail and logs the emitter, position and draw results. Forward flight levels downward pitch. Normal actors with unknown faction no longer consume the 16 checks.
+- **Check that catches it now:** `bsx_lua_abilities` tests a crowded snapshot, downward camera aim, the projected glow and trail, and cleanup. A live retest confirmed a visible shot. The log showed 11 emitters and no measured drift. The separate contributions of the native particles and overlay are unconfirmed.
+- **Lessons:** Verify hand placement, direction, effect choice, screen projection and actual particle visibility independently. Foreground drawing does not prove scene visibility or contact.
+
+### PF-156: Arc Beacon passed through enemies and ended silently
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, a tester saw forward flight through enemies with no sound or final burst.
+- **Builds:** 1.0.0.4014 with the experimental Lua API 10 host.
+- **IDs:** none
+- **What broke:** Every launch in the run used forward fallback. Native segment checks reported no contact on completed flights. The example had no sound, impact or damage path.
+- **Root cause:** Normal actors with unknown factions were excluded even when attacking. The native ray did not identify an actor in the reported flight. The exact collision coverage remains unverified.
+- **Fix or workaround:** [Arc Beacon](../guides/BSX_ABILITIES.md) opts into aggro checks, following moving targets, and estimating actor contact along the travelled segment. Play game sounds and burst at the endpoint. Recheck hostility, range and visibility before any opt-in HP or impulse request. Exclude the direct actor from splash.
+- **Check that catches it now:** `bsx_lua_abilities` covers the O binding, moving actors, native contact priority, blocked and duplicate splash targets, cancellation, stale reads and queue refusals. A tester confirmed flight and damage. See PF-157 for the low-HP issue.
+- **Lessons:** An active visual, estimated overlap, physics contact, queued change and observed HP are distinct. Avoid counting any of them as a native skill hit.
+
+### PF-157: Arc Beacon looked artificial and repeated hits left low HP unchanged
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, a tester heard synthetic sound, saw a drawn effect and reported enemies surviving repeated casts.
+- **Builds:** 1.0.0.4014 with the experimental Lua API 10 host.
+- **IDs:** 10, 14, 47, 252, 253, 305, 317, 333, 338, 339, 690
+- **What broke:** Client samples showed HP falling from 55 to 30 to 5. Three more direct requests left the same actor at 5 in each 0.22 second sample. Another direct request left 30 HP unchanged at that interval.
+- **Root cause:** The example layered foreground shapes over the game effect and played synthesized PCM. The generic stat queue supplied no source actor and discarded the outcome. Those logs cannot distinguish a delayed update, refusal, incapacitation or missing death processing. The exact cause of the last-hit failure remains open.
+- **Fix or workaround:** [Arc Beacon](../guides/BSX_ABILITIES.md) uses game lightning and Wwise cues. Submit one bounded HP request with a checked controlled source and target on the existing server drain. Report stored server HP, the dead flag, later client reads and death observations independently. Leave generic stat changes untouched.
+- **Check that catches it now:** `bsx_lua_api10` checks bounds, expiry, ticket ownership, reset and readback. `bsx_lua_abilities` checks game event fallback, contact and separate splash targets. In a follow-up session the tester confirmed the visuals. Client HP fell from 63 to 38 to 13 while the server receipts reported faults. Log the fault stage and never retry automatically. See PF-159 for the later lethal trace and PF-158 for audio.
+- **Lessons:** A queued stat request gives no guarantee of death or kill credit. Preserve native status decisions and compare both realms before drawing conclusions.
+
+### PF-158: Arc Beacon had no launch or impact sound
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, a tester heard no sound from Arc Beacon with Game sound effects enabled.
+- **Builds:** 1.0.0.4014 with the experimental Lua API 10 host.
+- **IDs:** 1094, 1680, 1920, 2041
+- **What broke:** With Wwise initialized, all eight launches and six impacts ended with a zero playing ID.
+- **Root cause:** The script tried event names without requesting their banks. Valid catalog names can refer to unloaded events. A zero playing ID alone cannot distinguish this from a playback object problem.
+- **Fix or workaround:** [Arc Beacon](../guides/BSX_ABILITIES.md) tries resident audio first. For selected finite cues, BSX can request the corresponding game bank, retry once and record the result. Release only references acquired by BSX.
+- **Check that catches it now:** `bsx_lua_api10` checks input, ownership, retention limits, reset and retry timing. `bsx_lua_abilities` checks the bank pairs, fallback and mute setting. A follow-up run confirmed both banks loaded and both cues played. The tester described falling stones with the Ludvig cue and a late, weak strike with the weather cue. On 2026-12-14 the log placed the weather event in the burst frame. Its bank specified 0.3 seconds of initial delay and −18 dB makeup gain. Arc Beacon now requests `sfx_expl_thunder`, whose two layers have no initial delay. In-game volume and timing need a listening test.
+- **Lessons:** Check event registration separately from catalog membership and actual sound output.
+
+### PF-159: Arc Beacon left the client alive at zero server HP
+
+- **Status:** workaround
+- **Kind:** contract
+- **Reported:** 2026-12-13, a tester found Arc Beacon still could not finish enemies.
+- **Builds:** 1.0.0.4014 with experimental Lua API 10.
+- **IDs:** 10, 341, 385, 2314, 2346, 5508, 5873, 6182, 6198, 6199, 6206, 6207, 6510, 6511
+- **What broke:** Thirteen requests faulted during application. One target went from 63 to 38 to 13 on the client. After the next hit, the server read zero twice while the client still showed 13. Another target stayed at 5 on the client. On 2026-12-14, after the recoil change, the tester reported delayed damage and missing Combat Meter numbers. Nine direct and splash receipts took 0.40 to 1.27 seconds.
+- **Root cause:** The queued event drain called the HP path outside the target’s native damage record. The [HP path](../research/COMBAT_MAPPING.md#server-damage-records) can update the stat before using that record for depletion and attribution. The precise faulting instruction was not captured. The workaround waited for periodic updates. The stat recursion guard also suppressed the meter event.
+- **Fix or workaround:** Request a zero-elapsed pass on the server drain. Fall back to the periodic pass only before attempting damage. Require the target’s own unused status record and revalidate both actors. Publish the confirmed loss once after readback. Allow the game to finalize the result. If no matching pass arrives within 1.5 seconds, expire the ticket without changing HP. Never retry a partially applied hit.
+- **Check that catches it now:** `bsx_lua_api10` covers missing and mismatched frames, occupied records, one-time consumption, expiry and reset. On 2026-12-14 a tester saw enemies stand still before dying. A receipt showed 5 → 0 HP with the dead flag clear 625 ms after contact. The earlier impulse had been requested at contact and the two-second observation window captured no death event. Arc Beacon now requests a short recoil and uses the matching depletion receipt for a finite dynamic ragdoll and a capped chest impulse. `bsx_lua_abilities` replays that delay, checks direct and radial directions, rejects stale or replaced targets and verifies no second push on a later death. The tester confirmed the revised impact. The API tests also cover the requested frame and meter attribution. The follow-up session recorded eight direct and two splash receipts on the requested pass in 0.01 to 0.22 seconds. The offline meter test recorded one outgoing number for a confirmed loss. Check regeneration and floating text in game.
+- **Lessons:** Server-thread execution alone does not establish a valid damage context. Zero stored HP does not prove a death.

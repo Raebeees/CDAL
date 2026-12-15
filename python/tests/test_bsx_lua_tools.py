@@ -166,6 +166,20 @@ def test_each_game_helper_reports_its_declared_requirements(tmp_path, monkeypatc
     assert check_repo(folder)["ok"]
 
 
+def test_abilities_table_calls_check_snapshot_and_approval(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    bad = write_script(tmp_path / "bad", "game.projectiles.launch_vfx{speed=20}", lua_api=9)
+    assert {"lua_api", "tier", "undeclared_id"} <= set(codes(check_repo(bad)))
+    damage = write_script(tmp_path / "damage", "game.combat.damage_actor(88, 25, 77)", lua_api=9)
+    assert {"lua_api", "tier", "undeclared_id"} <= set(codes(check_repo(damage)))
+    bank = write_script(tmp_path / "bank", "game.audio.post_banked('sfx_cast','sfx_magic')", lua_api=9)
+    assert {"lua_api", "tier"} <= set(codes(check_repo(bank)))
+    read = write_script(tmp_path / "read", "game.targeting.acquire{max_distance=30}", lua_api=10)
+    assert "undeclared_id" in codes(check_repo(read))
+    for example in ("action_inspector", "arc_beacon"):
+        assert check_repo(REPO / "bsx/lua/examples" / example)["ok"]
+
+
 def test_direct_unknown_retired_and_computed_ids(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     retired = next(s.name for s in repo_db().symbols if s.retired)
@@ -292,6 +306,7 @@ def test_missing_files_and_invalid_folder_name(tmp_path, monkeypatch):
 def test_reserved_hotkeys_come_from_the_guide_table(tmp_path):
     table = tools.reserved_hotkeys()
     assert table["ctrl+shift+f9"] == "inventory_dump"
+    assert table["o"] == "arc_beacon"
     assert table["ctrl+shift+f8"] == "outfits" and table["ctrl+f11"] == "waypoints"
     assert table["f10"] == "BSX Overlay" and table["f12"] == "Steam screenshot"
     guide = tmp_path / "README.md"

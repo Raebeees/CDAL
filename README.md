@@ -17,7 +17,7 @@ Browse the [docs index](docs/README.md), browse every ID in [docs/reference/ids.
 | **Database** | `db/`: IDs, signatures and per-build values ([builds list](docs/reference/ids.md#builds)). | Updated after each game patch |
 | **Tools** | `cdal_tools` (Python) and `tools/` scripts for patch day, ID requests, site packs, bug reports and updates ([reference](docs/maintainers/MAINTAINING.md#command-and-script-reference)). | Released |
 | **[BSX](bsx/README.md)** | BlackSpace Extender (`BSX.asi`): loads `BSX/plugins/*.dll`, checks required IDs first and delivers game events. | Public Alpha (0.7.2, plugin API 3) |
-| **[BSX Lua](bsx/lua/README.md)** | BSX plugin (`BSX.Lua.dll`) running sandboxed Lua scripts, zero-code `tweaks.json` v6 packs and Visual Flow mods (`game.vfx` v2 is Experimental Test). | Public Alpha (0.7.2, Lua API 1-9) |
+| **[BSX Lua](bsx/lua/README.md)** | BSX plugin (`BSX.Lua.dll`) running sandboxed Lua scripts, zero-code `tweaks.json` v6 packs and Visual Flow mods (`game.vfx` v2 is Experimental Test). | Public Alpha (0.7.2, Lua API 1-9). [API 10 development guide](docs/guides/BSX_ABILITIES.md) |
 | **[BSX Overlay](bsx/overlay/README.md)** | Optional in-game F10 status window, Lua console and 2D/3D draw layer. Shipped in the BSX zip, off by default. | Experimental, off by default |
 | **[CDAL Studio](docs/guides/STUDIO.md)** | Desktop app and `cdal-studio` CLI to port `.asi` mods, build BSX/Lua/Visual Flow mods, inspect live tables or enroll mods. | Public Beta (0.9.2) |
 

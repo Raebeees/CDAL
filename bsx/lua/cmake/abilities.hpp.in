@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
+#pragma once
+inline constexpr char bsx_abilities_source[] = R"BSX_LUA(@BSX_ABILITIES@)BSX_LUA";

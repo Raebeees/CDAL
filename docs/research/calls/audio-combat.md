@@ -32,6 +32,17 @@ inside that export, moves back to the entry and checks its prologue. It
 distinguishes MemoryCopy from the very similar MemoryView entry. A signature
 match does not establish that either call is safe at an arbitrary site.
 
+## File-backed sound effects in the API 10 experiment
+
+Separate offline checks on 1.0.0.3999 and 1.0.0.4014 matched the numeric
+exports to IDs 1680 and 2041. Game calls pass a bank ID and zero to 1680.
+The experiment requests the file-backed bank only on a refused event and
+treats result 1 as an acquired reference. It submits a matching numeric
+unload with a null memory view, callback and cookie, and type zero. No
+script gets a bank handle or a memory-load operation. These checks do
+not establish frame latency, teardown completion or audibility. See
+[PF-158](../../pitfalls/README.md#pf-158-arc-beacon-had-no-launch-or-impact-sound).
+
 ## Ambient Sounds Boost
 
 ### Reader and bank loading

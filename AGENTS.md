@@ -16,6 +16,8 @@ BSX Lua runs Lua scripts as mods ([BSX integration guide](docs/guides/BSX_INTEGR
 
 For a complete Lua API 9 example with optional ServerCommands controls, follow [Crimson Frame](bsx/lua/cookbook/crimson_frame/README.md). Check approval before binding hotkeys and clear local pose and drag state when leaving a world.
 
+For [API 10 actions and abilities](docs/guides/BSX_ABILITIES.md), require a host built with API 10. Keep action tags, visual contacts, queue acceptance, server HP changes and death observations separate. Damage can use a requested or periodic server status pass. Let it expire without a matching record. Ignore `is_ability` when triggering spells from `combat_damage`. Use `game.audio.post_banked` for named one-shot game effects with a known bank.
+
 Declare Lua dependencies in `requires` and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
 
 ## Files to read, in this order
@@ -27,7 +29,7 @@ Declare Lua dependencies in `requires` and check the result of each `game.hooks`
 | [docs/reference/ids.md](docs/reference/ids.md) | Every ID: name, kind, what it is (registers, arguments, struct fields), and whether it has a value on each game build. [docs/reference/ids.json](docs/reference/ids.json) has the same for scripts. |
 | `include/cdal/ids.hpp`, `include/cdal/ids.h` | The generated ID constants you write in code. Never type a raw ID number. |
 | [examples/hello_cdal](examples/hello_cdal/hello_cdal.cpp), [examples/shared_hooks](examples/shared_hooks/shared_hooks.cpp), [bsx/examples/hello_bsx.c](bsx/examples/hello_bsx.c), [bsx/examples/fight_tally](bsx/examples/fight_tally), [bsx/examples/world_hud](bsx/examples/world_hud/world_hud.cpp) | Complete, building plugins. Copy their structure. Fight Tally builds on its own from the SDK, with an offline test ([first BSX plugin](bsx/FIRST_PLUGIN.md)); World HUD consumes `BSX.Overlay.UI/1`, `BSX.World/1` and `BSX.Locale/1`. |
-| [bsx/lua/examples](bsx/lua/examples), [bsx/lua/FIRST_MOD.md](bsx/lua/FIRST_MOD.md) | Complete BSX Lua scripts up to `lua_api` 9 (preview) and the step-by-step guide for writing a first one. |
+| [bsx/lua/examples](bsx/lua/examples), [bsx/lua/FIRST_MOD.md](bsx/lua/FIRST_MOD.md) | Complete BSX Lua scripts up to `lua_api` 10 (experimental) and the step-by-step guide for writing a first one. |
 | [docs/guides/BSX_INTEGRATION.md](docs/guides/BSX_INTEGRATION.md), [docs/guides/INTEROP.md](docs/guides/INTEROP.md) | Choosing a mod layer, migrating `.asi` mods onto BSX, BSX C ABI services (`bsx_get_service`, `BSX.Locale/1`, `BSX.Overlay.UI/1`, `BSX.World/1`, `BSX.Lua.UI/5`, `BSX.Lua.Settings/1`), Lua exports, and hook load order. External settings editors must respect the service field limits and submit only changed entries. |
 | [docs/guides/MOD_AUTHORS.md](docs/guides/MOD_AUTHORS.md) | The human guide, with the reasons behind the rules below. |
 | [docs/guides/PACKS.md](docs/guides/PACKS.md) | Site packs: the mod's own list of addresses that CDAL has no ID for, kept working across game updates. |

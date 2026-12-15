@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "cdal_adapter.hpp"
 #include "adapter_decode.hpp"
+#include "audio_banks.hpp"
 #include "server_commands.hpp"
 #include "request_observer.hpp"
 #include "policy_detours.hpp"
@@ -13,6 +14,7 @@
 #include "blood_physics_runtime.hpp"
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
+#include "action_reader.hpp"
 #include "cutscene_handle.hpp"
 #include "photo_pose_runtime.hpp"
 #include <cdal/cdal.h>
@@ -1446,20 +1448,17 @@ int seh_check_stat_cached(uint32_t stat_id) noexcept {
 
 enum class StatErr : int { Ok = 0, ScopeUnavailable, LockBusy, NoStatus, NoEntry, Fault };
 
-StatErr seh_read_stat(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t expected_actor,
-                      uint16_t stat_id, StatSnapshot& out) noexcept {
-    if (!mgr || !actor_key || !expected_actor || !state.addr_find_scope || !state.addr_release_scope ||
-        !state.addr_read_lock || !state.addr_get_stat_entry || !state.addr_get_clock_ms || !state.addr_get_value_at) {
-        return StatErr::ScopeUnavailable;
-    }
+// Only pass private, non-allocating POD readers. Never call Lua inside a native scope.
+template<class Read>
+StatErr seh_with_actor(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t expected_actor,
+                       Read read, bool try_only = false) noexcept {
+    if (!mgr || !actor_key || !expected_actor || !state.addr_find_scope ||
+        !state.addr_release_scope || !state.addr_read_lock) return StatErr::ScopeUnavailable;
     using find_scope_fn = void* (*)(void* mgr, uint64_t* scope, uint32_t key);
     using release_scope_fn = void (*)(uint64_t* scope);
     using read_lock_fn = void (*)(void** lock_scope, void* lock);
     using try_lock_fn = uint8_t (*)(void* lock, uint8_t shared);
     using unlock_fn = void (*)(void* lock, uint8_t shared);
-    using get_stat_entry_fn = void* (*)(void* container, uint16_t stat_id);
-    using get_clock_ms_fn = uint64_t (*)(void);
-    using get_value_at_fn = int64_t* (*)(void* entry, int64_t* out_val, uint64_t now_ms, uint16_t* out_rem);
     uint64_t scope[4]{0, 0, 0, 0};
     void* lock_scope = nullptr;
     void* lock = nullptr;
@@ -1488,7 +1487,7 @@ StatErr seh_read_stat(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t exp
                         } else {
                             err = StatErr::LockBusy;
                         }
-                    } else {
+                    } else if (!try_only) {
                         reinterpret_cast<read_lock_fn>(state.addr_read_lock)(&lock_scope, lock);
                         lock_acquired = true;
                         can_read = true;
@@ -1497,46 +1496,16 @@ StatErr seh_read_stat(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t exp
                     can_read = true;
                 }
                 if (can_read) {
-                    std::uintptr_t comp = 0, status = 0, container = 0;
-                    if (!seh_copy(&comp, reinterpret_cast<const void*>(actor + state.off_actor_components), sizeof comp) || !comp ||
-                        !seh_copy(&status, reinterpret_cast<const void*>(comp + state.off_comp_status), sizeof status) || !status ||
-                        !seh_copy(&container, reinterpret_cast<const void*>(status + state.off_status_container), sizeof container) || !container) {
-                        err = StatErr::NoStatus;
-                    } else {
-                        void* entry = reinterpret_cast<get_stat_entry_fn>(state.addr_get_stat_entry)(
-                            reinterpret_cast<void*>(container), stat_id);
-                        if (!entry) {
-                            err = StatErr::NoEntry;
-                        } else {
-                            const uint64_t now_ms = reinterpret_cast<get_clock_ms_fn>(state.addr_get_clock_ms)();
-                            int64_t live = 0, stored = 0, base_max = 0, over = 0;
-                            uint16_t rem = 0;
-                            reinterpret_cast<get_value_at_fn>(state.addr_get_value_at)(entry, &live, now_ms, &rem);
-                            const auto ep = reinterpret_cast<const unsigned char*>(entry);
-                            (void)seh_copy(&stored, ep + state.off_stat_current, sizeof stored);
-                            (void)seh_copy(&base_max, ep + state.off_stat_max, sizeof base_max);
-                            (void)seh_copy(&over, ep + state.off_stat_overcap, sizeof over);
-                            out.stat_id = stat_id;
-                            out.current = live;
-                            out.stored = stored;
-                            out.base_max = base_max;
-                            out.override_max = over;
-                            out.max = (over > 0 && base_max > INT64_MAX - over) ? INT64_MAX
-                                    : (over < 0 && base_max < INT64_MIN - over) ? INT64_MIN
-                                    : base_max + over;
-                            out.remainder = rem;
-                            err = StatErr::Ok;
-                        }
-                    }
+                    err = read(actor);
                     if (lock_acquired) {
-                        reinterpret_cast<unlock_fn>(rel_addr)(lock, 1);
                         lock_acquired = false;
+                        reinterpret_cast<unlock_fn>(rel_addr)(lock, 1);
                     }
                 }
             }
         }
-        reinterpret_cast<release_scope_fn>(state.addr_release_scope)(scope);
         scope_acquired = false;
+        reinterpret_cast<release_scope_fn>(state.addr_release_scope)(scope);
         return err;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         if (lock_acquired && lock && rel_addr) {
@@ -1549,12 +1518,142 @@ StatErr seh_read_stat(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t exp
     }
 }
 
+StatErr read_stat_locked(std::uintptr_t actor, uint16_t stat_id, StatSnapshot& out) noexcept {
+    StatErr err = StatErr::ScopeUnavailable;
+    using get_stat_entry_fn = void* (*)(void* container, uint16_t stat_id);
+    using get_clock_ms_fn = uint64_t (*)(void);
+    using get_value_at_fn = int64_t* (*)(void* entry, int64_t* out_val, uint64_t now_ms, uint16_t* out_rem);
+    std::uintptr_t comp = 0, status = 0, container = 0;
+    if (!seh_copy(&comp, reinterpret_cast<const void*>(actor + state.off_actor_components), sizeof comp) || !comp ||
+        !seh_copy(&status, reinterpret_cast<const void*>(comp + state.off_comp_status), sizeof status) || !status ||
+        !seh_copy(&container, reinterpret_cast<const void*>(status + state.off_status_container), sizeof container) || !container) {
+        err = StatErr::NoStatus;
+    } else {
+        void* entry = reinterpret_cast<get_stat_entry_fn>(state.addr_get_stat_entry)(
+            reinterpret_cast<void*>(container), stat_id);
+        if (!entry) {
+            err = StatErr::NoEntry;
+        } else {
+            const uint64_t now_ms = reinterpret_cast<get_clock_ms_fn>(state.addr_get_clock_ms)();
+            int64_t live = 0, stored = 0, base_max = 0, over = 0;
+            uint16_t rem = 0;
+            reinterpret_cast<get_value_at_fn>(state.addr_get_value_at)(entry, &live, now_ms, &rem);
+            const auto ep = reinterpret_cast<const unsigned char*>(entry);
+            (void)seh_copy(&stored, ep + state.off_stat_current, sizeof stored);
+            (void)seh_copy(&base_max, ep + state.off_stat_max, sizeof base_max);
+            (void)seh_copy(&over, ep + state.off_stat_overcap, sizeof over);
+            out.stat_id = stat_id;
+            out.current = live;
+            out.stored = stored;
+            out.base_max = base_max;
+            out.override_max = over;
+            out.max = (over > 0 && base_max > INT64_MAX - over) ? INT64_MAX
+                    : (over < 0 && base_max < INT64_MIN - over) ? INT64_MIN
+                    : base_max + over;
+            out.remainder = rem;
+            err = StatErr::Ok;
+        }
+    }
+    return err;
+}
+
+StatErr seh_read_stat(std::uintptr_t mgr, uint32_t actor_key, std::uintptr_t expected_actor,
+                      uint16_t stat_id, StatSnapshot& out) noexcept {
+    if (!mgr || !actor_key || !expected_actor || !state.addr_find_scope || !state.addr_release_scope ||
+        !state.addr_read_lock || !state.addr_get_stat_entry || !state.addr_get_clock_ms || !state.addr_get_value_at) {
+        return StatErr::ScopeUnavailable;
+    }
+    return seh_with_actor(mgr, actor_key, expected_actor, [&](std::uintptr_t actor) noexcept {
+        return read_stat_locked(actor, stat_id, out);
+    });
+}
+
 bool live_manager_matches(std::uintptr_t snap_mgr) noexcept {
     if (!snap_mgr) return false;
     std::uintptr_t live_world = 0, live_mgr = 0;
     return seh_copy(&live_world, reinterpret_cast<const void*>(state.addr_world_global), sizeof live_world) && live_world &&
            seh_copy(&live_mgr, reinterpret_cast<const void*>(live_world + state.off_world_actor_mgr), sizeof live_mgr) &&
            live_mgr == snap_mgr;
+}
+
+struct ActionLayout {
+    std::uintptr_t control = 0, vtable = 0;
+    std::string refusal;
+};
+
+ActionLayout verify_action_layout() {
+    using namespace cdal::ids;
+    // Keep this optional feature independent of the shared snapshot provider.
+    constexpr uint32_t ids[]{
+        WorldSystem::sInstance, WorldSystem::ActorManager, ClientActorManager::ControlledActor,
+        ClientActorManager::FindActorScope, ClientActorScope::Release, ReadLockScope::Acquire,
+        Actor::Key, Actor::Components, ActorComponents::CharacterControl,
+        pa::ClientNormalInGameActor::vftable, pa::ClientChildOnlyInGameActor::vftable,
+        pa::ClientCharacterControlActorComponent::vftable, ConditionData_ActionFrameTag::Evaluate
+    };
+    constexpr auto count = static_cast<uint32_t>(std::size(ids));
+    const auto refuse = [&](std::string reason) {
+        report_cdal_feature_ids("BSX.Lua", "ActionReader", false, reason.c_str(), ids, count);
+        return ActionLayout{0, 0, std::move(reason)};
+    };
+    char missing[1024]{};
+    if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+        return refuse(std::string(cdal_build_name()) + ": " + (missing[0] ? missing : cdal_last_error()));
+    for (auto id : ids) if (!cdal_build_supports(id, 0))
+        return refuse("action reads require stored IDs on an exact build");
+    uint64_t control = 0;
+    if (cdal_value(ActorComponents::CharacterControl, &control) != CDAL_OK || !control)
+        return refuse("character control layout unavailable");
+    const auto vt = cdal_address(pa::ClientCharacterControlActorComponent::vftable);
+    if (!vt || !action_reader::verify(cdal_address(ConditionData_ActionFrameTag::Evaluate),
+            state.off_actor_components, control, [](std::uintptr_t addr, size_t n) {
+                return cdal::hooks::read_original(addr, n);
+            })) return refuse("action layer layout not verified");
+    report_cdal_feature_ids("BSX.Lua", "ActionReader", true, "", ids, count);
+    return {control, vt, {}};
+}
+
+bool read_action(void*, uint8_t layer, ActionSample& out, std::string& error) {
+    out = {};
+    if (!state.initialized || !cdal_build_matched()) { error = "action snapshot unavailable"; return false; }
+    static const ActionLayout layout = verify_action_layout();
+    if (!layout.vtable) { error = layout.refusal; return false; }
+    std::uintptr_t manager = 0, expected = 0;
+    uint64_t tick = 0;
+    uint32_t key = 0;
+    {
+        SrwSharedGuard guard(state.lock);
+        manager = state.latest.manager;
+        expected = state.latest.controlled;
+        key = state.latest.controlled_key;
+        tick = state.latest.tick_ms;
+    }
+    if (!key || !expected || GetTickCount64() - tick > 250 || !live_manager_matches(manager)) {
+        error = "controlled actor snapshot unavailable or stale";
+        return false;
+    }
+    const auto result = seh_with_actor(manager, key, expected, [&](std::uintptr_t actor) noexcept {
+        const auto read = [](std::uintptr_t addr, auto& dest) noexcept {
+            return seh_copy(&dest, reinterpret_cast<const void*>(addr), sizeof dest);
+        };
+        std::uintptr_t controlled = 0, vt = 0, comp = 0, ctrl = 0, owner = 0;
+        uint32_t live_key = 0;
+        if (!read(manager + state.off_mgr_controlled, controlled) || controlled != actor ||
+            !read(actor, vt) || !vt || (vt != state.vt_client_normal && vt != state.vt_client_child) ||
+            !read(actor + state.off_actor_key, live_key) || live_key != key ||
+            !read(actor + state.off_actor_components, comp) || !comp ||
+            !read(comp + layout.control, ctrl) || !ctrl || !read(ctrl, vt) || vt != layout.vtable ||
+            !read(ctrl + 8, owner) || owner != actor ||
+            !action_reader::sample(ctrl, layer, out, read) ||
+            !read(manager + state.off_mgr_controlled, controlled) || controlled != actor) return StatErr::ScopeUnavailable;
+        out.actor_key = key;
+        return StatErr::Ok;
+    }, true);
+    if (result != StatErr::Ok || !live_manager_matches(manager)) {
+        error = result == StatErr::LockBusy ? "actor read lock busy" : "controlled action unavailable";
+        return false;
+    }
+    return true;
 }
 
 bool install_snapshot(void*, std::string& error) {
@@ -1837,6 +1936,7 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
     }
     const uint32_t cap = (std::min)(copy.copied_count, (std::min)(max_actors, max_captured_actors));
     out.sequence = copy.sequence;
+    out.age_ms = GetTickCount64() - copy.tick_ms;
     out.controlled = copy.controlled;
     out.controlled_key = copy.controlled_key;
     out.total_count = copy.total_count;
@@ -2332,6 +2432,7 @@ bool read_item_dyeable(void*, uint16_t row, bool& out_dyeable, std::string& erro
 } // namespace input_dye_api
 
 namespace wave21_api {
+void try_push_hot_event(const Wave21EventRecord& rec) noexcept;
 void push_combat_damage(uint32_t target_key, uint32_t source_key, int64_t raw_delta,
                         int32_t amount, uint32_t flags, uint8_t native_flag) noexcept;
 void push_attack_hit(uint32_t target_key, uint32_t attacker_key, int64_t raw_delta,
@@ -2647,6 +2748,14 @@ struct State {
     SRWLOCK lock = SRWLOCK_INIT;
     std::atomic<uint32_t> queued_count{0};
     server_commands::Queue commands;
+    server_commands::DamageHistory damage_history;
+    server_commands::DamagePass damage_pass{};
+    std::uintptr_t damage_dispatch = 0;
+    std::atomic<bool> damage_dispatch_fault{false};
+    cdal::hooks::MidHook* damage_pass_hook = nullptr;
+    bool damage_ready = false;
+    std::uintptr_t damage_server_root = 0, damage_hp_selector = 0;
+    std::uintptr_t damage_current = 0, damage_dead = 0;
 
     std::atomic<uint32_t> tick_queued_count{0};
     TickCommand tick_queue[max_queued_commands]{};
@@ -3276,6 +3385,313 @@ void seh_notify_client_inv_ui(uint32_t target_key, uint16_t bucket_tag, int16_t 
         } __except (EXCEPTION_EXECUTE_HANDLER) {
         }
     }
+}
+
+// The generic stat path has no source. For an ability keep *both* server
+// references alive for the entire call, without leaking either to the client.
+struct DamageScope {
+    uint64_t words[8]{};
+    bool held = false;
+    std::uintptr_t actor = 0, status = 0;
+};
+
+bool damage_actor_scope(std::uintptr_t mgr, uint32_t key, DamageScope& row) noexcept {
+    using find_fn = void* (*)(void*, void*, uint32_t);
+    reinterpret_cast<find_fn>(state.addr_find_char_scope)(reinterpret_cast<void*>(mgr), row.words, key);
+    row.held = true;
+    row.actor = row.words[1];
+    if (!(row.words[2] & 0xffu) || !row.actor) return false;
+    std::uintptr_t vt = 0, components = 0, owner = 0;
+    uint32_t actual = 0;
+    uint8_t dead = 0;
+    constexpr std::uintptr_t status_owner = sizeof(std::uintptr_t);
+    return seh_copy(&vt, reinterpret_cast<void*>(row.actor), sizeof vt) &&
+        (vt == state.vt_server_normal || vt == state.vt_server_child) &&
+        seh_copy(&actual, reinterpret_cast<void*>(row.actor + state.off_actor_key), sizeof actual) && actual == key &&
+        seh_copy(&components, reinterpret_cast<void*>(row.actor + state.off_actor_components), sizeof components) && components &&
+        seh_copy(&row.status, reinterpret_cast<void*>(components + state.off_comp_status), sizeof row.status) && row.status &&
+        seh_copy(&owner, reinterpret_cast<void*>(row.status + status_owner), sizeof owner) && owner == row.actor &&
+        seh_copy(&dead, reinterpret_cast<void*>(row.status + state.damage_dead), sizeof dead) && !dead;
+}
+
+bool damage_release(DamageScope& row) noexcept {
+    if (!row.held) return true;
+    row.held = false;
+    __try {
+        reinterpret_cast<void (*)(void*)>(state.addr_release_scope)(row.words);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+// StatDefinitions::HpSelector documents the root -> holder -> data -> definitions walk.
+bool damage_hp_row(std::uintptr_t slot) noexcept {
+    std::uintptr_t p = 0;
+    uint16_t selector = 0xffff;
+    return seh_copy(&p, reinterpret_cast<void*>(slot), sizeof p) && p &&
+        seh_copy(&p, reinterpret_cast<void*>(p), sizeof p) && p &&
+        seh_copy(&p, reinterpret_cast<void*>(p + 8), sizeof p) && p &&
+        seh_copy(&p, reinterpret_cast<void*>(p + 0x10), sizeof p) && p &&
+        seh_copy(&selector, reinterpret_cast<void*>(p + state.damage_hp_selector), sizeof selector) && selector == 0;
+}
+
+// Use the last published actor snapshot, never a client pointer from the
+// server thread. The gameplay-multiplier cache can be off in a clean install.
+bool damage_targets_current(const Command& cmd) noexcept {
+    auto& snapshots = snapshot_provider::state;
+    SrwSharedGuard guard(snapshots.lock);
+    const auto& actors = snapshots.latest;
+    if (!actors.controlled || actors.controlled_key != cmd.source_key ||
+        GetTickCount64() - actors.tick_ms > 250) return false;
+    for (uint32_t i = 0; i < actors.copied_count; ++i) {
+        const auto& a = actors.actors[i];
+        if (a.key == cmd.target_key) return !a.controlled && a.has_dead && !a.dead;
+    }
+    return false;
+}
+
+// The references stay on this server thread for the entire native pass.
+// Only the exact registered record in on_damage_pass can authorize a write.
+struct DamageAttempt {
+    const Command& cmd;
+    DamageResult& result;
+    DamageScope source{}, target{};
+    server_commands::RequestedPass request{};
+    bool claimed = false;
+};
+thread_local DamageAttempt* requested_damage = nullptr;
+
+void seh_damage_in_record(DamageAttempt& attempt) noexcept {
+    using entry_fn = void* (*)(void*, uint16_t);
+    using apply_fn = uint8_t (*)(void*, uint16_t, uint64_t, int64_t, void*,
+                                 uint8_t, uint8_t, uint8_t, uint8_t, uint8_t, int64_t*);
+    const auto& cmd = attempt.cmd;
+    auto& result = attempt.result;
+    result.state = DamageResult::State::Stale;
+    if (!server_commands::timely_damage(cmd, GetTickCount64()) || !damage_targets_current(cmd)) return;
+    result.state = DamageResult::State::Unavailable;
+    std::uintptr_t container = 0;
+    const auto status = attempt.target.status;
+    if (!seh_copy(&container, reinterpret_cast<void*>(status + state.off_status_container), sizeof container) ||
+        !container || g_in_bsx_stat_add) return;
+    const char* volatile stage = "before";
+    __try {
+        const auto get_entry = reinterpret_cast<entry_fn>(state.addr_get_stat_entry);
+        auto* table = reinterpret_cast<void*>(container);
+        const auto* entry = static_cast<const uint8_t*>(get_entry(table, 0));
+        if (entry && seh_copy(&result.before, entry + state.damage_current, sizeof result.before) &&
+            result.before > 0) {
+            stage = "clock";
+            const auto now = reinterpret_cast<uint64_t (*)()>(state.addr_get_clock_ms)();
+            int64_t out_hp = result.before;
+            const auto delta = server_commands::damage_delta(cmd.delta, result.before);
+            result.wait_ms = static_cast<uint32_t>(GetTickCount64() - cmd.queued_ms);
+            result.requested_pass = requested_damage == &attempt;
+            stage = "apply";
+            g_in_bsx_stat_add = true;
+            reinterpret_cast<apply_fn>(state.addr_apply_stat_delta)(
+                table, 0, now, delta, reinterpret_cast<void*>(attempt.source.actor),
+                0, 0, server_commands::ability_damage_reason, 0x0a, 0, &out_hp);
+            g_in_bsx_stat_add = false;
+            // Output can be untouched on refusal. Only the stored HP counts.
+            stage = "readback";
+            entry = static_cast<const uint8_t*>(get_entry(table, 0));
+            uint8_t dead = 0;
+            if (entry && seh_copy(&result.after, entry + state.damage_current, sizeof result.after) &&
+                seh_copy(&dead, reinterpret_cast<void*>(status + state.damage_dead), sizeof dead)) {
+                result.dead = dead != 0;
+                result.state = result.after < result.before ? DamageResult::State::Applied : DamageResult::State::Rejected;
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        result.state = DamageResult::State::Fault;
+        result.fault_stage = stage;
+    }
+    g_in_bsx_stat_add = false;
+}
+
+// An actor/status pair comes from an already active periodic pass. Without
+// one, request a zero-elapsed pass through the same game function. Never
+// call the HP mutator straight from the queue or synthesize a damage record.
+void seh_apply_damage(const Command& cmd, std::uintptr_t actor, std::uintptr_t status,
+                      DamageResult& result) noexcept {
+    result.target = cmd.target_key;
+    result.state = DamageResult::State::Stale;
+    if (!server_commands::timely_damage(cmd, GetTickCount64()) || !damage_targets_current(cmd)) return;
+    result.state = DamageResult::State::Unavailable;
+    std::uintptr_t wrapper = 0, mgr = 0, vt = 0;
+    if (!state.damage_ready || !damage_hp_row(state.addr_stat_def_client_root) ||
+        !damage_hp_row(state.damage_server_root) ||
+        !seh_copy(&wrapper, reinterpret_cast<void*>(state.addr_char_root), sizeof wrapper) || !wrapper ||
+        !seh_copy(&mgr, reinterpret_cast<void*>(wrapper), sizeof mgr) || !mgr) return;
+    DamageAttempt attempt{cmd, result};
+    const char* volatile stage = "resolve";
+    __try {
+        if (damage_actor_scope(mgr, cmd.source_key, attempt.source) &&
+            damage_actor_scope(mgr, cmd.target_key, attempt.target) &&
+            attempt.source.actor != attempt.target.actor) {
+            if (actor) {
+                if (attempt.target.actor == actor && attempt.target.status == status)
+                    seh_damage_in_record(attempt);
+            } else if (seh_copy(&vt, reinterpret_cast<void*>(attempt.target.status), sizeof vt) &&
+                       vt == state.damage_pass.status_vt) {
+                stage = "pass";
+                auto& pass = attempt.request;
+                pass.actor = attempt.target.actor;
+                pass.status = attempt.target.status;
+                pass.now = reinterpret_cast<uint64_t (*)()>(state.addr_get_clock_ms)();
+                requested_damage = &attempt;
+                const auto returned = server_commands::bsx_lua_damage_pass(
+                    pass.status, &pass.out, pass.now, state.damage_dispatch);
+                requested_damage = nullptr;
+                if (returned != &pass.out || pass.out != 0) {
+                    result.state = DamageResult::State::Fault;
+                    result.fault_stage = "pass_result";
+                } else if (!attempt.claimed) {
+                    // A nested pass can decline registration. The timer may
+                    // still claim this ticket because no HP call was attempted.
+                    result.state = DamageResult::State::Pending;
+                }
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        requested_damage = nullptr;
+        result.state = DamageResult::State::Fault;
+        result.fault_stage = stage;
+    }
+    const bool target_ok = damage_release(attempt.target);
+    if (!damage_release(attempt.source) || !target_ok) {
+        result.state = DamageResult::State::Fault;
+        if (!result.fault_stage) result.fault_stage = "release";
+    }
+}
+
+void finish_damage(const Command& cmd, const DamageResult& result) noexcept {
+    {
+        SrwExclusiveGuard guard(state.lock);
+        if (!state.damage_history.finish(cmd, result)) return;
+    }
+    Wave21EventRecord event{};
+    if (state.combat_damage_obs.load(std::memory_order_acquire) &&
+        server_commands::ability_damage_event(cmd, result, event))
+        wave21_api::try_push_hot_event(event);
+}
+
+void on_damage_pass(cdal_context& ctx) noexcept {
+    auto* attempt = requested_damage;
+    if (g_in_bsx_stat_add || (attempt ? attempt->claimed : !state.damage_history.has_waiters())) return;
+    const auto read = [](std::uintptr_t at, auto& value) noexcept {
+        return seh_copy(&value, reinterpret_cast<const void*>(at), sizeof value);
+    };
+    std::uintptr_t actor = 0;
+    if (!state.damage_pass.match(ctx.rsp, ctx.rbp, ctx.r14, actor, read,
+                                 attempt ? &attempt->request : nullptr)) return;
+    uint32_t key = 0;
+    if (!read(actor + state.off_actor_key, key) || !key) return;
+    if (attempt) {
+        if (key != attempt->cmd.target_key || !TryAcquireSRWLockExclusive(&state.lock)) return;
+        const bool valid = state.damage_history.pending(attempt->cmd);
+        ReleaseSRWLockExclusive(&state.lock);
+        if (!valid) return;
+        attempt->claimed = true;
+        seh_damage_in_record(*attempt);
+        return;
+    }
+    Command cmd{};
+    if (!TryAcquireSRWLockExclusive(&state.lock)) return;
+    const bool take = state.damage_history.take(key, GetTickCount64(), cmd);
+    ReleaseSRWLockExclusive(&state.lock);
+    if (!take) return;
+    DamageResult result{};
+    seh_apply_damage(cmd, actor, ctx.r14, result);
+    finish_damage(cmd, result);
+}
+
+void drain_damage(const Command& cmd) noexcept {
+    DamageResult result{};
+    if (state.damage_dispatch && !state.damage_dispatch_fault.load(std::memory_order_acquire) &&
+        !requested_damage && !g_in_bsx_stat_add) {
+        {
+            SrwExclusiveGuard guard(state.lock);
+            if (!state.damage_history.pending(cmd)) return;
+        }
+        seh_apply_damage(cmd, 0, 0, result);
+        if (result.state == DamageResult::State::Fault)
+            state.damage_dispatch_fault.store(true, std::memory_order_release);
+    }
+    if (result.state == DamageResult::State::Pending) {
+        SrwExclusiveGuard guard(state.lock);
+        state.damage_history.arm(cmd, GetTickCount64());
+    } else {
+        finish_damage(cmd, result);
+    }
+}
+
+// Require the checked terminal stat call as an additional witness for the
+// four-argument pass. A build lacking it keeps the original timer observer.
+void enable_requested_damage_pass(std::uintptr_t pass) {
+    using namespace cdal::ids;
+    constexpr uint32_t ids[] = {StatChange::ApplyByKey, StatChange::ApplyByKey_TerminalApplyStatDeltaCall,
+                                StatusComponent::ApplyStatDelta};
+    constexpr uint32_t count = static_cast<uint32_t>(std::size(ids));
+    char missing[512]{};
+    bool ok = cdal_require(ids, count, missing, sizeof missing) == CDAL_OK;
+    for (auto id : ids) ok = ok && cdal_build_supports(id, 0) && cdal_address(id);
+    if (ok) {
+        const auto terminal = cdal_address(StatChange::ApplyByKey_TerminalApplyStatDeltaCall);
+        constexpr auto terminal_offset = 0x5bdu;
+        ok = terminal == pass + terminal_offset &&
+            action_reader::direct_call(terminal, cdal::hooks::read_original(terminal, 5), 0) ==
+                state.addr_apply_stat_delta;
+    }
+    if (ok) state.damage_dispatch = pass;
+    report_cdal_feature_ids("BSX.Lua", "AbilityDamageDispatch", ok,
+        ok ? "" : (missing[0] ? missing : "server stat call not verified, using timer"), ids, count);
+}
+
+// Install only when a script actually requests damage. No game TLS writes,
+// caller-supplied context or direct death/loot callbacks.
+bool ensure_damage_pass(std::string& error) {
+    if (state.damage_pass_hook) return true;
+    using namespace cdal::ids;
+    constexpr uint32_t ids[] = {
+        TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall,
+        StatChange::ApplyByKey, CharacterStaticStatus::Lookup,
+        pa::ServerStatusActorComponent::vftable, pa::ServerStatusActorComponent::Slot52
+    };
+    constexpr uint32_t count = static_cast<uint32_t>(std::size(ids));
+    auto refuse = [&](std::string why) {
+        error = std::string(cdal_build_name()) + ": " + why;
+        report_cdal_feature_ids("BSX.Lua", "AbilityDamageScope", false, error.c_str(), ids, count);
+        state.damage_ready = false;
+        return false;
+    };
+    char missing[512]{};
+    if (cdal_require(ids, count, missing, sizeof missing) != CDAL_OK)
+        return refuse(missing[0] ? missing : cdal_last_error());
+    for (auto id : ids) if (!cdal_build_supports(id, 0) || !cdal_address(id))
+        return refuse("damage scope needs exact server stat IDs");
+    const auto worker = cdal_address(TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall);
+    const auto pass = cdal_address(StatChange::ApplyByKey);
+    const auto vt = cdal_address(pa::ServerStatusActorComponent::vftable);
+    std::uintptr_t opener = 0;
+    // Both checked passes enter Lookup immediately after the game stores
+    // Slot52's success byte. Verify the two call edges before binding.
+    constexpr size_t lookup_call = 0x9f, call_size = 5;
+    if (action_reader::direct_call(worker, cdal::hooks::read_original(worker, call_size), 0) != pass ||
+        action_reader::direct_call(pass, cdal::hooks::read_original(pass, lookup_call + call_size), lookup_call)
+            != cdal_address(CharacterStaticStatus::Lookup) ||
+        !seh_copy(&opener, reinterpret_cast<const void*>(vt + 52 * sizeof(void*)), sizeof opener) ||
+        opener != cdal_address(pa::ServerStatusActorComponent::Slot52))
+        return refuse("server stat pass layout not verified");
+    state.damage_pass = {pass + lookup_call + call_size, worker + call_size, vt};
+    std::string why;
+    auto hook = cdal::hooks::MidHook::create(CharacterStaticStatus::Lookup, on_damage_pass,
+                                            {"BSX.Lua.AbilityDamage", 0}, &why);
+    if (!hook) return refuse(why.empty() ? "damage scope hook unavailable" : why);
+    state.damage_pass_hook = new cdal::hooks::MidHook(std::move(hook));
+    enable_requested_damage_pass(pass);
+    report_cdal_feature_ids("BSX.Lua", "AbilityDamageScope", true, "", ids, count);
+    return true;
 }
 
 bool seh_apply_stat_command(uint32_t target_key, uint32_t stat_id, int64_t delta) noexcept {
@@ -6789,6 +7205,9 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
         ReleaseSRWLockExclusive(&state.lock);
         if (!has) break;
         switch (cmd.kind) {
+        case CmdKind::Damage:
+            drain_damage(cmd);
+            break;
         case CmdKind::StatAdd:
             (void)seh_apply_stat_command(cmd.target_key, cmd.stat_id, cmd.delta);
             break;
@@ -8212,6 +8631,24 @@ bool install_server_queue(void*, std::string& error) {
     (void)opt_addr(cdal::ids::Unclassified::ShipRecallSiteA, state.addr_init_teleport_desc);
     (void)opt_addr(cdal::ids::ServerTransformSyncActorComponent::TeleportWithDescriptor, state.addr_teleport);
     (void)opt_addr(cdal::ids::StatDefinitions::ClientRoot, state.addr_stat_def_client_root);
+    // Independent from StatAdd. An unresolved selector or result field disables
+    // attributed damage alone. The shared server requirements were checked above.
+    const uint32_t damage_ids[] = {
+        cdal::ids::StatDefinitions::ClientRoot, cdal::ids::StatDefinitions::ServerRoot,
+        cdal::ids::StatDefinitions::HpSelector, cdal::ids::StatusComponent::GetStatEntry,
+        cdal::ids::StatEntry::Current, cdal::ids::CommonStatusActorComponent::DeadFlag
+    };
+    char damage_missing[512]{};
+    state.damage_ready =
+        cdal_require(damage_ids, static_cast<uint32_t>(std::size(damage_ids)), damage_missing, sizeof damage_missing) == CDAL_OK &&
+        state.addr_stat_def_client_root && state.addr_get_stat_entry &&
+        opt_addr(cdal::ids::StatDefinitions::ServerRoot, state.damage_server_root) &&
+        opt_off(cdal::ids::StatDefinitions::HpSelector, state.damage_hp_selector) &&
+        opt_off(cdal::ids::StatEntry::Current, state.damage_current) &&
+        opt_off(cdal::ids::CommonStatusActorComponent::DeadFlag, state.damage_dead);
+    report_cdal_feature_ids("BSX.Lua", "AbilityDamage", state.damage_ready,
+        state.damage_ready ? "" : (damage_missing[0] ? damage_missing : "unchecked HP fields"),
+        damage_ids, static_cast<uint32_t>(std::size(damage_ids)));
     (void)opt_off(cdal::ids::StatDefinitions::StaminaSelector, state.off_stamina_selector);
     (void)opt_off(cdal::ids::ActorComponents::CharacterControl, state.off_comp_char_ctrl);
     (void)opt_addr(cdal::ids::pa::ClientCharacterControlActorComponent::vftable, state.vt_client_char_ctrl);
@@ -9820,6 +10257,38 @@ bool queue_stat_add(void*, uint32_t stat_id, int64_t delta, std::string& error) 
     cmd.stat_id = stat_id;
     cmd.delta = delta;
     return enqueue_server(cmd, error);
+}
+
+bool queue_damage(void*, uint64_t owner, uint32_t source, uint32_t target, uint32_t hp,
+                  uint32_t& ticket, std::string& error) {
+    if (!state.initialized || !state.damage_ready) { error = "ability damage IDs unavailable"; return false; }
+    if (!owner || !target || !source || source == target || !hp || hp > 100000) {
+        error = "invalid damage request"; return false;
+    }
+    uint32_t player = 0;
+    if (!read_key_or_error(player, error)) return false;
+    if (source != player) { error = "caster changed"; return false; }
+    if (!ensure_damage_pass(error)) return false;
+    Command cmd{};
+    cmd.kind = CmdKind::Damage;
+    cmd.target_key = target;
+    cmd.source_key = source;
+    cmd.damage_owner = owner;
+    cmd.delta = -static_cast<int64_t>(hp) * 1000;
+    cmd.queued_ms = GetTickCount64();
+    SrwExclusiveGuard guard(state.lock);
+    cmd.damage_ticket = state.damage_history.next();
+    if (!state.commands.push(cmd, has_spawns)) { error = "server command queue full"; return false; }
+    state.damage_history.start(cmd);
+    ticket = cmd.damage_ticket;
+    state.queued_count.store(state.commands.size(), std::memory_order_release);
+    return true;
+}
+
+bool damage_result(void*, uint64_t owner, uint32_t ticket, DamageResult& out) {
+    SrwExclusiveGuard guard(state.lock);
+    state.damage_history.expire(GetTickCount64());
+    return state.damage_history.read(owner, ticket, out);
 }
 
 bool queue_actor_stat_add(void*, uint32_t actor_key, uint32_t stat_id, int64_t delta, std::string& error) {
@@ -12395,6 +12864,7 @@ void reset_server_queue(void*) {
 
     SrwExclusiveGuard guard(state.lock);
     state.commands.reset();
+    state.damage_history.reset();
     if (need_sync_bonuses && state.initialized && old_pkey != 0 && old_server_actor != 0) {
         Command sc{};
         sc.kind = CmdKind::SyncStatBonuses;
@@ -16916,6 +17386,47 @@ bool interaction_auto_pickup(void*, std::string& error) {
 } // namespace wave21_api
 
 namespace audio_api {
+using LoadBankFn = uint32_t (__cdecl*)(uint32_t, uint32_t);
+using BankCallback = void (__cdecl*)(uint32_t, const void*, uint32_t, void*);
+using UnloadBankFn = uint32_t (__cdecl*)(uint32_t, const void*, BankCallback, void*, uint32_t);
+struct BankCalls {
+    LoadBankFn load = nullptr;
+    UnloadBankFn unload = nullptr;
+};
+
+// IDs supply the addresses. Check that the exact exported overloads still
+// agree before enabling this optional path. Never expose a raw bank call.
+BankCalls resolve_bank_calls() {
+    using namespace cdal::ids;
+    constexpr uint32_t ids[] = {SoundEngine::LoadBankById, AK::SoundEngine::UnloadBankById};
+    char missing[256]{};
+    BankCalls f{};
+    const HMODULE exe = GetModuleHandleW(nullptr);
+    if (exe && cdal_require(ids, 2, missing, sizeof missing) == CDAL_OK &&
+        cdal_build_supports(ids[0], 0) && cdal_build_supports(ids[1], 0)) {
+        const auto load = cdal_address(ids[0]), unload = cdal_address(ids[1]);
+        if (load && unload &&
+            load == reinterpret_cast<std::uintptr_t>(GetProcAddress(exe, "?LoadBank@SoundEngine@AK@@YA?AW4AKRESULT@@II@Z")) &&
+            unload == reinterpret_cast<std::uintptr_t>(GetProcAddress(exe, "?UnloadBank@SoundEngine@AK@@YA?AW4AKRESULT@@IPEBXP6AXI0W43@PEAX@Z2I@Z"))) {
+            f = {reinterpret_cast<LoadBankFn>(load), reinterpret_cast<UnloadBankFn>(unload)};
+        }
+    }
+    report_cdal_feature_ids("BSX.Lua", "SoundBanks", f.load != nullptr,
+        f.load ? "" : (missing[0] ? missing : "Wwise bank overloads unavailable"), ids, 2);
+    return f;
+}
+
+bool seh_load_bank(LoadBankFn fn, uint32_t id, uint32_t& status) noexcept {
+    __try { status = fn(id, 0u); return true; }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+uint32_t seh_release_bank(UnloadBankFn fn, uint32_t id) noexcept {
+    // File-backed bank, no memory view, callback, or cookie owned by the DLL.
+    __try { return fn(id, nullptr, nullptr, nullptr, 0u); }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return 0u; }
+}
+
 struct ObservedEventSlot {
     uint32_t event_id = 0;
     uint64_t obj_id = 0;
@@ -16983,6 +17494,8 @@ struct State {
     uint32_t observed_count = 0;
     uint32_t observed_cursor = 0;
     ObservedEventSlot observed_events[64]{};
+    audio_banks::BankCache banks;
+    UnloadBankFn release_bank = nullptr;
     uint32_t observed_event_count = 0;
     uint32_t observed_event_cursor = 0;
 } g_audio;
@@ -17309,15 +17822,30 @@ void ensure_audio_resolved() {
     }
 }
 
+bool seh_is_init(State::IsInitFn fn, bool& out_init) noexcept;
 void reset() noexcept {
-    SrwExclusiveGuard guard(g_audio.lock);
-    g_audio.observed_count = 0;
-    g_audio.observed_cursor = 0;
-    for (auto& id : g_audio.observed) id = 0;
-    g_audio.observed_event_count = 0;
-    g_audio.observed_event_cursor = 0;
-    for (auto& ev : g_audio.observed_events) ev = ObservedEventSlot{};
-    g_audio.fallback_registered = false;
+    decltype(g_audio.banks.entries) prior{};
+    UnloadBankFn release = nullptr;
+    State::IsInitFn initialized = nullptr;
+    {
+        SrwExclusiveGuard guard(g_audio.lock);
+        prior = g_audio.banks.reset();
+        release = g_audio.release_bank;
+        g_audio.release_bank = nullptr;
+        initialized = g_audio.fn_is_init;
+        g_audio.observed_count = 0;
+        g_audio.observed_cursor = 0;
+        for (auto& id : g_audio.observed) id = 0;
+        g_audio.observed_event_count = 0;
+        g_audio.observed_event_cursor = 0;
+        for (auto& ev : g_audio.observed_events) ev = ObservedEventSlot{};
+        g_audio.fallback_registered = false;
+    }
+    bool live = false;
+    if (release && seh_is_init(initialized, live) && live) {
+        for (const auto& bank : prior)
+            if (bank.owned) (void)seh_release_bank(release, bank.id);
+    }
 }
 
 struct RegistryMapHeaderPod {
@@ -17978,7 +18506,9 @@ bool check_initialized(std::string& error) {
     return true;
 }
 
-bool post(void*, std::string_view name, uint32_t id, bool by_name, uint64_t obj_id, uint32_t& out_playing_id, std::string& error) {
+bool try_post(std::string_view name, uint32_t id, bool by_name, uint64_t obj_id,
+              uint32_t& out_playing_id, std::string& error, bool& refused) {
+    refused = false;
     out_playing_id = 0;
     if (!check_initialized(error)) return false;
     if (by_name && (name.empty() || name.size() >= 256)) { error = "event name must be 1..255 characters"; return false; }
@@ -18032,6 +18562,7 @@ bool post(void*, std::string_view name, uint32_t id, bool by_name, uint64_t obj_
                 add_candidate(cand);
             }
         }
+        if (!cand_count) { error = "no registered Wwise playback object"; return false; }
         if (fb_obj != 0ULL) sync_fallback_audio_position(fb_obj);
         for (uint32_t i = 0; i < cand_count && out_playing_id == 0; ++i) {
             if (!seh_post(by_name, g_audio.fn_post_name, g_audio.fn_post_id, by_name ? tmp.c_str() : nullptr, id, candidates[i], out_playing_id)) {
@@ -18041,10 +18572,75 @@ bool post(void*, std::string_view name, uint32_t id, bool by_name, uint64_t obj_
         }
     }
     if (out_playing_id == 0) {
+        refused = true;
         error = "AK::SoundEngine::PostEvent returned 0 (unknown event, unloaded bank, or unregistered game object)";
         return false;
     }
     return true;
+}
+
+bool post(void*, std::string_view name, uint32_t id, bool by_name, uint64_t obj_id,
+          uint32_t& playing, std::string& error) {
+    bool refused = false;
+    return try_post(name, id, by_name, obj_id, playing, error, refused);
+}
+
+bool post_banked(void*, std::string_view event, std::string_view bank,
+                 uint32_t& playing, std::string& detail) {
+    playing = 0;
+    if (!audio_banks::permitted(event, bank)) {
+        detail = "invalid sound or bank name"; return false;
+    }
+    uint32_t eid = 0, bid = 0;
+    if (!check_initialized(detail) || !event_id(nullptr, event, eid, detail) ||
+        !event_id(nullptr, bank, bid, detail)) return false;
+    // A successful post is the fast path. Never load a bank for a bad
+    // registration, a native exception or an event already resident in Wwise.
+    bool refused = false;
+    if (try_post({}, eid, false, 0, playing, detail, refused)) {
+        detail = "resident";
+        return true;
+    }
+    if (!refused) return false;
+    const auto index = g_audio.addr_idx_events_ptr;
+    if (index && seh_is_event_loaded_in_wwise(index, eid)) {
+        detail = "event present but playback refused"; return false;
+    }
+    static const BankCalls calls = resolve_bank_calls();
+    if (!calls.load || !calls.unload) { detail = "sound bank support unavailable"; return false; }
+    uint64_t epoch = 0;
+    using Request = audio_banks::BankCache::Request;
+    Request request;
+    {
+        SrwExclusiveGuard guard(g_audio.lock);
+        request = g_audio.banks.begin(bid, GetTickCount64(), epoch);
+    }
+    if (request != Request::Load) {
+        if (request == Request::Owned) detail = "owned bank no longer supplies this event";
+        else if (request == Request::Full) detail = "sound bank limit reached";
+        else detail = "sound bank waiting or retry delayed";
+        return false;
+    }
+    uint32_t status = 0;
+    const bool loaded = seh_load_bank(calls.load, bid, status);
+    bool current;
+    {
+        SrwExclusiveGuard guard(g_audio.lock);
+        current = g_audio.banks.complete(bid, epoch, status == 1);
+        if (current && status == 1) g_audio.release_bank = calls.unload;
+    }
+    if (!current) {
+        if (status == 1) (void)seh_release_bank(calls.unload, bid);
+        detail = "world changed during sound bank load"; return false;
+    }
+    // Another owner can win the load race. A successful repost does not
+    // transfer bank ownership to BSX.
+    std::string reason;
+    detail = "bank=" + std::to_string(bid) + " event=" + std::to_string(eid) +
+             " LoadBank=" + std::to_string(status);
+    if (loaded && post(nullptr, {}, eid, false, 0, playing, reason)) return true;
+    detail += loaded ? " " + reason : " native load fault";
+    return false;
 }
 
 bool stop(void*, bool has_playing_id, uint32_t playing_id, std::string& error) {
@@ -18646,12 +19242,15 @@ Requirements cdal_requirements() {
     out.read_map_marker = snapshot_provider::read_map_marker;
     out.reset_map_marker = snapshot_provider::reset_map_marker;
     out.read_target = snapshot_provider::read_target;
+    out.read_action = snapshot_provider::read_action;
     out.character_display_name_offset = [](void*, std::uintptr_t& off) -> bool {
         return snapshot_provider::derive_character_display_offset(off);
     };
     out.install_server_queue = server_queue::install_server_queue;
     out.queue_stat_add = server_queue::queue_stat_add;
     out.queue_actor_stat_add = server_queue::queue_actor_stat_add;
+    out.queue_damage = server_queue::queue_damage;
+    out.damage_result = server_queue::damage_result;
     out.queue_equip = server_queue::queue_equip;
     out.queue_unequip = server_queue::queue_unequip;
     out.queue_inventory_add = server_queue::queue_inventory_add;
@@ -18869,6 +19468,7 @@ Requirements cdal_requirements() {
     out.audio_event_id = audio_api::event_id;
     out.audio_observed_objects = audio_api::observed_objects;
     out.audio_post = audio_api::post;
+    out.audio_post_banked = audio_api::post_banked;
     out.audio_stop = audio_api::stop;
     out.audio_set_rtpc = audio_api::set_rtpc;
     out.audio_set_state = audio_api::set_state;

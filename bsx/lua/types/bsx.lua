@@ -209,7 +209,8 @@
 
 ---@class BsxCombatDamageEvent # Observed HP change delivered on FRAME (Lua API 7+; Safe tier).
 ---@field amount integer # Rounded display HP change magnitude (>= 1; scaled 1/1000 of raw stat units).
----@field raw_delta string # Exact signed decimal HP delta passed to StatusComponent::ApplyStatDelta (negative = damage, positive = heal).
+---@field raw_delta string # Signed stat delta, or the observed HP change for ability damage, in thousandths.
+---@field is_ability boolean # True for a confirmed damage_actor loss. Skip these when triggering abilities from damage.
 ---@field is_heal boolean # True when raw_delta > 0 (healing/restoration); false when damage.
 ---@field target_key integer # Target actor key (0 if unavailable).
 ---@field attacker_key integer # Attacker/source actor key when known (0 when unknown or environmental).
@@ -328,6 +329,7 @@
 ---@field faction? integer
 
 ---@class BsxActorList
+---@field age_ms? integer # Snapshot age from game.actors() on Lua API 10+
 ---@field total integer
 ---@field truncated boolean
 ---@field sequence integer
@@ -2503,6 +2505,9 @@ function cdal.clock_rate(factor) end
 ---@field render BsxRender # Lua API 8+, RenderDevice resolution scaling.
 ---@field blood BsxBlood # Lua API 9+, blood decal/splatter/pool lifetimes, body decal cap, and actor filters.
 ---@field physics BsxPhysics # Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.
+---@field targeting BsxTargeting # Safe, Lua API 10+
+---@field abilities BsxAbilities # Safe, Lua API 10+
+---@field projectiles BsxProjectiles # Changes approval, Lua API 10+
 ---@field photo BsxPhoto # Lua API 9+, native Photo Studio posing, expressions, look-at, 19-bone gizmo/IK, cloth/wind, local time scale, and studio lights.
 ---@field request BsxRequest # Lua API 3, approved changes script only; absent from console.
 game = {}
@@ -4212,6 +4217,181 @@ function game.vfx.stop_all(fade_sec) end
 ---@return string? internal_name
 function game.stats.find_by_name(name) end
 
+---@class BsxActionWindow
+---@field tag integer # Raw tag byte
+---@field start_time number
+---@field end_time number
+---@field active boolean # Inside the window at sample time
+
+---@class BsxActionSample
+---@field windows? BsxActionWindow[] # Up to 64 copied windows when requested
+---@field actor_key integer
+---@field layer integer # 0 or 1
+---@field elapsed number # Position in the sampled clip
+---@field duration number
+---@field progress number # Normalized position 0..1
+---@field attack boolean # The clip has an attack tag
+---@field recovery boolean # An attack has a matching recovery window at the sampled position
+
+---Read a controlled actor animation layer. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---@param layer? integer # 0 (default) or 1
+---@param include_windows? boolean # Include individual tag windows, default false
+---@return BsxActionSample? sample
+---@return string? reason
+function game.combat.action(layer, include_windows) end
+
+---@class BsxDamageResult
+---@field actor_key integer
+---@field state "pending"|"applied"|"rejected"|"stale"|"unavailable"|"fault"|"no_scope"
+---@field before_hp? number # Stored server HP in displayed units, when readable.
+---@field after_hp? number # Immediate stored server HP after the request, when readable.
+---@field dead_flag? boolean # Sampled flag only. Observe death separately.
+---@field fault_stage? string # Last operation on a native fault. The HP change may already have happened.
+---@field wait_ms? integer # Time from queueing to the HP call for an applied or rejected request.
+---@field pass? 'requested'|'periodic' # Which server status pass handled the HP call.
+
+---Queue HP damage through a requested or periodic server status update. Check hostility and visibility first. Requires SnapshotProvider=1 and ServerCommands=1. Changes approval, Lua API 10+.
+---@param actor_key integer # Target key, different from the controlled actor.
+---@param hp integer # Whole HP, 1..100000.
+---@param source_key integer # Must match the controlled actor.
+---@return integer? ticket # Accepted for processing. Read damage_result for the outcome.
+---@return string? reason
+function game.combat.damage_actor(actor_key, hp, source_key) end
+
+---Read a recent damage ticket from this script load. Requires SnapshotProvider=1 and ServerCommands=1. Changes approval, Lua API 10+.
+---@param ticket integer
+---@return BsxDamageResult? result
+---@return string? reason
+function game.combat.damage_result(ticket) end
+
+---Observe sampled transitions on FRAME. First sample establishes a baseline. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---@param layer integer
+---@param callback fun(phase:"enter"|"restart"|"recovery"|"exit", sample:BsxActionSample)
+---@return BsxHandle? subscription
+---@return string? reason
+function game.combat.watch_actions(layer, callback) end
+
+---Check a serialized item definition key in the equipped slots. Unreadable rows return nil. Safe, Lua API 10+.
+---@param item_key integer
+---@param slot_tag? integer
+---@return boolean? equipped
+---@return string? reason
+function game.equipment.has_item(item_key, slot_tag) end
+
+---@class BsxTargetOptions
+---@field actor_key? integer # Restrict to this key
+---@field require_lock? boolean # Require a recent matching target observation
+---@field max_distance? number # Metres, default 35
+---@field max_age_ms? number # Maximum age of both snapshots, default 250
+---@field hostile? boolean # Require hostility, default true
+---@field line_of_sight? boolean # Require a clear ray, default true
+---@field use_aggro? boolean # Allow positive aggro toward the player for neutral or unknown normal actors. Allies remain excluded.
+---@field aim_angle? number # 0..90 degrees around forward aim. Prefer alignment, then distance. Zero disables selection.
+
+---@class BsxSelectedTarget
+---@field key integer
+---@field source_key integer
+---@field x number
+---@field y number
+---@field z number
+---@field distance number
+---@field age_ms integer
+---@field sequence integer
+
+---@class BsxTargeting
+game.targeting = {}
+
+---Find the nearest eligible actor in a bounded snapshot. Requires SnapshotProvider=1. Safe, Lua API 10+.
+---@param opts? BsxTargetOptions
+---@return BsxSelectedTarget? target
+---@return string? reason
+function game.targeting.acquire(opts) end
+
+---@class BsxAbilityOptions
+---@field cooldown? number # Seconds from the last accepted request
+---@field charge_time? number # Seconds before the first request
+---@field channel_interval? number # Set for a channel instead of a single release
+---@field max_duration? number # Maximum seconds from begin, default 30
+
+---@class BsxAbilities
+game.abilities = {}
+
+---Create a script-local cast controller with monotonic timing. Safe, Lua API 10+.
+---@param opts? BsxAbilityOptions
+---@return BsxCast? cast
+---@return string? reason
+function game.abilities.new(opts) end
+
+---@class BsxCast
+local cast = {}
+
+---Start charging in a ready world. Safe, Lua API 10+.
+---@return boolean? started
+---@return string? reason
+function cast:begin() end
+
+---Try one release. Callback must return true on acceptance. Safe, Lua API 10+.
+---@param request fun(elapsed:number):boolean?,string?
+---@return boolean? accepted # false while waiting, nil on refusal
+---@return string? reason
+function cast:release(request) end
+
+---Try one due channel tick without catching up missed intervals. Safe, Lua API 10+.
+---@param request fun(elapsed:number):boolean?,string?
+---@return boolean? accepted # false while waiting, nil on refusal
+---@return string? reason
+function cast:tick(request) end
+
+---End a cast and preserve any earned cooldown. Safe, Lua API 10+.
+---@return boolean? stopped
+---@return string? reason
+function cast:cancel() end
+
+---@class BsxVisualShotOptions
+---@field path string # Loaded effect path
+---@field socket string # Exact live socket name
+---@field speed? number # Metres per second, default 30
+---@field actor_key? integer
+---@field max_distance? number
+---@field max_age_ms? number
+---@field require_lock? boolean
+---@field fallback_forward? boolean # Use camera or actor heading on an empty search, leveling downward pitch. Off by default. Incompatible with actor_key or require_lock=true.
+---@field use_aggro? boolean # Also check aggro for normal actors with neutral or unknown allegiance.
+---@field aim_angle? number # Restrict automatic selection to 0..90 degrees off forward. Zero plus fallback_forward gives manual aim.
+---@field hit_radius? number # Optional swept actor test in metres (0.05..2). A proximity result is an estimate.
+---@field homing? boolean # Track only the launch target, within the travel budget. Enables a default 0.8 metre hit radius.
+
+---@class BsxProjectiles
+game.projectiles = {}
+
+---Launch a client visual toward a visible hostile or optionally straight ahead. Requires SnapshotProvider=1 and a matched socket. Changes approval, Lua API 10+.
+---@param opts BsxVisualShotOptions
+---@return BsxVisualShot? shot
+---@return string? reason
+function game.projectiles.launch_vfx(opts) end
+
+---@class BsxVisualShot
+---@field source_key integer # Controlled actor at launch
+---@field target_key integer # Intended actor at launch, or zero for a forward visual. Contact is independent.
+---@field fallback_reason? string # Reason no actor was selected for a forward visual
+local shot = {}
+
+---@class BsxShotEndpoint
+---@field actor_key integer # Estimated actor for proximity, zero on a miss
+---@field x number
+---@field y number
+---@field z number
+
+---Advance one visual segment on FRAME. Contact is a physics observation. Proximity is an actor estimate. Changes approval, Lua API 10+.
+---@return "pending"|"flying"|"contact"|"proximity"|"miss"|nil state
+---@return BsxRaycastSegmentResult|BsxShotEndpoint|string|nil contact_endpoint_or_reason
+function shot:step() end
+
+---Stop just this visual. Changes approval, Lua API 10+.
+---@return boolean? stopped
+---@return string? reason
+function shot:cancel() end
+
 ---Read active combat damage dealt multiplier (`0.0..20.0`). Safe, Lua API 8+.
 ---@return number? scale
 ---@return string? reason
@@ -4459,6 +4639,13 @@ function game.audio.observed_events() end
 ---@return integer? playing_id
 ---@return string? reason
 function game.audio.post(event, object_id) end
+
+---Post a game sound effect. If missing, request its file-backed bank and retry once. Requires ServerCommands=1. Changes approval, Lua API 10+.
+---@param event string # Lowercase sfx_ event name or env_oneshot_thunder_2d_common.
+---@param bank string # Lowercase sfx_ bank name without path or extension, or env_oneshot_thunder_2d for that thunderclap.
+---@return integer? playing_id # Acceptance does not guarantee audible playback.
+---@return string detail # Resident, bank status, or reason for failure.
+function game.audio.post_banked(event, bank) end
 
 ---Stop a specific playing ID or all sounds if omitted (`[Lua] ServerCommands=1`). Changes approval, Lua API 8+.
 ---@param playing_id? integer

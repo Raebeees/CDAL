@@ -6,7 +6,7 @@ The example scripts in [examples](examples), with their hotkeys and what each on
 
 ### Example hotkeys
 
-Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Examples leave F10 and F12 (Steam's screenshot key) free. Spellcraft Recipes uses Alt with number keys. The other default chords include Ctrl. Chords match modifiers exactly, so Ctrl+F6 and Ctrl+Shift+F6 are different keys. Pick a free chord from this table for your own scripts.
+Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Examples leave F10 and F12 (Steam's screenshot key) free. Spellcraft Recipes uses Alt with number keys. Arc Beacon uses O by default. The other default chords include Ctrl. Chords match modifiers exactly, so Ctrl+F6 and Ctrl+Shift+F6 are different keys. Pick a free chord from this table for your own scripts.
 
 | Example | Default chord | What it does |
 |---|---|---|
@@ -64,6 +64,8 @@ Plain F10 opens the [BSX Overlay](../overlay/README.md) when it is enabled. Exam
 | camera_gamepad_studio | none (overlay panel) | Live TPS camera rig, shoulder offset, sway, and gamepad right-stick tuning (`lua_api` 9) |
 | adaptive_hud_demo | Overlay | Cutscene letterbox toggle/scale and HUD element show/hide with pause/unload auto-revert (`lua_api` 9) |
 | havok_physics_ragdoll_blood | Overlay | 6-tab Havok physics, destruction, ragdoll, blood, combat, test arena & profile studio (`lua_api` 9) |
+| [action_inspector](examples/action_inspector) | none | Experimental API 10 reference example: logs layer transitions and separate player hit observations ([API 10](../../docs/guides/BSX_ABILITIES.md)) |
+| arc_beacon | O (configurable) | Experimental API 10 reference example (not a finished showcase mod): exercises cast timing, guided VFX, banked audio and optional server damage/push (`Changes` + Live Game Reads; audio/damage require `ServerCommands`, [API 10](../../docs/guides/BSX_ABILITIES.md)) |
 | key_echo | none (logs every key for 30 seconds) | Finds key codes |
 
 Some of these examples arrive in separate pull requests; the table lists the chords they reserve. UI panel examples (`combat_overhaul_kit`, `camera_gamepad_studio`, `adaptive_hud_demo`, `havok_physics_ragdoll_blood`, `api4_panel`, `api7_showcase`, `multi_file_kit`, `world_explorer_api6`, `world_inspector`, `world_controller`, `player_toolkit`, `gameplay_tweaks`, `crimson_frame`, `appearance_studio`, `hud_overlay`, `wardrobe_presets`, `smart_town_sprint`, `spellcraft_recipes`, `vfx_playback_controls`, `vfx_beam_tether`, `vfx_socket_layers`, `raycast_projectiles`, `reactive_combat_vfx`) use [BSX Overlay](../overlay/README.md) controls (`F10` / `StartOpen=1`) and optional configurable hotkeys instead of reserving global Ctrl chords.

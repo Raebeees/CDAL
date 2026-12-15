@@ -271,6 +271,14 @@ HELPERS = {
     "game.vfx.spawn": (7, "changes", ()),
     "game.vfx.stop_all": (7, "changes", ()),
     "game.stats.find_by_name": (8, None, ()),
+    "game.combat.action": (10, None, SCOPES),
+    "game.combat.watch_actions": (10, None, SCOPES),
+    "game.combat.damage_actor": (10, "changes", SCOPES),
+    "game.combat.damage_result": (10, "changes", SCOPES),
+    "game.targeting.acquire": (10, None, SCOPES),
+    "game.equipment.has_item": (10, None, CHECKED_PLAYER + SLOT_LAYOUT + _ids("Actor::Key InventoryItem::ItemNo") + ITEM_DEFINITION),
+    "game.abilities.new": (10, None, ()),
+    "game.projectiles.launch_vfx": (10, "changes", SCOPES),
     "game.combat.damage_dealt_scale": (8, None, ()),
     "game.combat.set_damage_dealt_scale": (8, "changes", ()),
     "game.combat.damage_taken_scale": (8, None, ()),
@@ -313,6 +321,7 @@ HELPERS = {
     "game.audio.catalog": (8, None, ()),
     "game.audio.observed_events": (8, None, ()),
     "game.audio.post": (8, "changes", ()),
+    "game.audio.post_banked": (10, "changes", ()),
     "game.audio.stop": (8, "changes", ()),
     "game.audio.set_rtpc": (8, "changes", ()),
     "game.audio.set_state": (8, "changes", ()),
@@ -517,7 +526,7 @@ RESERVED_FALLBACK = {
     "ctrl+f8": "heal_hotkey", "ctrl+f9": "where_am_i", "ctrl+shift+f7": "outfits",
     "ctrl+shift+f8": "outfits", "ctrl+shift+f9": "inventory_dump", "ctrl+f11": "waypoints",
     "ctrl+shift+f11": "waypoints", "ctrl+shift+f5": "weather_dial",
-    "f10": "BSX Overlay", "f12": "Steam screenshot",
+    "o": "arc_beacon", "f10": "BSX Overlay", "f12": "Steam screenshot",
 }
 
 
@@ -536,6 +545,9 @@ def reserved_hotkeys(guide: Path = GUIDE) -> dict[str, str]:
     found: dict[str, str] = {}
     for row in re.findall(r"^\|([^|\n]+)\|([^|\n]+)\|", section.group(1), re.MULTILINE):
         example, chords = row[0].strip(), row[1]
+        letter = re.fullmatch(r"([A-Z])(?: \(configurable\))?", chords.strip())
+        if letter:
+            found.setdefault(_chord(letter[1]), example)
         for chord in re.findall(r"(?:(?:Ctrl|Shift|Alt|Win)\+)+F\d{1,2}\b|\bF\d{1,2}\b", chords):
             found.setdefault(_chord(chord), example)
     if not found:
@@ -561,7 +573,7 @@ def _manifest_fix(message: str) -> str:
     if "packs:" in message:
         return "Use unique safe relative pack paths inside the script folder."
     if "lua_api:" in message:
-        return 'Set "lua_api" to an integer 1..9.'
+        return 'Set "lua_api" to an integer 1..10.'
     if "boolean" in message:
         return "Use the JSON boolean true or false, without quotes."
     if "unique nonempty strings" in message:
@@ -1017,7 +1029,7 @@ def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -
             if manifest is None:
                 continue
             from_pcall = i >= 2 and tokens[i - 2].value == "pcall" and tokens[i - 1].value == "("
-            called = from_pcall or (end < len(tokens) and (tokens[end].value == "(" or tokens[end].kind == "string"))
+            called = from_pcall or (end < len(tokens) and (tokens[end].value in ("(", "{") or tokens[end].kind == "string"))
             requirement = HELPERS.get(chain)
             if requirement and chain.startswith("game.") and not called:
                 # Reading a field to see whether it exists does not call the

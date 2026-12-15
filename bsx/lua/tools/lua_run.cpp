@@ -12,6 +12,7 @@
 // emits WORLD_READY, auto-approves Changes (never Native), and prints a UI panel summary.
 // Exit code: 0 when every script ended "on", 1 otherwise, 2 for a bad command line.
 #include "../host.hpp"
+#include "../server_commands.hpp"
 #include "../filesystem.hpp"
 #include "../i18n.hpp"
 #include "../photo_pose_core.hpp"
@@ -30,6 +31,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <unordered_map>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -248,6 +250,8 @@ bsx::lua::Value no_value(void*, std::string_view) { return {false, 0, "offline r
 
 struct MockWorld {
     bsx::lua::WorldSnapshot world;
+    bsx::lua::server_commands::DamageHistory damage;
+    std::unordered_map<std::uintptr_t, int64_t> damaged_hp;
     bsx::lua::MapMarkerSnapshot marker{true, -10450.0f, 612.0f, -4350.0f, 1u, 10u};
     bsx::lua::TargetSnapshot target{1002u, 1u, 10u, true};
     float time_scale = 1.0f;
@@ -504,6 +508,7 @@ struct MockWorld {
         return p == "effect/gpu/pure_gpu_embers.system.effect" || p.find("pure_gpu") != std::string_view::npos;
     }
 
+    uint64_t action_frame = 0;
     MockWorld() {
         world.sequence = 1;
         world.controlled = 0x1001;
@@ -565,7 +570,10 @@ struct MockWorld {
         bsx::lua::Requirements r;
         r.user = this;
         r.require_ids = [](void*, const std::vector<std::string>&) -> std::string { return {}; };
-        r.address = [](void*, std::string_view) -> bsx::lua::Address {
+        r.address = [](void*, std::string_view name) -> bsx::lua::Address {
+            // Scope presence checks only. The mock supplies copied rows, never raw actors.
+            if (name == "ClientActorManager::FindActorScope" || name == "ClientActorScope::Release" ||
+                name == "ReadLockScope::Acquire") return {1, "resolved"};
             return {0, "mock world: raw memory unavailable offline"};
         };
         r.value = [](void*, std::string_view) -> bsx::lua::Value {
@@ -582,10 +590,15 @@ struct MockWorld {
             if (out.actors.size() > max_actors) out.actors.resize(max_actors);
             return true;
         };
-        r.snapshot_stat = [](void*, std::uintptr_t, uint32_t stat_id, bsx::lua::StatSnapshot& out, std::string&) -> bool {
+        r.snapshot_stat = [](void* p, std::uintptr_t actor, uint32_t stat_id, bsx::lua::StatSnapshot& out, std::string&) -> bool {
             out = {};
             out.stat_id = stat_id;
-            if (stat_id == 0) { out.current = 4500; out.stored = 4500; out.base_max = 5000; out.max = 5000; }
+            if (stat_id == 0) {
+                const auto& hp = static_cast<MockWorld*>(p)->damaged_hp;
+                const auto it = hp.find(actor);
+                out.current = out.stored = it == hp.end() ? 4500 : it->second;
+                out.base_max = out.max = 5000;
+            }
             else if (stat_id == 25) { out.current = 800; out.stored = 800; out.base_max = 1000; out.max = 1000; }
             else if (stat_id == 26) { out.current = 300; out.stored = 300; out.base_max = 400; out.max = 400; }
             else { out.current = 100; out.stored = 100; out.base_max = 100; out.max = 100; }
@@ -598,6 +611,18 @@ struct MockWorld {
         r.reset_map_marker = [](void* p) {
             static_cast<MockWorld*>(p)->marker.valid = false;
         };
+        r.read_action = [](void* p, uint8_t layer, bsx::lua::ActionSample& out, std::string&) {
+            const auto& m = *static_cast<MockWorld*>(p);
+            const auto tick = (m.action_frame + 15u * layer) % 60u;
+            out = {m.world.controlled_key, static_cast<float>(tick) / 60.0f, 1.0f,
+                   tick >= 25 && tick < 50, tick >= 40 && tick < 50};
+            if (out.attack) {
+                out.count = 2;
+                out.windows[0] = {0.4f, 0.6f, 0x13, {}};
+                out.windows[1] = {40.0f / 60.0f, 0.85f, 0x0a, {}};
+            }
+            return true;
+        };
         r.read_target = [](void* p, bsx::lua::TargetSnapshot& out, std::string&) -> bool {
             out = static_cast<MockWorld*>(p)->target;
             return true;
@@ -605,6 +630,42 @@ struct MockWorld {
         r.install_server_queue = [](void*, std::string&) -> bool { return true; };
         r.queue_stat_add = [](void*, uint32_t, int64_t, std::string&) -> bool { return true; };
         r.queue_actor_stat_add = [](void*, uint32_t, uint32_t, int64_t, std::string&) -> bool { return true; };
+        r.queue_damage = [](void* p, uint64_t owner, uint32_t source, uint32_t target, uint32_t hp,
+                            uint32_t& ticket, std::string& error) {
+            using namespace bsx::lua;
+            auto& m = *static_cast<MockWorld*>(p);
+            if (source != m.world.controlled_key) { error = "caster changed"; return false; }
+            for (auto& a : m.world.actors) {
+                if (a.key != target || a.controlled || a.dead) continue;
+                server_commands::Command cmd{};
+                cmd.source_key = source;
+                cmd.target_key = target;
+                cmd.delta = -static_cast<int64_t>(hp) * 1000;
+                cmd.damage_ticket = ticket = m.damage.next();
+                cmd.damage_owner = owner;
+                m.damage.start(cmd);
+                auto& current = m.damaged_hp.try_emplace(a.address, 4500).first->second;
+                DamageResult result{};
+                result.state = DamageResult::State::Applied;
+                result.requested_pass = true;
+                result.target = target;
+                result.before = current;
+                current += server_commands::damage_delta(cmd.delta, current);
+                result.after = current;
+                result.dead = a.dead = current == 0;
+                Wave21EventRecord event{};
+                if (m.damage.finish(cmd, result) &&
+                    (m.enabled_w21_mask & (1u << static_cast<uint32_t>(Wave21EventKind::CombatDamage))) &&
+                    server_commands::ability_damage_event(cmd, result, event))
+                    m.wave21_queue.push_back(event);
+                return true;
+            }
+            error = "mock target unavailable";
+            return false;
+        };
+        r.damage_result = [](void* p, uint64_t owner, uint32_t ticket, bsx::lua::DamageResult& out) {
+            return static_cast<MockWorld*>(p)->damage.read(owner, ticket, out);
+        };
         r.queue_equip = [](void*, uint16_t, uint16_t, uint16_t, std::string&) -> bool { return true; };
         r.queue_unequip = [](void*, uint16_t, std::string&) -> bool { return true; };
         r.queue_inventory_add = [](void*, uint16_t, int64_t, std::string&) -> bool { return true; };
@@ -1524,6 +1585,7 @@ struct MockWorld {
             const uint32_t bit = 1u << static_cast<uint32_t>(kind);
             if ((m.enabled_w21_mask & bit) == 0u) {
                 m.enabled_w21_mask |= bit;
+                if (kind == bsx::lua::Wave21EventKind::CombatDamage) return true;
                 bsx::lua::Wave21EventRecord ev{};
                 ev.kind = kind;
                 if (kind == bsx::lua::Wave21EventKind::FishingResult) {
@@ -2102,6 +2164,11 @@ struct MockWorld {
         };
         r.audio_post = [](void* p, std::string_view, uint32_t, bool, uint64_t, uint32_t& out_pid, std::string&) -> bool {
             out_pid = static_cast<MockWorld*>(p)->next_audio_playing_id++; return true;
+        };
+        r.audio_post_banked = [](void* p, std::string_view, std::string_view, uint32_t& pid, std::string& detail) {
+            pid = static_cast<MockWorld*>(p)->next_audio_playing_id++;
+            detail = "simulated bank";
+            return true;
         };
         r.audio_stop = [](void*, bool, uint32_t, std::string&) -> bool { return true; };
         r.audio_set_rtpc = [](void*, std::string_view, uint32_t, bool, float, uint64_t, std::string&) -> bool { return true; };
@@ -3852,6 +3919,7 @@ int main(int argc, char** argv) {
                     if (frame == draw_frame) mock.weapon_out = true;
                     if (sheathe_frame > draw_frame && frame == sheathe_frame) mock.weapon_out = false;
                 }
+                mock.action_frame = frame;
                 bsx_frame_event e{sizeof e, frame};
                 offline.send(BSX_EVENT_FRAME, &e);
                 if (frame == trigger_frame) {

@@ -59,6 +59,8 @@ DOC_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
      "Write, test offline, and run a sandboxed Lua mod."),
     ("lua-guide", "BSX & BSX Lua", "BSX Lua Guide", "bsx/lua/README.md",
      "Tiers, manifests, tweaks.json packs, UI, audio, and runtime."),
+    ("lua-abilities", "BSX & BSX Lua", "Lua Action Timing and Visual Abilities", "docs/guides/BSX_ABILITIES.md",
+     "Observe action layers, select targets and control visual abilities with experimental Lua API 10."),
     ("lua-game-reads", "BSX & BSX Lua", "Lua Game Reads", "bsx/lua/GAME_READS.md",
      "Read-only player, inventory, equipment, and world snapshots."),
     ("lua-hook-rules", "BSX & BSX Lua", "Lua Hook Rules", "bsx/lua/HOOK_RULES.md",

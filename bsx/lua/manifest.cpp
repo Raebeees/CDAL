@@ -101,7 +101,7 @@ public:
                 expected = "nonempty UTF-8 string, at most 256 bytes, no control characters";
                 if (key == "needs_ids" || key == "needs_plugins" || key == "packs" || key == "uses" || key == "requires")
                     expected = "array of at most 128 unique nonempty UTF-8 strings (256 bytes each)";
-                if (key == "lua_api") expected = "integer 1..9";
+                if (key == "lua_api") expected = "integer 1..10";
                 if (key == "changes" || key == "native" || key == "data_only") expected = "boolean true or false";
                 if (key == "name") m.name = string();
                 else if (key == "version") m.version = string();
@@ -112,7 +112,9 @@ public:
                 else if (key == "uses") m.uses = array();
                 else if (key == "requires") m.requires = array();
                 else if (key == "lua_api") {
-                    if (take('1')) m.lua_api = 1;
+                    space();
+                    if (text.substr(pos, 2) == "10") { pos += 2; m.lua_api = 10; }
+                    else if (take('1')) m.lua_api = 1;
                     else if (take('2')) m.lua_api = 2;
                     else if (take('3')) m.lua_api = 3;
                     else if (take('4')) m.lua_api = 4;

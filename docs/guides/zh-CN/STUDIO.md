@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 228d6def -->
+<!-- translated from STUDIO.md @ 6c74c091 -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -215,7 +215,7 @@ Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包（含
   - 它只读取上次查看之后新增的行，所以长时间游戏也几乎没有开销。超过 2 MB 的日志会从最后 2 MB 开始打开。
   - 游戏重新启动时，日志会从头开始：Studio 会注意到，清空列表并记录重启次数。
   - 当你在列表底部时，列表会跟随新行。向上滚动可以阅读，**跳到最新的行** 会把你带回来。
-- **Lua 脚本器。** 通过 **起始模板**（无代码 **调优包**、**可视化流程**、Lua）、**可运行示例**（包括 [Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md)）、**自定义功能**（模块化功能包 + **Helper Kit**）或 **AI Assist** 创建模组，在 CodeMirror 6 中编辑 `BSX/scripts/`（所有模式均可 `Ctrl+S` 保存，含高亮、补全、悬停、诊断），浏览 **完整 API**（**实机已验**、**预览**、**已知问题**徽章，包含 `bsx.i18n` 与 `language_changed`）、**示例片段** 与 **指南**，使用 `tweaks.json` v6（**调整项** + **实时预览**）与 `flow.json`（**可视化流程**、2D HUD 画布、镜头/HUD/血迹/物理动作、实时游戏选择器 -> `main.lua`，API 9；禁止覆盖手写 `main.lua`），管理脚本（**导入 .zip**、**启用**/**禁用**、**批准**/**撤销**、**启动游戏**），**热重载**、**游戏控制台**（`[Lua] DevMode=1`）、**VS Code**、离线测试（`bsx-lua-run --mock-world`）以及 **导出 .zip**（`bin64/BSX/scripts/…`、`INSTALL.txt`、Nexus 文本）。
+- **Lua 脚本器。** 对于手写脚本，Studio 会检查 [API 10 技能](../BSX_ABILITIES.md)及其所需的授权。 通过 **起始模板**（无代码 **调优包**、**可视化流程**、Lua）、**可运行示例**（包括 [Crimson Frame](../../../bsx/lua/cookbook/crimson_frame/README.md)）、**自定义功能**（模块化功能包 + **Helper Kit**）或 **AI Assist** 创建模组，在 CodeMirror 6 中编辑 `BSX/scripts/`（所有模式均可 `Ctrl+S` 保存，含高亮、补全、悬停、诊断），浏览 **完整 API**（**实机已验**、**预览**、**已知问题**徽章，包含 `bsx.i18n` 与 `language_changed`）、**示例片段** 与 **指南**，使用 `tweaks.json` v6（**调整项** + **实时预览**）与 `flow.json`（**可视化流程**、2D HUD 画布、镜头/HUD/血迹/物理动作、实时游戏选择器 -> `main.lua`，API 9；禁止覆盖手写 `main.lua`），管理脚本（**导入 .zip**、**启用**/**禁用**、**批准**/**撤销**、**启动游戏**），**热重载**、**游戏控制台**（`[Lua] DevMode=1`）、**VS Code**、离线测试（`bsx-lua-run --mock-world`）以及 **导出 .zip**（`bin64/BSX/scripts/…`、`INSTALL.txt`、Nexus 文本）。
 - **检查器。** 开启 `[Lua] DevMode=1` 后（此处可一键开启，`[Lua] SnapshotProvider=1` 默认开启，同时通过 MCP `inspect_game` / `search_items` 只读开放），可查看实时玩家与世界状态、**UI 状态**（`world_map_open`、`main_menu_open`、`menu_open`）、XYZ 坐标、附近角色（`SnapshotProvider=1`）、实时 **事件监视**、全部实时 **数据表** 的分页搜索（含 `items`、`recipes`、**Wwise 音频**、**观测音频** 等，`-> 调优` / `-> 流程`）、共享 Lua `game.hooks` 覆盖（`BSX/lua_overrides.ini`）以及 C++ `.asi` 重叠（`CDAL/hooks.log`）。
 - **上次游戏运行。** 从 `bin64` 本地查看 `CDAL\session.json`、`CDAL\runs\*` 归档、崩溃/卡死/退出报告（含 `Signature:` 与疑似组件）、已禁用功能（含 `error_code`）、已挂钩组件、重复 ASI、外部挂钩、归档二进制文件，以及 `hooks.log` / `bsx.log` 末尾并复制摘要。
 - **设置。** 高级模式、语言（[TRANSLATING.md](../../maintainers/TRANSLATING.md)）、游戏与 SDK 文件夹、作者名、ID 目录、主题、**界面缩放**（`75%–125%`）、**脚本字号**、**复制 MCP 配置** 和 Studio 日志。

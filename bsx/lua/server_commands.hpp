@@ -23,6 +23,7 @@ enum class CmdKind : uint8_t {
     ServerTeleport = 12,
     SpawnProp = 13,
     DespawnProp = 14,
+    Damage = 15,
 };
 
 struct Command {
@@ -53,6 +54,182 @@ struct Command {
     float prop_scale = 1.0f;
     char prefab_path[260]{};
     SpawnTarget spawn{};
+    uint32_t source_key = 0;
+    uint32_t damage_ticket = 0;
+    uint64_t damage_owner = 0;
+    uint64_t queued_ms = 0;
+};
+
+inline int64_t damage_delta(int64_t requested, int64_t remaining) noexcept {
+    if (requested >= 0 || remaining <= 0) return 0;
+    return (std::max)(requested, -remaining);
+}
+
+inline constexpr uint64_t damage_timeout_ms = 1500;
+inline bool timely_damage(const Command& cmd, uint64_t now) noexcept {
+    return cmd.source_key && cmd.target_key && cmd.source_key != cmd.target_key &&
+        cmd.delta < 0 && now - cmd.queued_ms <= damage_timeout_ms;
+}
+
+// Only report the observed loss. ApplyStatDelta's entry hook stays muted
+// for BSX mutations, including its multipliers, procs and hit/kill guesses.
+inline constexpr uint8_t ability_damage_reason = 0x13;
+inline bool ability_damage_event(const Command& cmd, const DamageResult& result,
+                                 Wave21EventRecord& event) noexcept {
+    if (result.state != DamageResult::State::Applied || result.target != cmd.target_key ||
+        !cmd.source_key || !cmd.target_key || cmd.source_key == cmd.target_key ||
+        result.after < 0 || result.before <= result.after) return false;
+    const auto loss = static_cast<uint64_t>(result.before - result.after);
+    if (loss < 500) return false; // Same half-HP display threshold as native combat_damage.
+    event = {};
+    event.kind = Wave21EventKind::CombatDamage;
+    event.u32_a = cmd.target_key;
+    event.u32_b = cmd.source_key;
+    event.u32_c = 2u | 8u | ability_damage_flag; // controlled caster, server realm
+    event.i32_a = static_cast<int32_t>((std::min<uint64_t>)((loss + 500) / 1000, INT32_MAX));
+    event.u64_a = static_cast<uint64_t>(result.after - result.before);
+    event.b1 = ability_damage_reason;
+    return true;
+}
+
+// At CharacterStaticStatus::Lookup inside the server's per-actor pass, R14 is
+// the status component. The game has already saved the result of Slot52 in
+// the stack record. Never touch the record, extend its lifetime or borrow a
+// nested caller's scope. The periodic caller comes from CDAL. A requested
+// pass must instead return to our own call AND match its exact saved arguments.
+extern "C" uint32_t* bsx_lua_damage_pass(std::uintptr_t status, uint32_t* out,
+                                          uint64_t now, std::uintptr_t function);
+extern "C" unsigned char bsx_lua_damage_resume;
+
+struct RequestedPass {
+    std::uintptr_t actor = 0, status = 0;
+    uint64_t now = 0;
+    uint32_t out = UINT32_MAX;
+};
+
+struct DamagePass {
+    std::uintptr_t lookup_return = 0, worker_return = 0, status_vt = 0;
+    template<class Read>
+    bool match(std::uintptr_t sp, std::uintptr_t bp, std::uintptr_t status,
+               std::uintptr_t& actor, Read read, const RequestedPass* request = nullptr) const noexcept {
+        constexpr auto frame_gap = 0x108u, worker_offset = 0x68u, record_offset = 0x60u;
+        constexpr auto component_offset = 0x10u, timestamp_offset = 0x18u, active_offset = 0x4cu;
+        if (!lookup_return || !worker_return || !status_vt || !status || !sp ||
+            bp <= sp || bp - sp != frame_gap) return false;
+        const auto record = bp - record_offset;
+        std::uintptr_t caller = 0, parent = 0, component = 0, vt = 0;
+        uint64_t time = 0;
+        uint8_t active = 0;
+        if (!read(sp, caller) || caller != lookup_return || !read(bp + worker_offset, parent)) return false;
+        if (request) {
+            constexpr auto out_slot = 0x78u, clock_slot = 0x80u, elapsed_slot = 0x88u;
+            std::uintptr_t out = 0;
+            uint64_t now = 0, elapsed = 0;
+            if (parent != reinterpret_cast<std::uintptr_t>(&bsx_lua_damage_resume) ||
+                status != request->status || !read(bp + out_slot, out) ||
+                out != reinterpret_cast<std::uintptr_t>(&request->out) ||
+                !read(bp + clock_slot, now) || now != request->now ||
+                !read(bp + elapsed_slot, elapsed) || elapsed != 0) return false;
+        } else if (parent != worker_return) return false;
+        return read(record + active_offset, active) && active == 1 &&
+               read(record + component_offset, component) && component == status &&
+               read(record + timestamp_offset, time) && !time &&
+               read(status, vt) && vt == status_vt && read(record, actor) && actor &&
+               (!request || actor == request->actor);
+    }
+};
+
+// All accesses use the existing queue lock. Receipts belong to one script load.
+// Reset invalidates even an in-flight reply without recycling its ticket.
+class DamageHistory {
+    struct Slot {
+        uint64_t owner = 0;
+        uint32_t ticket = 0;
+        DamageResult result{};
+        uint64_t queued_ms = 0;
+        uint32_t source = 0;
+        int64_t delta = 0;
+        bool armed = false;
+    };
+    std::array<Slot, 2 * max_queued_commands> slots{};
+    uint32_t serial = 0;
+    std::atomic<uint32_t> waiting{0};
+    void disarm(Slot& s) noexcept {
+        if (s.armed) { s.armed = false; waiting.fetch_sub(1, std::memory_order_release); }
+    }
+public:
+    uint32_t next() noexcept {
+        if (++serial == 0) ++serial;
+        return serial;
+    }
+    void start(const Command& cmd) noexcept {
+        auto& s = slots[cmd.damage_ticket % slots.size()];
+        disarm(s);
+        s = {cmd.damage_owner, cmd.damage_ticket, {}, cmd.queued_ms, cmd.source_key, cmd.delta};
+        s.result.target = cmd.target_key;
+    }
+    bool pending(const Command& cmd) const noexcept {
+        const auto& s = slots[cmd.damage_ticket % slots.size()];
+        return cmd.damage_owner && cmd.damage_ticket && s.owner == cmd.damage_owner &&
+            s.ticket == cmd.damage_ticket && s.source == cmd.source_key && s.result.target == cmd.target_key &&
+            s.delta == cmd.delta && s.queued_ms == cmd.queued_ms &&
+            s.result.state == DamageResult::State::Pending && !s.armed;
+    }
+    // Arm only if the drain could not claim a fresh record. Never expose a
+    // request to both the periodic and requested paths at the same time.
+    bool has_waiters() const noexcept { return waiting.load(std::memory_order_acquire) != 0; }
+    void arm(const Command& cmd, uint64_t now) noexcept {
+        auto& s = slots[cmd.damage_ticket % slots.size()];
+        if (!pending(cmd)) return;
+        if (!timely_damage(cmd, now)) { s.result.state = DamageResult::State::Stale; return; }
+        s.armed = true;
+        waiting.fetch_add(1, std::memory_order_release);
+    }
+    void expire(uint64_t now) noexcept {
+        if (!has_waiters()) return;
+        for (auto& s : slots) {
+            if (s.armed && now - s.queued_ms > damage_timeout_ms) {
+                disarm(s);
+                s.result.state = DamageResult::State::NoScope;
+            }
+        }
+    }
+    bool take(uint32_t key, uint64_t now, Command& cmd) noexcept {
+        Slot* first = nullptr;
+        for (auto& s : slots) {
+            if (!s.armed) continue;
+            if (now - s.queued_ms > damage_timeout_ms) {
+                disarm(s);
+                s.result.state = DamageResult::State::NoScope;
+            } else if (s.result.target == key && (!first || s.queued_ms < first->queued_ms)) {
+                first = &s;
+            }
+        }
+        if (!first) return false;
+        disarm(*first);
+        cmd.kind = CmdKind::Damage;
+        cmd.source_key = first->source;
+        cmd.target_key = first->result.target;
+        cmd.damage_ticket = first->ticket;
+        cmd.damage_owner = first->owner;
+        cmd.delta = first->delta;
+        cmd.queued_ms = first->queued_ms;
+        return true;
+    }
+    bool finish(const Command& cmd, const DamageResult& result) noexcept {
+        auto& s = slots[cmd.damage_ticket % slots.size()];
+        if (!pending(cmd) || result.target != cmd.target_key || result.state == DamageResult::State::Pending)
+            return false;
+        s.result = result;
+        return true;
+    }
+    bool read(uint64_t owner, uint32_t ticket, DamageResult& out) const noexcept {
+        const auto& s = slots[ticket % slots.size()];
+        if (!owner || !ticket || s.owner != owner || s.ticket != ticket) return false;
+        out = s.result;
+        return true;
+    }
+    void reset() noexcept { slots.fill({}); waiting.store(0, std::memory_order_release); }
 };
 
 // Called under the server queue lock. Only the server thread pops commands.

@@ -1365,6 +1365,7 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     case BSX_EVENT_TITLE_SCREEN:
     case BSX_EVENT_LOAD_REQUEST:
         r.world_ready.store(false, std::memory_order_release);
+        ++r.world_epoch;
         {
             std::lock_guard<std::mutex> lock(r.ui_mutex);
             for (const auto& d : r.ui_draws) {
@@ -1825,7 +1826,8 @@ void Runtime::load(Script& s) {
                     has_pat("game.camera.set_") || has_pat("game.world.set_") ||
                     has_pat("game.world.reset_") || has_pat("game.world.teleport") ||
                     has_pat("game.stats.add") || has_pat("game.inventory.add") ||
-                    has_pat("game.inventory.remove") || has_pat("game.equipment.") ||
+                    has_pat("game.inventory.remove") || has_pat("game.equipment.equip") ||
+                    has_pat("game.equipment.unequip") ||
                     has_pat("game.hooks.add") || has_pat("game.tweaks.set_") ||
                     has_pat("game.appearance.set_") || has_pat("game.appearance.clear_") ||
                     has_pat("game.appearance.apply_preset") || has_pat("game.ui.open_panel") ||
@@ -1838,6 +1840,7 @@ void Runtime::load(Script& s) {
                     has_pat("game.appearance.rebuild") ||
                     has_pat("game.minigames.set_") ||
                     has_pat("game.combat.set_") || has_pat("game.combat.hitstop") ||
+                    has_pat("game.combat.damage_actor") || has_pat("game.combat.damage_result") ||
                     has_pat("game.combat.clear_stat_bonuses") ||
                     has_pat("game.buffs.apply") || has_pat("game.buffs.remove") ||
                     has_pat("game.buffs.clear") ||
@@ -1845,7 +1848,6 @@ void Runtime::load(Script& s) {
                     has_pat("game.render.set_") ||
                     has_pat("game.audio.post") || has_pat("game.audio.stop") ||
                     has_pat("game.audio.set_") ||
-                    has_pat("game.vfx.spawn") ||
                     has_pat("game.camera.reset_rig") ||
                     has_pat("game.input.set_gamepad_camera") ||
                     has_pat("game.input.reset_gamepad_camera") ||
@@ -1885,6 +1887,9 @@ void Runtime::load(Script& s) {
                 has_read("game.world.map_zoom") || has_read("game.camera.pose") ||
                 has_read("game.camera.dof") || has_read("game.appearance.parts") ||
                 has_read("game.appearance.customization") || has_read("game.ui.observed_panels") ||
+                has_read("game.combat.action(") || has_read("game.combat.watch_actions") ||
+                has_read("game.combat.damage_actor") || has_read("game.combat.damage_result") ||
+                has_read("game.targeting.acquire") || has_read("game.projectiles.launch_vfx") ||
                 has_read("weapon_draw")) {
                 req_mask |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
             }
@@ -7013,6 +7018,7 @@ void cleanup_part_vis_tweaks(Script& s) {
 void Runtime::set_script_paused(Script& s, bool pause) {
     const bool prev = s.paused.exchange(pause, std::memory_order_acq_rel);
     if (prev == pause) return;
+    ++s.ability_epoch;
     for (auto& slot : s.rules) {
         if (slot.rule) slot.rule->host_paused.store(pause, std::memory_order_release);
     }

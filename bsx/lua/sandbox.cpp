@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "host_internal.hpp"
 #include "hotkey.hpp"
+#include "abilities_embedded.hpp"
+#include <chrono>
 #include "json_module.hpp"
 #include <cctype>
 #include <cmath>
@@ -14,6 +16,18 @@ Script& self(lua_State* L) {
     void* ud = nullptr;
     lua_getallocf(L, &ud);
     return *static_cast<Script*>(ud);
+}
+// Only the embedded ability helpers receive this closure. Epochs invalidate
+// an in-flight cast even when no Lua callback ran during a pause or world change.
+int ability_session(lua_State* L) {
+    auto& s = self(L);
+    if (s.stopping || s.paused || !s.owner.world_ready || std::this_thread::get_id() != s.owner.game_thread)
+        return 0;
+    lua_pushnumber(L, static_cast<double>(s.owner.world_epoch.load()));
+    lua_pushnumber(L, static_cast<double>(s.ability_epoch.load()));
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    lua_pushnumber(L, std::chrono::duration<double>(now).count());
+    return 3;
 }
 const char* text(lua_State* L, int at, std::size_t& len, std::size_t cap = string_limit) {
     luaL_checktype(L, at, LUA_TSTRING);
@@ -877,6 +891,12 @@ int setup_sandbox(lua_State* L) {
     lua_setfield(L, -2, "fs"); lua_setfield(L, 2, "bsx");
     setup_modules(L, 2);
     lua_pushvalue(L, 2); lua_replace(L, LUA_GLOBALSINDEX);
+    if (self(L).manifest.lua_api >= 10 && !self(L).console) {
+        if (luaL_loadbufferx(L, bsx_abilities_source, sizeof bsx_abilities_source - 1, "@bsx/abilities.lua", "t"))
+            return lua_error(L);
+        lua_pushcfunction(L, ability_session);
+        lua_call(L, 1, 0);
+    }
     if (self(L).console) setup_console(L);
     lua_settop(L, 0);
     return 0;
@@ -1042,6 +1062,7 @@ void push_event(lua_State* L, const Event& e) {
         break;
     case BSX_EVENT_COMBAT_DAMAGE: {
         number(L, "amount", e.request_result);
+        lua_pushboolean(L, (e.argument & ability_damage_flag) != 0); lua_setfield(L, -2, "is_ability");
         char buffer[32];
         std::snprintf(buffer, sizeof buffer, "%lld", static_cast<long long>(e.count));
         lua_pushstring(L, buffer); lua_setfield(L, -2, "raw_delta");

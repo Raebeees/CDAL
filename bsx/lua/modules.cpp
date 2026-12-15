@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "host_internal.hpp"
+#include "audio_banks.hpp"
 #include "audio_module.hpp"
 #include "request_observer.hpp"
 #include "transform_math.hpp"
@@ -475,6 +476,66 @@ int stats_add_actor(lua_State* L) {
     lua_pushboolean(L, 1);
     return 1;
 }
+static uint32_t damage_u32(lua_State* L, int pos) {
+    const double n = lua_type(L, pos) == LUA_TNUMBER ? lua_tonumber(L, pos) : 0;
+    return n >= 1 && n <= UINT32_MAX && std::floor(n) == n ? static_cast<uint32_t>(n) : 0;
+}
+
+int combat_damage_actor(lua_State* L) {
+    auto& s = script(L);
+    const auto target = damage_u32(L, 1), hp = damage_u32(L, 2), source = damage_u32(L, 3);
+    if (lua_gettop(L) != 3 || !target || !source || source == target || !hp || hp > 100000)
+        return failure(L, "expected target key, whole HP 1..100000 and a different controlled actor key");
+    if (const auto why = server_command_gate(s, "ability damage requires ServerCommands=1")) return failure(L, why);
+    if (!s.owner.limits.snapshot_provider) return failure(L, "ability damage requires SnapshotProvider=1");
+    const auto& r = s.owner.requirements;
+    if (!r.queue_damage || !r.damage_result) return failure(L, "ability damage unavailable");
+    std::string reason;
+    uint32_t ticket = 0;
+    bool ok;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = r.queue_damage(r.user, s.spawn_owner, source, target, hp, ticket, reason);
+    }
+    if (!ok || !ticket) return failure(L, reason.empty() ? "damage request refused" : reason.c_str());
+    lua_pushnumber(L, ticket);
+    return 1;
+}
+
+int combat_damage_result(lua_State* L) {
+    auto& s = script(L);
+    const auto ticket = damage_u32(L, 1);
+    if (lua_gettop(L) != 1 || !ticket) return failure(L, "expected damage ticket");
+    if (const auto why = server_command_gate(s, "ability damage requires ServerCommands=1")) return failure(L, why);
+    const auto& r = s.owner.requirements;
+    DamageResult result{};
+    if (!r.damage_result || !r.damage_result(r.user, s.spawn_owner, ticket, result))
+        return failure(L, "damage ticket unavailable or expired");
+    const char* status = "unavailable";
+    switch (result.state) {
+        case DamageResult::State::Pending: status = "pending"; break;
+        case DamageResult::State::Stale: status = "stale"; break;
+        case DamageResult::State::Unavailable: break;
+        case DamageResult::State::Rejected: status = "rejected"; break;
+        case DamageResult::State::Applied: status = "applied"; break;
+        case DamageResult::State::Fault: status = "fault"; break;
+        case DamageResult::State::NoScope: status = "no_scope"; break;
+    }
+    lua_createtable(L, 0, 7);
+    lua_pushstring(L, status); lua_setfield(L, -2, "state");
+    lua_pushnumber(L, result.target); lua_setfield(L, -2, "actor_key");
+    if (result.before >= 0) { lua_pushnumber(L, result.before / 1000.0); lua_setfield(L, -2, "before_hp"); }
+    if (result.after >= 0) { lua_pushnumber(L, result.after / 1000.0); lua_setfield(L, -2, "after_hp"); }
+    if (result.state == DamageResult::State::Applied || result.state == DamageResult::State::Rejected) {
+        lua_pushboolean(L, result.dead); lua_setfield(L, -2, "dead_flag");
+        lua_pushnumber(L, result.wait_ms); lua_setfield(L, -2, "wait_ms");
+        lua_pushstring(L, result.requested_pass ? "requested" : "periodic"); lua_setfield(L, -2, "pass");
+    } else if (result.state == DamageResult::State::Fault && result.fault_stage) {
+        lua_pushstring(L, result.fault_stage); lua_setfield(L, -2, "fault_stage");
+    }
+    return 1;
+}
+
 int equipment_equip(lua_State* L) {
     auto& s = script(L);
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
@@ -1305,6 +1366,7 @@ int inventory_count(lua_State* L) {
 #include "position_helpers.inc"
 #include "policy_helpers.inc"
 #include "inventory_snapshots.inc"
+#include "ability_helpers.inc"
 
 int world_map_marker(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "map_marker takes no arguments");
@@ -9907,6 +9969,31 @@ int audio_post(lua_State* L) {
     lua_pushnumber(L, static_cast<double>(playing_id));
     return 1;
 }
+int audio_post_banked(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "game audio requires ServerCommands=1")) return failure(L, why);
+    if (lua_gettop(L) != 2 || lua_type(L, 1) != LUA_TSTRING || lua_type(L, 2) != LUA_TSTRING)
+        return failure(L, "expected a sound effect name and bank name");
+    size_t n = 0, m = 0;
+    const auto* event = lua_tolstring(L, 1, &n);
+    const auto* bank = lua_tolstring(L, 2, &m);
+    const std::string_view ev(event, n), bk(bank, m);
+    if (!audio_banks::permitted(ev, bk))
+        return failure(L, "expected lowercase sfx_ names or the one-shot thunder event and its bank");
+    const auto& r = s.owner.requirements;
+    if (!r.audio_post_banked) return failure(L, "sound bank playback unavailable");
+    uint32_t playing_id = 0;
+    std::string detail;
+    bool ok;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = r.audio_post_banked(r.user, ev, bk, playing_id, detail);
+    }
+    if (!ok || !playing_id) return failure(L, detail.empty() ? "sound event refused" : detail.c_str());
+    lua_pushnumber(L, playing_id);
+    lua_pushlstring(L, detail.data(), detail.size());
+    return 2;
+}
 int audio_stop(lua_State* L) {
     auto& s = script(L);
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
@@ -10862,6 +10949,9 @@ void setup_modules(lua_State* L, int globals) {
                 lua_pushcfunction(L, equipment_equip); lua_setfield(L, -2, "equip");
                 lua_pushcfunction(L, equipment_unequip); lua_setfield(L, -2, "unequip");
             }
+            if (script(L).manifest.lua_api >= 10 && !script(L).console) {
+                lua_pushcfunction(L, equipment_has_item); lua_setfield(L, -2, "has_item");
+            }
             lua_newtable(L);
             lua_pushcfunction(L, equipment_call); lua_setfield(L, -2, "__call");
             lua_pushboolean(L, false); lua_setfield(L, -2, "__metatable");
@@ -11523,6 +11613,13 @@ void setup_modules(lua_State* L, int globals) {
                 }
                 if (script(L).manifest.lua_api >= 8) {
                     lua_newtable(L);
+                    if (script(L).manifest.lua_api >= 10 && !script(L).console) {
+                        lua_pushcfunction(L, combat_action); lua_setfield(L, -2, "action");
+                        if (script(L).changes_allowed) {
+                            lua_pushcfunction(L, combat_damage_actor); lua_setfield(L, -2, "damage_actor");
+                            lua_pushcfunction(L, combat_damage_result); lua_setfield(L, -2, "damage_result");
+                        }
+                    }
                     lua_pushcfunction(L, combat_damage_dealt_scale); lua_setfield(L, -2, "damage_dealt_scale");
                     lua_pushcfunction(L, combat_damage_taken_scale); lua_setfield(L, -2, "damage_taken_scale");
                     lua_pushcfunction(L, combat_attack_speed_scale); lua_setfield(L, -2, "attack_speed_scale");
@@ -11555,6 +11652,9 @@ void setup_modules(lua_State* L, int globals) {
                     lua_pushcfunction(L, audio_observed_events); lua_setfield(L, -2, "observed_events");
                     if (script(L).changes_allowed && !script(L).console) {
                         lua_pushcfunction(L, audio_post); lua_setfield(L, -2, "post");
+                        if (script(L).manifest.lua_api >= 10) {
+                            lua_pushcfunction(L, audio_post_banked); lua_setfield(L, -2, "post_banked");
+                        }
                         lua_pushcfunction(L, audio_stop); lua_setfield(L, -2, "stop");
                         lua_pushcfunction(L, audio_set_rtpc); lua_setfield(L, -2, "set_rtpc");
                         lua_pushcfunction(L, audio_set_state); lua_setfield(L, -2, "set_state");

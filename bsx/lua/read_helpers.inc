@@ -741,6 +741,7 @@ int game_actors(lua_State* L) {
         lua_rawseti(L, -2, ++pushed);
     };
     for (const auto& a : snap.actors) push_actor_row(a, nullptr);
+    if (s.manifest.lua_api >= 10) number_field(L, "age_ms", static_cast<double>(snap.age_ms));
     number_field(L, "total", static_cast<double>(snap.total_count));
     lua_pushboolean(L, snap.truncated ? 1 : 0); lua_setfield(L, -2, "truncated");
     number_field(L, "sequence", static_cast<double>(snap.sequence));

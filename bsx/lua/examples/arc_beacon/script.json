@@ -1,0 +1,7 @@
+{
+  "name": "Arc Beacon",
+  "version": "1.4.1",
+  "lua_api": 10,
+  "uses": ["snapshots", "ui", "combat", "physics", "server_commands"],
+  "changes": true
+}

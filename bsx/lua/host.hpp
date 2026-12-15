@@ -211,6 +211,32 @@ struct DyeTexturePaletteEntry {
     uint32_t texture_set_count = 0;
 };
 
+struct ActionWindow {
+    float start, end;
+    uint8_t tag, padding[3];
+};
+
+// HP values are thousandths. -1 means the corresponding read was unavailable.
+struct DamageResult {
+    enum class State { Pending, Stale, Unavailable, Rejected, Applied, Fault, NoScope };
+    State state = State::Pending;
+    uint32_t target = 0;
+    int64_t before = -1, after = -1;
+    bool dead = false;
+    const char* fault_stage = nullptr; // Static diagnostic label only.
+    uint32_t wait_ms = 0;
+    bool requested_pass = false;
+};
+
+struct ActionSample {
+    uint32_t actor_key = 0;
+    float elapsed = 0.0f;
+    float duration = 0.0f;
+    bool attack = false, recovery = false;
+    uint8_t count = 0;
+    std::array<ActionWindow, 64> windows{};
+};
+
 struct WorldSnapshot {
     uint64_t sequence = 0;
     std::uintptr_t controlled = 0;
@@ -257,6 +283,7 @@ struct WorldSnapshot {
     float weather_wind_direction = 0.0f;
     float weather_wind_speed = 0.0f;
     std::vector<SnapshotActor> actors;
+    uint64_t age_ms = 0;
 };
 
 struct StatSnapshot {
@@ -425,6 +452,7 @@ enum class Wave21EventKind : uint32_t {
     InteractionRequest = 17,
 };
 
+inline constexpr uint32_t ability_damage_flag = 32u;
 struct Wave21EventRecord {
     Wave21EventKind kind = Wave21EventKind::FishingResult;
     uint32_t u32_a = 0;
@@ -1730,6 +1758,12 @@ struct Requirements {
     bool (*despawn_owned_prop)(void*, uint64_t spawn_owner, uint32_t actor_key, std::string& error) = nullptr;
     bool (*clear_owned_props)(void*, uint64_t spawn_owner, uint32_t& out_count, std::string& error) = nullptr;
     bool (*list_owned_props)(void*, uint64_t spawn_owner, std::vector<SpawnedPropInfo>& out) = nullptr;
+    bool (*read_action)(void*, uint8_t layer, ActionSample& out, std::string& error) = nullptr;
+    bool (*queue_damage)(void*, uint64_t owner, uint32_t source, uint32_t target, uint32_t hp,
+                         uint32_t& ticket, std::string& error) = nullptr;
+    bool (*damage_result)(void*, uint64_t owner, uint32_t ticket, DamageResult& out) = nullptr;
+    bool (*audio_post_banked)(void*, std::string_view event, std::string_view bank,
+                              uint32_t& playing_id, std::string& detail) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

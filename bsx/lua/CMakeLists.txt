@@ -53,6 +53,13 @@ set_target_properties(bsx_luajit_static PROPERTIES IMPORTED_LOCATION "${lj_lib}"
 add_dependencies(bsx_luajit_static bsx_luajit_build)
 
 add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp world_service.cpp json_module.cpp filesystem.cpp i18n.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp)
+# Embed trusted helpers so they share the sandbox and cannot be replaced by a script file.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua")
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/abilities.lua" BSX_ABILITIES)
+# Split at paragraph boundaries to stay below MSVC's single literal limit.
+string(REPLACE "\n\n" "\n\n)BSX_LUA\"\nR\"BSX_LUA(" BSX_ABILITIES "${BSX_ABILITIES}")
+configure_file(cmake/abilities.hpp.in abilities_embedded.hpp @ONLY)
+target_include_directories(bsx_lua_host PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_include_directories(bsx_lua_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 target_link_libraries(bsx_lua_host PRIVATE bsx_luajit_static bcrypt advapi32 winmm windowscodecs ole32)
 target_compile_features(bsx_lua_host PUBLIC cxx_std_17)
@@ -61,7 +68,7 @@ target_compile_definitions(bsx_lua_host PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 set_target_properties(bsx_lua_host PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 
 enable_language(ASM_MASM)
-add_library(bsx_lua_policy_detours STATIC policy_detours.cpp policy_detours.asm)
+add_library(bsx_lua_policy_detours STATIC policy_detours.cpp policy_detours.asm damage_pass.asm)
 target_link_libraries(bsx_lua_policy_detours PUBLIC bsx_lua_host)
 set_target_properties(bsx_lua_policy_detours PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 add_library(bsx_lua MODULE plugin.cpp cdal_adapter.cpp vfx_runtime.cpp camera_input_runtime.cpp hud_runtime.cpp blood_physics_runtime.cpp havok_powers_runtime.cpp combat_anim_runtime.cpp photo_pose_runtime.cpp)
@@ -111,6 +118,15 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_smart_town_sprint COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/smart_town_sprint" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_smart_town_sprint PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "smart_town_sprint \\(Smart Town Sprint\\): on")
+    add_test(NAME bsx_lua_run_action_inspector COMMAND bsx_lua_run
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/action_inspector" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_action_inspector PROPERTIES PASS_REGULAR_EXPRESSION "Layer 0 recovery")
+    add_test(NAME bsx_lua_run_arc_beacon COMMAND bsx_lua_run
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/arc_beacon" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_arc_beacon PROPERTIES PASS_REGULAR_EXPRESSION "Arc Beacon.*on"
+        FAIL_REGULAR_EXPRESSION "shortcut unavailable|last error|needs Changes approval")
+    add_test(NAME bsx_lua_abilities COMMAND "${lj_build}/src/luajit.exe"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/abilities.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_effect_examples COMMAND "${lj_build}/src/luajit.exe"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/effect_examples.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_run_mock_multi_file_kit COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/multi_file_kit" --mock-world --fast --seconds 1)
@@ -164,7 +180,7 @@ if(CDAL_BUILD_TESTS)
                  use_item use_item_after quick_potion
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
-                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 bus_service console dev_bridge keys cosave i18n diagnostics)
+                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 api10 bus_service console dev_bridge keys cosave i18n diagnostics)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")
         set_tests_properties(bsx_lua_${case} PROPERTIES TIMEOUT 20)

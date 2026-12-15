@@ -138,6 +138,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "vfx_handle",
     "game.vfx",
     "game.combat",
+    "game.targeting",
+    "game.abilities",
+    "cast",
+    "game.projectiles",
+    "shot",
     "game.audio",
     "game.render",
     "game.blood",
@@ -435,7 +440,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "combat_damage",
       "payload": "BsxCombatDamageEvent",
-      "doc": "Payload BsxCombatDamageEvent (Observed HP change delivered on FRAME (Lua API 7+; Safe tier).): { amount, raw_delta, is_heal, target_key, attacker_key, is_player_target, is_player_attacker, realm, ... }",
+      "doc": "Payload BsxCombatDamageEvent (Observed HP change delivered on FRAME (Lua API 7+; Safe tier).): { amount, raw_delta, is_ability, is_heal, target_key, attacker_key, is_player_target, is_player_attacker, ... }",
       "status": "preview",
       "statusNote": "Public Alpha passive gameplay event (lua_api: 7+)."
     },
@@ -779,6 +784,24 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.physics",
       "type": "BsxPhysics",
       "doc": "Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.",
+      "category": "game"
+    },
+    {
+      "name": "game.targeting",
+      "type": "BsxTargeting",
+      "doc": "Safe, Lua API 10+",
+      "category": "game"
+    },
+    {
+      "name": "game.abilities",
+      "type": "BsxAbilities",
+      "doc": "Safe, Lua API 10+",
+      "category": "game"
+    },
+    {
+      "name": "game.projectiles",
+      "type": "BsxProjectiles",
+      "doc": "Changes approval, Lua API 10+",
       "category": "game"
     },
     {
@@ -15302,6 +15325,556 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       ]
     },
     {
+      "name": "game.combat.action",
+      "category": "game.combat",
+      "detail": "(layer?, include_windows?) -> BsxActionSample?, string?",
+      "doc": "Read a controlled actor animation layer. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "insert": "game.combat.action(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Animation tags cannot establish skill identity, release or hit success.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "layer?",
+          "type": "integer",
+          "doc": "0 (default) or 1"
+        },
+        {
+          "name": "include_windows?",
+          "type": "boolean",
+          "doc": "Include individual tag windows, default false"
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxActionSample?",
+          "name": "sample",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.combat.damage_actor",
+      "category": "game.combat",
+      "detail": "(actor_key, hp, source_key) -> integer?, string?",
+      "doc": "Queue HP damage through a requested or periodic server status update. Check hostility and visibility first. Requires SnapshotProvider=1 and ServerCommands=1. Changes approval, Lua API 10+.",
+      "insert": "game.combat.damage_actor(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the ticket for a stored HP change and observe death separately.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Target key, different from the controlled actor."
+        },
+        {
+          "name": "hp",
+          "type": "integer",
+          "doc": "Whole HP, 1..100000."
+        },
+        {
+          "name": "source_key",
+          "type": "integer",
+          "doc": "Must match the controlled actor."
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "ticket",
+          "doc": "Accepted for processing. Read damage_result for the outcome."
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.combat.damage_result",
+      "category": "game.combat",
+      "detail": "(ticket) -> BsxDamageResult?, string?",
+      "doc": "Read a recent damage ticket from this script load. Requires SnapshotProvider=1 and ServerCommands=1. Changes approval, Lua API 10+.",
+      "insert": "game.combat.damage_result(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the ticket for a stored HP change and observe death separately.",
+      "requires": {
+        "uses": [
+          "snapshots",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1",
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "ticket",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxDamageResult?",
+          "name": "result",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.combat.watch_actions",
+      "category": "game.combat",
+      "detail": "(layer, callback) -> BsxHandle?, string?",
+      "doc": "Observe sampled transitions on FRAME. First sample establishes a baseline. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "insert": "game.combat.watch_actions(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Animation tags cannot establish skill identity, release or hit success.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "layer",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "callback",
+          "type": "fun(phase:\"enter\"|\"restart\"|\"recovery\"|\"exit\", sample:BsxActionSample)",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxHandle?",
+          "name": "subscription",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.equipment.has_item",
+      "category": "game.equipment",
+      "detail": "(item_key, slot_tag?) -> boolean?, string?",
+      "doc": "Check a serialized item definition key in the equipped slots. Unreadable rows return nil. Safe, Lua API 10+.",
+      "insert": "game.equipment.has_item(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [
+          "inventory",
+          "definitions"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "item_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "slot_tag?",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "equipped",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.targeting.acquire",
+      "category": "game.targeting",
+      "detail": "(opts?) -> BsxSelectedTarget?, string?",
+      "doc": "Find the nearest eligible actor in a bounded snapshot. Requires SnapshotProvider=1. Safe, Lua API 10+.",
+      "insert": "game.targeting.acquire(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "opts?",
+          "type": "BsxTargetOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxSelectedTarget?",
+          "name": "target",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.abilities.new",
+      "category": "game.abilities",
+      "detail": "(opts?) -> BsxCast?, string?",
+      "doc": "Create a script-local cast controller with monotonic timing. Safe, Lua API 10+.",
+      "insert": "game.abilities.new(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "opts?",
+          "type": "BsxAbilityOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxCast?",
+          "name": "cast",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "cast:begin",
+      "category": "cast",
+      "detail": "() -> boolean?, string?",
+      "doc": "Start charging in a ready world. Safe, Lua API 10+.",
+      "insert": "cast:begin()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "started",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "cast:release",
+      "category": "cast",
+      "detail": "(request) -> boolean?, string?",
+      "doc": "Try one release. Callback must return true on acceptance. Safe, Lua API 10+.",
+      "insert": "cast:release(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "request",
+          "type": "fun(elapsed:number):boolean?,string?",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "accepted",
+          "doc": "false while waiting, nil on refusal"
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "cast:tick",
+      "category": "cast",
+      "detail": "(request) -> boolean?, string?",
+      "doc": "Try one due channel tick without catching up missed intervals. Safe, Lua API 10+.",
+      "insert": "cast:tick(",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "request",
+          "type": "fun(elapsed:number):boolean?,string?",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "accepted",
+          "doc": "false while waiting, nil on refusal"
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "cast:cancel",
+      "category": "cast",
+      "detail": "() -> boolean?, string?",
+      "doc": "End a cast and preserve any earned cooldown. Safe, Lua API 10+.",
+      "insert": "cast:cancel()",
+      "tier": "safe",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Check the returned value and reason before continuing a cast.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "stopped",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.projectiles.launch_vfx",
+      "category": "game.projectiles",
+      "detail": "(opts) -> BsxVisualShot?, string?",
+      "doc": "Launch a client visual toward a visible hostile or optionally straight ahead. Requires SnapshotProvider=1 and a matched socket. Changes approval, Lua API 10+.",
+      "insert": "game.projectiles.launch_vfx(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage.",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxVisualShotOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxVisualShot?",
+          "name": "shot",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "shot:step",
+      "category": "shot",
+      "detail": "() -> \"pending\"|\"flying\"|\"contact\"|\"proximity\"|\"miss\"|nil, BsxRaycastSegmentResult|BsxShotEndpoint|string|nil",
+      "doc": "Advance one visual segment on FRAME. Contact is a physics observation. Proximity is an actor estimate. Changes approval, Lua API 10+.",
+      "insert": "shot:step()",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "\"pending\"|\"flying\"|\"contact\"|\"proximity\"|\"miss\"|nil",
+          "name": "state",
+          "doc": ""
+        },
+        {
+          "type": "BsxRaycastSegmentResult|BsxShotEndpoint|string|nil",
+          "name": "contact_endpoint_or_reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "shot:cancel",
+      "category": "shot",
+      "detail": "() -> boolean?, string?",
+      "doc": "Stop just this visual. Changes approval, Lua API 10+.",
+      "insert": "shot:cancel()",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Client VFX and segment contacts only. No native projectile or damage.",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "stopped",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "game.combat.damage_dealt_scale",
       "category": "game.combat",
       "detail": "() -> number?, string?",
@@ -16908,6 +17481,52 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "type": "string?",
           "name": "reason",
           "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.audio.post_banked",
+      "category": "game.audio",
+      "detail": "(event, bank) -> integer?, string",
+      "doc": "Post a game sound effect. If missing, request its file-backed bank and retry once. Requires ServerCommands=1. Changes approval, Lua API 10+.",
+      "insert": "game.audio.post_banked(",
+      "tier": "changes",
+      "luaApi": "Lua API 10+",
+      "status": "preview",
+      "statusNote": "Experimental API 10. Requests a named game sound bank on demand. Check the playing ID and listen in game.",
+      "requires": {
+        "uses": [
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 10
+      },
+      "params": [
+        {
+          "name": "event",
+          "type": "string",
+          "doc": "Lowercase sfx_ event name or env_oneshot_thunder_2d_common."
+        },
+        {
+          "name": "bank",
+          "type": "string",
+          "doc": "Lowercase sfx_ bank name without path or extension, or env_oneshot_thunder_2d for that thunderclap."
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "playing_id",
+          "doc": "Acceptance does not guarantee audible playback."
+        },
+        {
+          "type": "string",
+          "name": "detail",
+          "doc": "Resident, bank status, or reason for failure."
         }
       ]
     },
@@ -25581,7 +26200,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "raw_delta",
           "type": "string",
-          "doc": "Exact signed decimal HP delta passed to StatusComponent::ApplyStatDelta (negative = damage, positive = heal)."
+          "doc": "Signed stat delta, or the observed HP change for ability damage, in thousandths."
+        },
+        {
+          "name": "is_ability",
+          "type": "boolean",
+          "doc": "True for a confirmed damage_actor loss. Skip these when triggering abilities from damage."
         },
         {
           "name": "is_heal",
@@ -26117,6 +26741,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "base": "",
       "doc": "",
       "fields": [
+        {
+          "name": "age_ms?",
+          "type": "integer",
+          "doc": "Snapshot age from game.actors() on Lua API 10+"
+        },
         {
           "name": "total",
           "type": "integer",
@@ -30848,6 +31477,21 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": "Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls."
         },
         {
+          "name": "targeting",
+          "type": "BsxTargeting",
+          "doc": "Safe, Lua API 10+"
+        },
+        {
+          "name": "abilities",
+          "type": "BsxAbilities",
+          "doc": "Safe, Lua API 10+"
+        },
+        {
+          "name": "projectiles",
+          "type": "BsxProjectiles",
+          "doc": "Changes approval, Lua API 10+"
+        },
+        {
           "name": "photo",
           "type": "BsxPhoto",
           "doc": "Lua API 9+, native Photo Studio posing, expressions, look-at, 19-bone gizmo/IK, cloth/wind, local time scale, and studio lights."
@@ -31814,6 +32458,355 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         },
         {
           "name": "sz",
+          "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxActionWindow": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "tag",
+          "type": "integer",
+          "doc": "Raw tag byte"
+        },
+        {
+          "name": "start_time",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "end_time",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "doc": "Inside the window at sample time"
+        }
+      ]
+    },
+    "BsxActionSample": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "windows?",
+          "type": "BsxActionWindow[]",
+          "doc": "Up to 64 copied windows when requested"
+        },
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "layer",
+          "type": "integer",
+          "doc": "0 or 1"
+        },
+        {
+          "name": "elapsed",
+          "type": "number",
+          "doc": "Position in the sampled clip"
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "progress",
+          "type": "number",
+          "doc": "Normalized position 0..1"
+        },
+        {
+          "name": "attack",
+          "type": "boolean",
+          "doc": "The clip has an attack tag"
+        },
+        {
+          "name": "recovery",
+          "type": "boolean",
+          "doc": "An attack has a matching recovery window at the sampled position"
+        }
+      ]
+    },
+    "BsxDamageResult": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "state",
+          "type": "\"pending\"|\"applied\"|\"rejected\"|\"stale\"|\"unavailable\"|\"fault\"|\"no_scope\"",
+          "doc": ""
+        },
+        {
+          "name": "before_hp?",
+          "type": "number",
+          "doc": "Stored server HP in displayed units, when readable."
+        },
+        {
+          "name": "after_hp?",
+          "type": "number",
+          "doc": "Immediate stored server HP after the request, when readable."
+        },
+        {
+          "name": "dead_flag?",
+          "type": "boolean",
+          "doc": "Sampled flag only. Observe death separately."
+        },
+        {
+          "name": "fault_stage?",
+          "type": "string",
+          "doc": "Last operation on a native fault. The HP change may already have happened."
+        },
+        {
+          "name": "wait_ms?",
+          "type": "integer",
+          "doc": "Time from queueing to the HP call for an applied or rejected request."
+        },
+        {
+          "name": "pass?",
+          "type": "'requested'|'periodic'",
+          "doc": "Which server status pass handled the HP call."
+        }
+      ]
+    },
+    "BsxTargetOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key?",
+          "type": "integer",
+          "doc": "Restrict to this key"
+        },
+        {
+          "name": "require_lock?",
+          "type": "boolean",
+          "doc": "Require a recent matching target observation"
+        },
+        {
+          "name": "max_distance?",
+          "type": "number",
+          "doc": "Metres, default 35"
+        },
+        {
+          "name": "max_age_ms?",
+          "type": "number",
+          "doc": "Maximum age of both snapshots, default 250"
+        },
+        {
+          "name": "hostile?",
+          "type": "boolean",
+          "doc": "Require hostility, default true"
+        },
+        {
+          "name": "line_of_sight?",
+          "type": "boolean",
+          "doc": "Require a clear ray, default true"
+        },
+        {
+          "name": "use_aggro?",
+          "type": "boolean",
+          "doc": "Allow positive aggro toward the player for neutral or unknown normal actors. Allies remain excluded."
+        },
+        {
+          "name": "aim_angle?",
+          "type": "number",
+          "doc": "0..90 degrees around forward aim. Prefer alignment, then distance. Zero disables selection."
+        }
+      ]
+    },
+    "BsxSelectedTarget": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "source_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "distance",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "age_ms",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxAbilityOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "cooldown?",
+          "type": "number",
+          "doc": "Seconds from the last accepted request"
+        },
+        {
+          "name": "charge_time?",
+          "type": "number",
+          "doc": "Seconds before the first request"
+        },
+        {
+          "name": "channel_interval?",
+          "type": "number",
+          "doc": "Set for a channel instead of a single release"
+        },
+        {
+          "name": "max_duration?",
+          "type": "number",
+          "doc": "Maximum seconds from begin, default 30"
+        }
+      ]
+    },
+    "BsxVisualShotOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "path",
+          "type": "string",
+          "doc": "Loaded effect path"
+        },
+        {
+          "name": "socket",
+          "type": "string",
+          "doc": "Exact live socket name"
+        },
+        {
+          "name": "speed?",
+          "type": "number",
+          "doc": "Metres per second, default 30"
+        },
+        {
+          "name": "actor_key?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "max_distance?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "max_age_ms?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "require_lock?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "fallback_forward?",
+          "type": "boolean",
+          "doc": "Use camera or actor heading on an empty search, leveling downward pitch. Off by default. Incompatible with actor_key or require_lock=true."
+        },
+        {
+          "name": "use_aggro?",
+          "type": "boolean",
+          "doc": "Also check aggro for normal actors with neutral or unknown allegiance."
+        },
+        {
+          "name": "aim_angle?",
+          "type": "number",
+          "doc": "Restrict automatic selection to 0..90 degrees off forward. Zero plus fallback_forward gives manual aim."
+        },
+        {
+          "name": "hit_radius?",
+          "type": "number",
+          "doc": "Optional swept actor test in metres (0.05..2). A proximity result is an estimate."
+        },
+        {
+          "name": "homing?",
+          "type": "boolean",
+          "doc": "Track only the launch target, within the travel budget. Enables a default 0.8 metre hit radius."
+        }
+      ]
+    },
+    "BsxVisualShot": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "source_key",
+          "type": "integer",
+          "doc": "Controlled actor at launch"
+        },
+        {
+          "name": "target_key",
+          "type": "integer",
+          "doc": "Intended actor at launch, or zero for a forward visual. Contact is independent."
+        },
+        {
+          "name": "fallback_reason?",
+          "type": "string",
+          "doc": "Reason no actor was selected for a forward visual"
+        }
+      ]
+    },
+    "BsxShotEndpoint": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Estimated actor for proximity, zero on a miss"
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
           "type": "number",
           "doc": ""
         }

@@ -188,6 +188,10 @@ MODULE_FIELDS = {
     "open_panel": ["function game.ui.open_panel("],
     "in_cutscene": ["function game.in_cutscene("],
     "equipment_snapshot": ["function game.equipment_snapshot("],
+    "action": ["function game.combat.action("],
+    "damage_actor": ["function game.combat.damage_actor("],
+    "damage_result": ["function game.combat.damage_result("],
+    "has_item": ["function game.equipment.has_item("],
     "count": ["function game.inventory.count("],
     "list": ["function game.inventory.list(", "function game.stats.list("],
     "find": [
@@ -412,6 +416,7 @@ MODULE_FIELDS = {
     "observed_objects": ["function game.audio.observed_objects("],
     "observed_events": ["function game.audio.observed_events("],
     "post": ["function game.audio.post("],
+    "post_banked": ["function game.audio.post_banked("],
     "stop": ["function game.audio.stop("],
     "set_rtpc": ["function game.audio.set_rtpc("],
     "set_state": ["function game.audio.set_state("],
@@ -773,7 +778,7 @@ def test_luajit_whitelist_is_reviewed_when_it_changes():
 def test_included_helper_sources_are_classified():
     includes = set(re.findall(r'^#include "([^"]+\.inc)"', source("modules.cpp"), re.MULTILINE))
     assert includes == {"request_helpers.inc", "read_helpers.inc", "position_helpers.inc",
-                        "policy_helpers.inc", "inventory_snapshots.inc", "rule_helpers.inc"}
+                        "policy_helpers.inc", "inventory_snapshots.inc", "rule_helpers.inc", "ability_helpers.inc"}
     rule_helpers = source("rule_helpers.inc")
     # Rule handles are built from a method table, not lua_setfield registrations on modules.
     methods = set(re.findall(r'\{"(\w+)", rule_\w+\}', rule_helpers))
@@ -1015,6 +1020,27 @@ def test_coverage_checks_detect_missing_and_new_names():
     with pytest.raises(AssertionError):
         assert_event_coverage(sandbox, source("host.cpp"),
                               meta.replace("---@field replayed boolean", "---@field removed boolean"))
+
+
+def test_embedded_ability_signatures_and_tiers():
+    from cdal_tools.bsx_api_export import parse_bsx_lua
+
+    embedded = set(re.findall(r"^function (game\.\w+\.\w+)\(", source("abilities.lua"), re.MULTILINE))
+    embedded.update(re.findall(r"^    function ((?:cast|shot):\w+)\(", source("abilities.lua"), re.MULTILINE))
+    assert embedded == {"game.combat.watch_actions", "game.targeting.acquire", "game.abilities.new",
+                        "game.projectiles.launch_vfx", "cast:begin", "cast:release", "cast:tick",
+                        "cast:cancel", "shot:step", "shot:cancel"}
+    functions = {f["name"]: f for f in parse_bsx_lua(META)["functions"]}
+    requirements = {name: fn["requires"] for name, fn in functions.items()}
+    for name in embedded | {"game.combat.action", "game.equipment.has_item"}:
+        entry = requirements[name]
+        assert functions[name]["status"] == "preview"
+        assert entry["minApi"] == 10 and not entry["native"]
+        assert entry["changes"] == name.startswith(("game.projectiles.", "shot:"))
+        assert "server_commands" not in entry["uses"]
+        if name.startswith(("game.combat.", "game.targeting.", "game.projectiles.")):
+            assert entry["uses"] == ["snapshots"] and entry["ini"] == ["[Lua] SnapshotProvider=1"]
+    assert requirements["game.equipment.has_item"]["uses"] == ["inventory", "definitions"]
 
 
 def test_bsx_api_export_matches_studio_catalog():

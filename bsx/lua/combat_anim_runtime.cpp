@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "combat_anim_runtime.hpp"
+#include "action_reader.hpp"
 #include "cutscene_handle.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
@@ -799,10 +800,10 @@ bool seh_inspect_layer_attack_phase(std::uintptr_t char_ctrl, uint8_t layer_idx,
             // PF-107: Classify strict attack swings ONLY on attack-specific tags (0x0C, 0x0D,
             // 0x13, 0x14). Never treat 0x0F (MoveCancel) or 0x10 (EvadeCancel) as attacks:
             // combat walk, strafe, guard, and dodge actions carry those tags.
-            if (tid == 0x0Cu || tid == 0x0Du || tid == 0x13u || tid == 0x14u) {
+            if (action_reader::attack_tag(tid)) {
                 has_attack_tag = true;
             }
-            if ((tid == 0x0Au || tid == 0x0Cu || tid == 0x0Du || tid == 0x0Fu || tid == 0x10u) &&
+            if (action_reader::cancel_tag(tid) &&
                 curr_time >= st && curr_time <= et) {
                 in_cancel_span = true;
             }

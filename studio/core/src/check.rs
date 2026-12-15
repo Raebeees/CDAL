@@ -1181,8 +1181,8 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
                 }
             }
             "lua_api" => {
-                if !v.as_u64().is_some_and(|n| (1..=9).contains(&n)) {
-                    return Some("script.json \"lua_api\" must be an integer 1..9.".into());
+                if !v.as_u64().is_some_and(|n| (1..=10).contains(&n)) {
+                    return Some("script.json \"lua_api\" must be an integer 1..10.".into());
                 }
             }
             "changes" | "native" | "data_only" => {
@@ -1352,7 +1352,13 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let uses_i18n = lua_text.contains("bsx.i18n.")
         || lua_text.contains("\"language_changed\"")
         || lua_text.contains("'language_changed'");
-    let uses_snap = lua_text.contains("game.actors")
+    let action_helpers = [
+        "game.combat.action(", "game.combat.watch_actions", "game.targeting.acquire",
+        "game.combat.damage_actor", "game.combat.damage_result",
+        "game.projectiles.launch_vfx",
+    ];
+    let uses_action_snapshot = action_helpers.iter().any(|name| lua_text.contains(name));
+    let uses_snap = uses_action_snapshot || lua_text.contains("game.actors")
         || lua_text.contains("game.player_state")
         || lua_text.contains("game.stats.read")
         || lua_text.contains("game.position")
@@ -1417,6 +1423,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.interaction.auto_pickup")
         || lua_text.contains("game.combat.set_")
         || lua_text.contains("game.combat.hitstop")
+        || lua_text.contains("game.combat.damage_actor")
+        || lua_text.contains("game.combat.damage_result")
         || lua_text.contains("game.combat.clear_stat_bonuses")
         || lua_text.contains("game.buffs.apply")
         || lua_text.contains("game.buffs.remove")
@@ -1452,7 +1460,6 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.physics.vortex_step")
         || lua_text.contains("game.physics.antigrav_pulse")
         || lua_text.contains("game.physics.apply_bone_impulse")
-        || lua_text.contains("game.vfx.")
         || lua_text.contains("game.tweaks.set_")
         || lua_text.contains("game.tweaks.revert_")
         || has_tweaks;
@@ -1592,6 +1599,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         .iter()
         .any(|ch| lua_text.contains(&format!("\"{ch}\"")) || lua_text.contains(&format!("'{ch}'")));
     let uses_changes = uses_server_cmd
+        || lua_text.contains("game.vfx.spawn")
+        || lua_text.contains("game.vfx.stop_all")
+        || lua_text.contains("game.projectiles.launch_vfx")
         || lua_text.contains("game.input.set_capture")
         || lua_text.contains("game.appearance.apply_preset")
         || lua_text.contains("game.hooks.add")
@@ -1613,6 +1623,23 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let mut api_locs: Vec<String> = vec!["script.json".into()];
     let mut tier_errs: Vec<String> = Vec::new();
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
+    if api < 10 && (uses_action_snapshot || lua_text.contains("game.equipment.has_item")
+        || lua_text.contains("game.abilities.new") || lua_text.contains("game.audio.post_banked")) {
+        api_errs.push("Combat action samples, targeting, equipment checks, abilities, VFX projectiles and on-demand sound banks require Lua API 10.".into());
+        api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
+        api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item", "game.abilities.new", "game.audio.post_banked"]));
+    }
+    if s.needs_ids.is_empty() && api >= 10 {
+        if uses_action_snapshot && !lua_uses_has(&s.uses, "snapshots") {
+            api_errs.push("Action samples, targeting and visual shots need snapshots in uses.".into());
+            api_locs.extend(find_lua_locs(&lua_sources, &action_helpers));
+        }
+        if lua_text.contains("game.equipment.has_item") && (!lua_uses_has(&s.uses, "inventory")
+            || !lua_uses_has(&s.uses, "definitions")) {
+            api_errs.push("game.equipment.has_item needs inventory and definitions in uses.".into());
+            api_locs.extend(find_lua_locs(&lua_sources, &["game.equipment.has_item"]));
+        }
+    }
     if uses_api9 && api < 9 {
         api_errs.push("Lua API 9 helpers (game.blood, game.physics, game.photo, camera rig/offset/turn_speed, gamepad_camera, native HUD controls, and API 9 hook channels) require \"lua_api\": 9".into());
         api_locs.extend(find_lua_locs(&lua_sources, &[
@@ -1701,6 +1728,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     if uses_changes && (!s.changes || api < 3) {
         tier_errs.push("game.stats.add / game.world / game.gameplay.set_* / game.movement.set_* / game.camera.set_* / game.appearance / game.ui.open_panel / game.ui.set_menu_time_scale / game.vfx / game.equipment / game.inventory.add|remove / game.request require \"lua_api\": 3+ and \"changes\": true".into());
         tier_locs.extend(find_lua_locs(&lua_sources, &[
+            "game.vfx.spawn", "game.vfx.stop_all", "game.projectiles.launch_vfx",
             "game.stats.add", "game.equipment.equip", "game.equipment.unequip",
             "game.world.set_", "game.world.reset_", "game.world.teleport",
             "game.gameplay.set_", "game.movement.set_", "game.camera.set_",
@@ -1715,7 +1743,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.physics.apply_ragdoll_impulse", "game.physics.blast_ragdolls", "game.physics.wake_area",
             "game.physics.break_radius", "game.physics.blast_bodies", "game.physics.vortex_step",
             "game.physics.antigrav_pulse", "game.physics.apply_bone_impulse",
-            "game.vfx.", "game.render.set_", "game.render.reset_",
+            "game.render.set_", "game.render.reset_",
             "game.inventory.add", "game.inventory.remove",
             "game.request.", "game.weather.scale_", "game.weather.reset_",
             "game.photo.play_pose", "game.photo.stop_pose", "game.photo.set_",
@@ -1739,7 +1767,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.physics.apply_ragdoll_impulse", "game.physics.blast_ragdolls", "game.physics.wake_area",
             "game.physics.break_radius", "game.physics.blast_bodies", "game.physics.vortex_step",
             "game.physics.antigrav_pulse", "game.physics.apply_bone_impulse",
-            "game.vfx.", "game.render.set_", "game.render.reset_",
+            "game.render.set_", "game.render.reset_",
             "game.inventory.add", "game.inventory.remove",
         ]));
     }
@@ -2266,6 +2294,23 @@ mod tests {
         assert_eq!(api9_ok.items.iter().find(|i| i.id == "manifest").map(|i| i.state), Some(State::Ok));
         assert_eq!(api9_ok.items.iter().find(|i| i.id == "lua_api").map(|i| i.state), Some(State::Ok));
         assert_eq!(api9_ok.items.iter().find(|i| i.id == "lua_tiers").map(|i| i.state), Some(State::Ok));
+
+        std::fs::write(dir.join("main.lua"),
+            "game.audio.post_banked('sfx_cast','sfx_magic')\n").unwrap();
+        let bank = run(&cat, &dir).unwrap();
+        assert_eq!(bank.items.iter().find(|i| i.id == "lua_api").unwrap().state, State::Fail);
+
+        // API 10 visuals use live snapshots and Changes approval without a server queue.
+        std::fs::write(dir.join("main.lua"),
+            "game.combat.action(1)\ngame.vfx.catalog('spark')\ngame.projectiles.launch_vfx{}\n").unwrap();
+        let old_api = run(&cat, &dir).unwrap();
+        assert_eq!(old_api.items.iter().find(|i| i.id == "lua_api").unwrap().state, State::Fail);
+        std::fs::write(dir.join("script.json"),
+            r#"{"name":"Api10Test","version":"1","lua_api":10,"changes":true,"uses":["snapshots"]}"#).unwrap();
+        let visual = run(&cat, &dir).unwrap();
+        for id in ["manifest", "lua_api", "lua_tiers"] {
+            assert_eq!(visual.items.iter().find(|i| i.id == id).unwrap().state, State::Ok);
+        }
 
         // CRLF line continuation in Lua strings passes syntax check cleanly.
         std::fs::write(dir.join("main.lua"), "local s = \"hello\\\r\nworld\"\n").unwrap();
