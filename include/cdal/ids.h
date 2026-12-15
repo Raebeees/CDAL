@@ -5414,5 +5414,7 @@
 #define CDAL_ID_ActorComponents_Knowledge 6547u /* offset */
 #define CDAL_ID_MiniMapIcon_Shown 6548u /* offset */
 #define CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_vftable 6549u /* vtable */
+#define CDAL_ID_InputMapContext_AttachLayer 6550u /* function */
+#define CDAL_ID_InputMapContext_DetachLayer 6551u /* function */
 
 #endif /* CDAL_IDS_H */

@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **Database (`6550`-`6551`)**: Added `InputMapContext::AttachLayer` (`6550`, `cdal-dev/CDAL#27`) and `InputMapContext::DetachLayer` (`6551`, `cdal-dev/CDAL#28`) for **Gamepad Zoom Remake**, resolved offline on `1.0.0.3999` and `1.0.0.4014` with `"debuginput"` vtable-slot (`find_ptr`) game-code proofs and wildcarded fallback byte signatures.
 - **[BSX Overlay](bsx/overlay/README.md#reshade-and-widget-versioning)** draws a fallback pointer in Edit mode when ReShade accepts clicks but ignores the request to show the cursor. Pin & Play and F10 behavior are unchanged.
 
 - **CDAL Studio & `port-scan` dual-build false positives ([PF-150](docs/pitfalls/README.md#pf-150-studio-check-and-port-scan-flagged-dual-build-code-and-win32-export-hooks))**: Fixed Studio `Check` and `port-scan` reporting non-CDAL `#else` / `#ifndef KC_CDAL` branches in `DllMain` and `.rc` files, `.uibin`/`.uibinary` layout assets, constant `SYSTEM_DLLS` arrays passed to `LoadLibrary`, offline `packaging/` scripts, and `MH_CreateHook` calls on same-file `GetProcAddress` Win32 system DLL exports (along with `MH_Initialize()` when no game hooks remain).

@@ -539,6 +539,120 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6550,
+      "name": "InputMapContext::AttachLayer",
+      "kind": "function",
+      "description": "Derived layered InputContext virtual method (vtable 0x61091A8 slot 19, +0x98 on 1.0.0.3999 and 1.0.0.4014; distinct from base InputContext::vftable 414 slot 19 at 0x328F650 on 1.0.0.4014): void(InputMapContext* context RCX, InputLayer* layer RDX), two register arguments, no stack arguments. Searches the raw layer pointer array at context+0x3F8 (count at +0x400, capacity at +0x404) for layer and returns early if already present. Otherwise calls its group-activation helper (0x32989C0 -> 0xE660410 on 1.0.0.4014), which increments each referenced group's count at group+0x24, marks layer+0x30 = 1 and inserts/Shell-sorts newly active groups into context+0x3E8 by int32(group+0x20), then appends layer to context+0x3F8 and sets dirty byte context+0x419 = 1. Takes no lock and does not null-check context or layer; native input/UI thread only, and layer must stay alive until detached. Note that initial BaseGroup registration (0x32A8590) and BaseGroup reload (slot 21, 0x32A5C30) inline this body and call the helper directly, so hooking AttachLayer observes virtual slot +0x98 callers only. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.2976 and 1.0.0.3576); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#27).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "void",
+        "arguments": [
+          {
+            "name": "context",
+            "type": "ptr"
+          },
+          {
+            "name": "layer",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "none",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "str debuginput",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 0x18",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8D 99 ?? ?? ?? ?? 48 8B FA 8B 53 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: derived InputMapContext vtable slot 19 (+0x98), three slots past slot 16 (debuginput)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8D 99 ?? ?? ?? ?? 48 8B FA 8B 53 08 45 33 C0 48 8B F1 85 D2 74 ?? 4C 8B 0B",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: fallback byte signature without func_start or find_ptr for InputMapContext::AttachLayer"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The unique string \"debuginput\" identifies slot 16 (+0x80) of the derived layered InputContext vtable (0x61091A8 on 1.0.0.3999 and 1.0.0.4014); find_ptr locates its sole vtable slot pointer, and slot +0x18 (vtable +0x98, slot 19) points to this layer-attachment method with verified prologue and array-search entry bytes.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6551,
+      "name": "InputMapContext::DetachLayer",
+      "kind": "function",
+      "description": "Derived layered InputContext virtual method (vtable 0x61091A8 slot 20, +0xA0 on 1.0.0.3999 and 1.0.0.4014; distinct from base InputContext::vftable 414 slot 20 at 0x328F810 on 1.0.0.4014): void(InputMapContext* context RCX, InputLayer* layer RDX), two register arguments, no stack arguments. Called by InputLayer destructors (vtable 0x6109188, dtor 0x3297960 on 1.0.0.4014) and layer-detach paths. Searches context+0x3F8 (count at +0x400) for layer; when found, decrements each referenced group's count at group+0x24 from layer+0x40 (count at +0x48), resets every 0x80-byte action entry in group+0x28 (count at +0x30) via 0x3290680 and 0x3290A50 when a group count hits zero, clears layer+0x30 = 0, removes the inactive group from context+0x3E8 preserving sorted order, and swap-removes layer from context+0x3F8. Unconditionally sets dirty byte context+0x419 = 1 before returning even when layer is absent or the list is empty. Takes no lock and does not null-check context; native input/UI thread only. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.2976 and 1.0.0.3576); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#28).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "void",
+        "arguments": [
+          {
+            "name": "context",
+            "type": "ptr"
+          },
+          {
+            "name": "layer",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "none",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "str debuginput",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr 0x20",
+            "expect 40 56 41 57 48 83 EC ?? 48 8B F1 45 33 FF 8B 89 ?? ?? ?? ?? 85 C9 0F 84"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: derived InputMapContext vtable slot 20 (+0xA0), four slots past slot 16 (debuginput)"
+        },
+        {
+          "pattern": "40 56 41 57 48 83 EC ?? 48 8B F1 45 33 FF 8B 89 ?? ?? ?? ?? 85 C9 0F 84 ?? ?? ?? ?? 4C 8B 86 ?? ?? ?? ?? 4C 89 64 24 ?? 4C 89 6C 24 ??",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999 and 1.0.0.4014: fallback byte signature without func_start or find_ptr for InputMapContext::DetachLayer"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The unique string \"debuginput\" identifies slot 16 (+0x80) of the derived layered InputContext vtable (0x61091A8 on 1.0.0.3999 and 1.0.0.4014); find_ptr locates its sole vtable slot pointer, and slot +0x20 (vtable +0xA0, slot 20) points to this layer-detachment method with verified prologue and count-check entry bytes.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

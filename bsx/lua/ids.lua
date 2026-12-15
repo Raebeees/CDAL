@@ -2032,6 +2032,8 @@
 ---| '"InputContext::vftable"'
 ---| '"InputKeyboard::HandleKeyEvent"'
 ---| '"InputMap::HashActionName"'
+---| '"InputMapContext::AttachLayer"'
+---| '"InputMapContext::DetachLayer"'
 ---| '"InspectAction::ReadBinary"'
 ---| '"InspectData::ReadBinary"'
 ---| '"Interaction::HasAvailableInteraction"'
@@ -7400,6 +7402,8 @@ local ids = {
     ["InputContext::vftable"] = "InputContext::vftable",
     ["InputKeyboard::HandleKeyEvent"] = "InputKeyboard::HandleKeyEvent",
     ["InputMap::HashActionName"] = "InputMap::HashActionName",
+    ["InputMapContext::AttachLayer"] = "InputMapContext::AttachLayer",
+    ["InputMapContext::DetachLayer"] = "InputMapContext::DetachLayer",
     ["InspectAction::ReadBinary"] = "InspectAction::ReadBinary",
     ["InspectData::ReadBinary"] = "InspectData::ReadBinary",
     ["Interaction::HasAvailableInteraction"] = "Interaction::HasAvailableInteraction",

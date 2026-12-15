@@ -21648,6 +21648,14 @@
     "6549": {
       "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::vftable",
       "kind": "vtable"
+    },
+    "6550": {
+      "name": "InputMapContext::AttachLayer",
+      "kind": "function"
+    },
+    "6551": {
+      "name": "InputMapContext::DetachLayer",
+      "kind": "function"
     }
   }
 }
