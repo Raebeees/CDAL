@@ -4,6 +4,13 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **BSX Lua / CoSave Proton Compatibility & Linux Script Approval ([PF-160](docs/pitfalls/README.md#pf-160-bsx-lua-and-cosave-rejected-wineproton-drive-and-host-mount-ancestors))**:
+  - Allowed Wine's `Z:` drive root and Linux host mount-point ancestors (`IO_REPARSE_TAG_MOUNT_POINT` via handle `FileAttributeTagInfo`) strictly above the sandbox root under Wine/Proton only in `bsx/lua/filesystem.cpp` and `bsx/src/cosave_io.cpp`; the sandbox root, every entry below it, Unix directory symlinks, and all native Windows paths keep strict reparse-point and hard-link rejection.
+  - Added Linux/Proton approval helpers `tools/Approve_BSX_scripts.sh` and standalone `tools/bsx-approve.py` (parity-checked against `tools/bsx-approve.ps1` and `cdal_tools bsx-approve`) and packaged them into the BSX release zip alongside `Approve BSX scripts.cmd` and `bsx-approve.ps1`.
+- **BSX Overlay & Lua UI Solo HUD Panel Mode & Null-Cursor Check**:
+  - Extended `bsx.ui.hud(title, opts)` with `solo`, `hide_when_closed`, and optional initial `w`/`h` dimensions (resizable while interactive, defaulting solo alpha to `0.94` when omitted), plus `panel:set_solo(bool)`, carried through unused `BSX_LUA_UI_HUD_CONFIG` fields (`int_value` flags and `color[0..1]` size) with zero ABI break to `BSX.Lua.UI/5`.
+  - When any non-paused solo HUD panel is active and the overlay is open, both the DX12 and ReShade paths hide the main BSX window while keeping all active HUD panels visible and showing a compact top-right **BSX Menu** / **X** bar (localized across all 15 languages, plus a **Hide Menu** button in the main window top bar) so players can always reach the main BSX overlay.
+  - Required `ci.hCursor != nullptr` alongside `CURSOR_SHOWING` in both the DX12 and ReShade cursor checks so `SetCursor(NULL)` does not suppress the overlay software cursor.
 - **`Update CDAL.cmd` (`tools/update-data.ps1`)**:
   - When CDAL is already the newest release, it now checks that BSX is the one from that release and offers to update it. `-AddBsx` installs BSX then too; before, it did nothing unless CDAL itself was installed or updated in the same run. A BSX newer than the release is left alone, the old files are backed up, and settings, approvals and the overlay switch stay as they are.
   - Added `-UninstallCdal`, which [removes CDAL and BSX](docs/guides/QUICKSTART.md#install-cdal) and leaves the ASI loader, other mods, their BSX plugins, site packs and per-save data. BSX scripts and settings stay unless you add `-DeleteUserFiles`. If a file is in use, everything is put back. It also turns off this game folder's automatic updates.

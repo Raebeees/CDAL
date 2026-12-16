@@ -41,6 +41,7 @@ void App::disable(const char* reason) {
     startup.cancel();
     open = false;
     play_through = false;
+    solo_show_main = false;
     deferred_refresh = false;
     if (!off.exchange(true)) {
         api.log(api.self, BSX_LOG_ERROR, reason);
@@ -315,6 +316,8 @@ void App::frame() {
         model = std::move(next_model);
         refreshed = now;
         has_hud.store(model_has_hud(model), std::memory_order_relaxed);
+        has_pinned_hud.store(model_has_pinned_hud(model), std::memory_order_relaxed);
+        has_solo_hud.store(model_has_solo_hud(model), std::memory_order_relaxed);
         has_toasts.store(!model.toasts.empty(), std::memory_order_relaxed);
         has_draws.store(!model.draws.empty(), std::memory_order_relaxed);
     }
@@ -349,6 +352,7 @@ void toggle_callback(uint32_t, const void*, void*) {
     if (app->off || !app->startup.ready()) { ++app->toggle_ignored; return; }
     if (!app->open.load(std::memory_order_relaxed)) {
         app->play_through = false;
+        app->solo_show_main = false;
         app->open = true;
         app->force_refresh.store(true, std::memory_order_release);
         app->force_locale_refresh.store(true, std::memory_order_release);
@@ -365,6 +369,7 @@ void toggle_callback(uint32_t, const void*, void*) {
     } else {
         app->open = false;
         app->play_through = false;
+        app->solo_show_main = false;
     }
     app->clear_input = true;
 }
@@ -376,6 +381,7 @@ void key_reset_callback(uint32_t, const void* data, void*) {
         ++app->key_resets;
         app->open = false;
         app->play_through = false;
+        app->solo_show_main = false;
         app->clear_input = true;
         return;
     }
@@ -385,6 +391,7 @@ void key_reset_callback(uint32_t, const void* data, void*) {
         if (!app->open.load(std::memory_order_relaxed)) {
             app->keep_visible = true;
             app->play_through = false;
+            app->solo_show_main = false;
             app->open = true;
             app->force_refresh.store(true, std::memory_order_release);
             app->force_locale_refresh.store(true, std::memory_order_release);
@@ -398,6 +405,7 @@ void key_reset_callback(uint32_t, const void* data, void*) {
         } else {
             app->open = false;
             app->play_through = false;
+            app->solo_show_main = false;
             app->capturing_hotkey = false;
             app->capture_is_overlay_toggle = false;
         }

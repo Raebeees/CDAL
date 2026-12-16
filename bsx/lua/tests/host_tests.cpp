@@ -501,6 +501,21 @@ void filesystem(const fs::path& root) {
     const auto status = h2.status();
     CHECK(std::any_of(status.begin(), status.end(), [](const auto& s) { return s.folder == "junction-script" && s.state.find("off: ") == 0; }));
     CHECK(RemoveDirectoryW((root / "junction-script").c_str()));
+    // Native Windows must keep rejecting IO_REPARSE_TAG_MOUNT_POINT ancestors above
+    // the sandbox root (with or without a trailing separator); only Wine allows them.
+    const auto mount_target = root / "mount-target";
+    put(mount_target / "nested/note.txt", "ok");
+    junction(root / "mount-ancestor", mount_target);
+    rejected = false;
+    try { Directory via_mount(root / "mount-ancestor/nested"); } catch (...) { rejected = true; }
+    CHECK(rejected);
+    rejected = false;
+    try { Directory via_mount_slash(fs::path((root / "mount-ancestor/nested").wstring() + L"\\")); }
+    catch (...) { rejected = true; }
+    CHECK(rejected);
+    CHECK(RemoveDirectoryW((root / "mount-ancestor").c_str()));
+    // A normal directory with a trailing separator still validates cleanly.
+    CHECK(Directory(fs::path((mount_target / "nested").wstring() + L"\\")).read("note.txt", 64) == "ok");
 }
 void memory(const fs::path& root) {
     script(root, "memory", R"lua(local t = {}; for i=1,100000 do t[i] = string.rep('x',4096)..i end)lua");

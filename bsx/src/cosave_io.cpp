@@ -9,6 +9,7 @@
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
+#include <vector>
 
 namespace bsx::cosave {
 namespace fs = std::filesystem;
@@ -37,24 +38,73 @@ struct Hash {
     void text(const std::string& value) { number(value.size()); add(value.data(), value.size()); }
     Digest finish() { Digest d{}; check(BCryptFinishHash(hash, d.data(), 32, 0) >= 0, "SHA-256 finish"); return d; }
 };
-void safe_path(const fs::path& path) {
-    // Refuse junctions/symlinks along the complete path, including BSX itself.
-    const fs::path abs = fs::absolute(path);
-    fs::path part = abs.root_path();
-    const fs::path rel = abs.relative_path();
-    if (!part.empty()) {
-        const auto attr = GetFileAttributesW(part.c_str());
-        if (attr != INVALID_FILE_ATTRIBUTES)
-            check(!(attr & FILE_ATTRIBUTE_REPARSE_POINT), "co-save reparse path refused");
+bool wine_runtime() {
+    static const bool value = [] {
+        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        return ntdll && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+    }();
+    return value;
+}
+bool wine_host_mount_ancestor(HANDLE h, const BY_HANDLE_FILE_INFORMATION& i) {
+    if (!wine_runtime() || !(i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+    FILE_ATTRIBUTE_TAG_INFO tag{};
+    return GetFileInformationByHandleEx(h, FileAttributeTagInfo, &tag, sizeof(tag)) &&
+           (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+           tag.ReparseTag == IO_REPARSE_TAG_MOUNT_POINT;
+}
+void check_path_component(const fs::path& part, bool allow_missing, bool allow_wine_mount_ancestor) {
+    const auto attr = GetFileAttributesW(part.c_str());
+    if (attr == INVALID_FILE_ATTRIBUTES) {
+        const DWORD err = GetLastError();
+        if (allow_missing && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return;
+        throw std::runtime_error("co-save path inaccessible");
     }
-    for (const auto& component : rel) {
-        if (component.empty() || component == L".") continue;
-        part /= component;
-        const auto attr = GetFileAttributesW(part.c_str());
-        if (attr == INVALID_FILE_ATTRIBUTES) {
-            const DWORD err = GetLastError();
-            check(err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND, "co-save path inaccessible");
-        } else check(!(attr & FILE_ATTRIBUTE_REPARSE_POINT), "co-save reparse path refused");
+    HANDLE h = CreateFileW(part.c_str(), FILE_READ_ATTRIBUTES,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+        FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    if (h == INVALID_HANDLE_VALUE) {
+        const DWORD err = GetLastError();
+        if (allow_missing && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return;
+        throw std::runtime_error("co-save path inaccessible");
+    }
+    BY_HANDLE_FILE_INFORMATION info{};
+    const bool got_info = GetFileInformationByHandle(h, &info) != 0;
+    const bool allowed_mount = got_info && allow_wine_mount_ancestor &&
+        (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 &&
+        wine_host_mount_ancestor(h, info);
+    CloseHandle(h);
+    check(got_info, "co-save path inaccessible");
+    const bool reparse = ((info.dwFileAttributes | attr) & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+    check(!reparse || allowed_mount, "co-save reparse path refused");
+}
+void safe_path(const fs::path& path, const fs::path& strict_from) {
+    // Refuse junctions/symlinks along the complete path, including BSX/cosave itself.
+    // Under Wine/Proton only, Wine's drive root and Linux host mount points
+    // (IO_REPARSE_TAG_MOUNT_POINT) strictly above strict_from are accepted.
+    const fs::path abs = fs::absolute(path);
+    const fs::path strict_abs = fs::absolute(strict_from);
+    std::vector<fs::path> components, strict_components;
+    for (const auto& c : abs.relative_path()) {
+        if (c.empty() || c == L".") continue;
+        components.push_back(c);
+    }
+    for (const auto& c : strict_abs.relative_path()) {
+        if (c.empty() || c == L".") continue;
+        strict_components.push_back(c);
+    }
+    bool under_strict = (abs.root_path() == strict_abs.root_path()) &&
+                        (components.size() >= strict_components.size());
+    for (std::size_t i = 0; under_strict && i < strict_components.size(); ++i) {
+        if (components[i] != strict_components[i]) under_strict = false;
+    }
+    const std::size_t strict_depth = under_strict ? strict_components.size() : 0;
+    fs::path part = abs.root_path();
+    if (!part.empty()) {
+        check_path_component(part, false, strict_depth > 0);
+    }
+    for (std::size_t i = 0; i < components.size(); ++i) {
+        part /= components[i];
+        check_path_component(part, true, i + 1 < strict_depth);
     }
 }
 bool safe_name(const std::string& name) {
@@ -74,8 +124,8 @@ Bytes envelope(const Target& t, const std::string& owner, const Digest& fp, cons
     const auto sum = digest(out); out.insert(out.end(), sum.begin(), sum.end());
     return out;
 }
-Loaded decode(const fs::path& file, const Target& t, const std::string& owner, const Digest& fp) {
-    safe_path(file);
+Loaded decode(const fs::path& file, const fs::path& strict_root, const Target& t, const std::string& owner, const Digest& fp) {
+    safe_path(file, strict_root);
     std::error_code ec;
     const auto length = fs::file_size(file, ec);
     if (ec) return {BSX_COSAVE_MISSING, {}};
@@ -114,9 +164,9 @@ bool target_from_path(const fs::path& path, Target& out) {
 }
 std::shared_ptr<Pair> Pair::open(const Target& t) {
     auto result = std::shared_ptr<Pair>(new Pair);
-    safe_path(t.directory);
+    safe_path(t.directory, t.directory);
     for (unsigned i=0;i<2;++i) {
-        const auto path = t.directory / filenames[i]; safe_path(path);
+        const auto path = t.directory / filenames[i]; safe_path(path, t.directory);
         auto handle = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                                   FILE_FLAG_SEQUENTIAL_SCAN | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
         check(handle != INVALID_HANDLE_VALUE, "native save pair unavailable or busy");
@@ -180,13 +230,13 @@ fs::path Store::directory(const Target& t, bool create) {
     check(!t.account.empty() && t.account.size() <= 20 && std::all_of(t.account.begin(),t.account.end(),
         [](char c) { return c>='0'&&c<='9'; }) && valid_slot(t.slot), "co-save target refused");
     const auto dir = root_ / t.account / ("slot" + std::to_string(t.slot));
-    safe_path(dir);
+    safe_path(dir, root_);
     if (create) fs::create_directories(dir);
-    safe_path(dir); return dir;
+    safe_path(dir, root_); return dir;
 }
 fs::path Store::write_temp(const Target& t, const std::string& owner, const Digest& fp, const Bytes& blob) {
     check(safe_name(owner), "co-save owner refused");
-    const auto path = directory(t,true) / (owner+".bin.tmp"); safe_path(path);
+    const auto path = directory(t,true) / (owner+".bin.tmp"); safe_path(path, root_);
     const auto bytes=envelope(t,owner,fp,blob);
     HANDLE h=CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
                          FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
@@ -199,7 +249,7 @@ fs::path Store::write_temp(const Target& t, const std::string& owner, const Dige
 void Store::commit(const fs::path& temporary) {
     auto final=temporary; final.replace_extension(); // owner.bin.tmp -> owner.bin
     const auto backup=fs::path(final.wstring()+L".prev");
-    safe_path(temporary); safe_path(final); safe_path(backup);
+    safe_path(temporary, root_); safe_path(final, root_); safe_path(backup, root_);
     if (fs::exists(final)) {
         check(ReplaceFileW(final.c_str(),temporary.c_str(),backup.c_str(),0,nullptr,nullptr)!=0, "co-save replace failed; previous generation retained");
     } else check(MoveFileExW(temporary.c_str(),final.c_str(),MOVEFILE_WRITE_THROUGH)!=0, "co-save publish failed");
@@ -207,9 +257,9 @@ void Store::commit(const fs::path& temporary) {
 Loaded Store::load(const Target& t, const std::string& owner, const Digest& fp) {
     check(safe_name(owner), "co-save owner refused");
     const auto file=directory(t,false)/(owner+".bin");
-    auto result=decode(file,t,owner,fp);
+    auto result=decode(file,root_,t,owner,fp);
     if(result.status==BSX_COSAVE_PRESENT) return result;
-    auto previous=decode(fs::path(file.wstring()+L".prev"),t,owner,fp);
+    auto previous=decode(fs::path(file.wstring()+L".prev"),root_,t,owner,fp);
     if(previous.status==BSX_COSAVE_PRESENT) return previous;
     return {static_cast<std::uint32_t>(result.status==BSX_COSAVE_MISMATCH || previous.status==BSX_COSAVE_MISMATCH ? BSX_COSAVE_MISMATCH : BSX_COSAVE_MISSING),{}};
 }
@@ -218,7 +268,7 @@ void Store::erase(const Target& t) {
     if(!fs::exists(dir)) return;
     // Flat owner files only. Never traverse a child directory/reparse point.
     for(const auto& file:fs::directory_iterator(dir)) {
-        safe_path(file.path()); check(file.is_regular_file(), "co-save deletion refused unexpected directory");
+        safe_path(file.path(), root_); check(file.is_regular_file(), "co-save deletion refused unexpected directory");
     }
     for(const auto& file:fs::directory_iterator(dir)) fs::remove(file.path());
     fs::remove(dir);

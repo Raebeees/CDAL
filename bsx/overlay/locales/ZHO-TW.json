@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "BSX 狀態",
   "banner.fg_warning": "影格生成已開啟: 覆蓋介面可能閃爍，請關閉影格生成以使用覆蓋介面",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(沒有符合的項目)",
   "widget.more_items": "... 還有 {count} 項 (在搜尋欄輸入以縮小範圍)",
   "widget.hotkey_press": "請按按鍵... (Esc=取消, Bksp=清除)",
-  "widget.hotkey_none": "無"
+  "widget.hotkey_none": "無",
+  "overlay.show_bsx_menu": "BSX 選單",
+  "overlay.solo_hide_menu": "隱藏選單"
 }

@@ -76,14 +76,18 @@ void draw(reshade::api::effect_runtime* runtime) {
         const bool menu_open = app->open.load();
         const bool menu_play = menu_open && app->play_through.load(std::memory_order_relaxed);
         const bool menu_interactive = menu_open && !menu_play;
-        const bool want_hud = app->has_hud.load();
+        const bool solo_hide_main = menu_open && app->has_solo_hud.load(std::memory_order_relaxed) &&
+                                    !app->solo_show_main.load(std::memory_order_relaxed);
+        const bool show_main_window = menu_open && !solo_hide_main;
+        const bool want_solo_bar = solo_hide_main && menu_interactive;
+        const bool want_hud = menu_open ? app->has_hud.load() : app->has_pinned_hud.load();
         const bool want_toasts = app->has_toasts.load();
         const bool want_draws = app->has_draws.load() || has_active_draws(app->api);
         if (!menu_interactive) {
             app->capturing_hotkey = false;
             app->capture_is_overlay_toggle = false;
         }
-        if (!menu_open && !want_hud && !want_toasts && !want_draws) return;
+        if (!show_main_window && !want_solo_bar && !want_hud && !want_toasts && !want_draws) return;
         // Probe ReShade's active ImGui font for representative glyphs of the active language.
         // ReShade owns its own font atlas (ReShade.ini); fall back Overlay chrome to ENG if missing.
         {
@@ -262,7 +266,7 @@ void draw(reshade::api::effect_runtime* runtime) {
             [] {
                 if (table->EndCombo) table->EndCombo();
             }};
-        if (menu_open) {
+        if (show_main_window) {
             bool open = true;
             const float bg_alpha = menu_play
                 ? (static_cast<float>(std::clamp(app->config.pinned_alpha, 20, 100)) / 100.0f)
@@ -294,31 +298,68 @@ void draw(reshade::api::effect_runtime* runtime) {
             if (!open) {
                 app->open = false;
                 app->play_through = false;
+                app->solo_show_main = false;
                 app->clear_input = true;
                 app->capturing_hotkey = false;
             }
         }
+        if (want_solo_bar) {
+            const float vw = table->GetIO().DisplaySize.x > 0.0f ? table->GetIO().DisplaySize.x : 1920.0f;
+            const float pill_x = (std::max)(vw - 16.0f, 16.0f);
+            table->SetNextWindowBgAlpha(0.90f);
+            table->SetNextWindowPos(ImVec2(pill_x, 16.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+            const ImGuiWindowFlags pill_flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                ImGuiWindowFlags_NoNav | ImGuiWindowFlags_AlwaysAutoResize |
+                ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings;
+            {
+                ScopedWindowEnd pill_guard{true};
+                if (table->Begin("###BSX solo bar", nullptr, pill_flags)) {
+                    const std::string raw_menu = std::string(tr(app->locale.display_index, StrId::OverlayShowBsxMenu)) + "##solo_show_main";
+                    const auto menu_lbl = shape_imgui_label(raw_menu.c_str());
+                    if (table->Button(menu_lbl.c_str(), ImVec2(0, 0))) {
+                        app->solo_show_main.store(true, std::memory_order_relaxed);
+                        app->force_refresh.store(true, std::memory_order_release);
+                    }
+                    table->SameLine(0.0f, -1.0f);
+                    if (table->Button("X##solo_close", ImVec2(0, 0))) {
+                        app->open = false;
+                        app->play_through = false;
+                        app->solo_show_main = false;
+                        app->clear_input = true;
+                        app->capturing_hotkey = false;
+                    }
+                }
+            }
+        }
         if (want_hud) {
-            auto begin_hud = [](const char* title, float alpha, float x, float y, bool interactive,
+            auto begin_hud = [](const char* title, float alpha, float x, float y, float w, float h, bool interactive,
                                 float* out_x, float* out_y) -> bool {
                 table->SetNextWindowBgAlpha(alpha);
                 if (x >= 0.0f && y >= 0.0f) table->SetNextWindowPos(ImVec2(x, y), ImGuiCond_FirstUseEver, ImVec2(0, 0));
                 else table->SetNextWindowPos(ImVec2(24.0f, 24.0f), ImGuiCond_FirstUseEver, ImVec2(0, 0));
+                const bool sized = (w > 0.0f || h > 0.0f);
+                if (sized) {
+                    table->SetNextWindowSize(ImVec2(w > 0.0f ? w : 420.0f, h > 0.0f ? h : 320.0f), ImGuiCond_FirstUseEver);
+                }
                 const ImGuiWindowFlags flags = interactive
-                    ? (ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing)
+                    ? (sized ? ImGuiWindowFlags_NoFocusOnAppearing
+                             : (ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing))
                     : (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                        ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
-                       ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+                       (sized ? 0 : ImGuiWindowFlags_AlwaysAutoResize) | ImGuiWindowFlags_NoFocusOnAppearing);
                 const auto shaped = shape_imgui_label(title);
                 const bool ok = table->Begin(shaped.c_str(), nullptr, flags);
-                if (ok && out_x && out_y && table->GetWindowPos) {
-                    const ImVec2 pos = table->GetWindowPos();
-                    *out_x = pos.x;
-                    *out_y = pos.y;
+                if (ok) {
+                    clamp_item_widths = sized;
+                    if (out_x && out_y && table->GetWindowPos) {
+                        const ImVec2 pos = table->GetWindowPos();
+                        *out_x = pos.x;
+                        *out_y = pos.y;
+                    }
                 }
                 return ok;
             };
-            auto end_hud = [] { table->End(); };
+            auto end_hud = [] { clamp_item_widths = false; table->End(); };
             draw_hud_panels(*app, widgets, begin_hud, end_hud);
         }
         if (want_toasts) {
@@ -456,7 +497,7 @@ void draw(reshade::api::effect_runtime* runtime) {
         // primitives never cover the pointer, even with no active script HUD.
         if (menu_interactive) {
             CURSORINFO ci{sizeof ci};
-            const bool os_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0;
+            const bool os_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0 && ci.hCursor != nullptr;
             if (draw_reshade_cursor(*table, app->is_interactive(), os_visible) && !cursor_fallback_logged) {
                 cursor_fallback_logged = true;
                 app->log("ReShade cursor fallback active (ImGui table 19191, copied IO).");

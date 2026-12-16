@@ -1,4 +1,6 @@
 tools/ghidra/*.sh text eol=lf
+tools/*.sh text eol=lf
+tools/bsx-approve.py text eol=lf
 tools/ghidra/*.java text eol=lf
 include/cdal/ids.h text eol=lf
 include/cdal/ids.hpp text eol=lf

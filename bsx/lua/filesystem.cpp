@@ -36,6 +36,29 @@ BY_HANDLE_FILE_INFORMATION info(HANDLE h) {
         denied("hard links are forbidden");
     return i;
 }
+bool wine_runtime() {
+    static const bool value = [] {
+        const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        return ntdll && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+    }();
+    return value;
+}
+// Proton launches the game through Wine's Z: drive. Wine reports that drive root and
+// Linux host mount points (for example /home and external libraries) as
+// IO_REPARSE_TAG_MOUNT_POINT entries, so a strict "no reparse point in any ancestor"
+// rule rejects every script below them. Proton can omit the reparse bit from
+// GetFileAttributesW for some host mount points while the opened handle still reports
+// the mount-point tag, so the handle tag is authoritative here. Path attributes are
+// still checked in directory() to catch Wine directory symlinks that report reparse
+// only through GetFileAttributesW. Accept those host ancestors only under Wine; the
+// sandbox root and everything below it still reject all reparse points.
+bool wine_host_mount_ancestor(HANDLE h, const BY_HANDLE_FILE_INFORMATION& i) {
+    if (!wine_runtime() || !(i.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) return false;
+    FILE_ATTRIBUTE_TAG_INFO tag{};
+    return GetFileInformationByHandleEx(h, FileAttributeTagInfo, &tag, sizeof(tag)) &&
+           (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+           tag.ReparseTag == IO_REPARSE_TAG_MOUNT_POINT;
+}
 bool move_file_replace_retry(const fs::path& src, const fs::path& dst) noexcept {
     for (int attempt = 0; attempt < 25; ++attempt) {
         if (MoveFileExW(src.c_str(), dst.c_str(), MOVEFILE_REPLACE_EXISTING)) return true;
@@ -59,7 +82,7 @@ HANDLE create_tmp_file_retry(const fs::path& path) noexcept {
 std::uint64_t size(const BY_HANDLE_FILE_INFORMATION& i) {
     return (std::uint64_t(i.nFileSizeHigh) << 32) | i.nFileSizeLow;
 }
-Handle directory(const fs::path& p, bool optional = false) {
+Handle directory(const fs::path& p, bool optional = false, bool allow_wine_mount_ancestor = false) {
     Handle h(CreateFileW(p.c_str(), FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr));
@@ -68,7 +91,14 @@ Handle directory(const fs::path& p, bool optional = false) {
         if (optional && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return h;
         denied("cannot open directory");
     }
-    if (!(info(h.value).dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) denied("not a directory");
+    BY_HANDLE_FILE_INFORMATION i{};
+    if (!GetFileInformationByHandle(h.value, &i)) denied("cannot inspect file handle");
+    const DWORD attributes = GetFileAttributesW(p.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES) denied("cannot inspect directory");
+    const bool reparse = ((i.dwFileAttributes | attributes) & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+    if (reparse && !(allow_wine_mount_ancestor && wine_host_mount_ancestor(h.value, i)))
+        denied("reparse points are forbidden");
+    if (!(i.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) denied("not a directory");
     return h;
 }
 std::vector<Handle> pin(const fs::path& absolute) {
@@ -77,11 +107,18 @@ std::vector<Handle> pin(const fs::path& absolute) {
     // Local drive paths only. UNC/network/device namespaces are not part of this tier.
     const auto root = absolute.root_name().wstring();
     if (root.size() != 2 || root[1] != L':') denied("a local drive root is required");
-    handles.push_back(directory(current));
+    std::vector<fs::path> components;
     for (const auto& component : absolute.relative_path()) {
+        if (component.empty()) continue;
         if (component == L"." || component == L"..") denied("dot path component");
-        current /= component;
-        handles.push_back(directory(current));
+        components.push_back(component);
+    }
+    // Components strictly above the sandbox root may be Wine host mount points; the
+    // root itself (final component) and all descendants keep the strict reparse check.
+    handles.push_back(directory(current, false, !components.empty()));
+    for (std::size_t idx = 0; idx < components.size(); ++idx) {
+        current /= components[idx];
+        handles.push_back(directory(current, false, idx + 1 < components.size()));
     }
     return handles;
 }

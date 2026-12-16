@@ -587,6 +587,25 @@ bool save_script_setting(const bsx_interface& api, const std::string& folder,
     if (!s || folder.empty() || key.empty()) return false;
     return s->set_entry(s->context, folder.c_str(), section.c_str(), key.c_str(), value.c_str()) == BSX_OK;
 }
+bool panel_hud_config(const bsx_lua_ui_panel_v5& p, HudPanelConfig& out) noexcept {
+    const uint32_t count = (std::min)(p.widget_count, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS));
+    for (uint32_t i = 0; i < count; ++i) {
+        const auto& w = p.widgets[i];
+        if (w.kind == BSX_LUA_UI_HUD_CONFIG) {
+            if (w.bool_value == 0) return false;
+            out = HudPanelConfig{};
+            out.alpha = (w.float_value >= 0.0f && w.float_value <= 1.0f) ? w.float_value : 0.45f;
+            out.x = w.min_value;
+            out.y = w.max_value;
+            out.solo = (w.int_value & BSX_LUA_UI_HUD_FLAG_SOLO) != 0;
+            out.hide_when_closed = (w.int_value & BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED) != 0;
+            out.w = (std::isfinite(w.color[0]) && w.color[0] >= 120.0f && w.color[0] <= 4096.0f) ? w.color[0] : 0.0f;
+            out.h = (std::isfinite(w.color[1]) && w.color[1] >= 80.0f && w.color[1] <= 4096.0f) ? w.color[1] : 0.0f;
+            return true;
+        }
+    }
+    return false;
+}
 template <typename PanelT, uint32_t MaxW>
 bool panel_is_hud_impl(const PanelT& p, float& alpha_out, float& x_out, float& y_out) noexcept {
     const uint32_t count = (std::min)(p.widget_count, MaxW);
@@ -615,9 +634,28 @@ bool panel_is_hud(const bsx_lua_ui_panel_v5& p, float& alpha_out, float& x_out, 
     return panel_is_hud_impl<bsx_lua_ui_panel_v5, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS)>(p, alpha_out, x_out, y_out);
 }
 bool model_has_hud(const Model& m) noexcept {
-    float a = 0.0f, x = 0.0f, y = 0.0f;
+    HudPanelConfig cfg{};
     for (const auto& p : m.script_panels) {
-        if (panel_is_hud(p, a, x, y)) return true;
+        if (panel_hud_config(p, cfg)) return true;
+    }
+    return false;
+}
+bool model_has_pinned_hud(const Model& m) noexcept {
+    HudPanelConfig cfg{};
+    for (const auto& p : m.script_panels) {
+        if (panel_hud_config(p, cfg) && !cfg.hide_when_closed) return true;
+    }
+    return false;
+}
+bool model_has_solo_hud(const Model& m) noexcept {
+    HudPanelConfig cfg{};
+    for (const auto& p : m.script_panels) {
+        if (!panel_hud_config(p, cfg) || !cfg.solo) continue;
+        bool paused = false;
+        for (const auto& sr : m.script_rows) {
+            if (sr.folder == p.owner) { paused = sr.is_paused; break; }
+        }
+        if (!paused) return true;
     }
     return false;
 }

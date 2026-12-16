@@ -57,8 +57,10 @@ bin64/
                         Language=auto follows the game's language, or set one of the 15 codes (ENG..ARA)
     bsx.log             written by BSX
     bsx.old.log         previous session's bsx.log, saved on startup
-    Approve BSX scripts.cmd  double-click to approve BSX Lua scripts that change the game
-    bsx-approve.ps1     what that file runs
+    Approve BSX scripts.cmd  double-click on Windows to approve BSX Lua scripts that change the game
+    bsx-approve.ps1     what Approve BSX scripts.cmd runs
+    Approve_BSX_scripts.sh   Linux/Proton launcher to approve BSX Lua scripts
+    bsx-approve.py      standalone Python 3 helper run by Approve_BSX_scripts.sh
     plugins/
       BSX.Lua.dll       BSX Lua (preview), in the BSX zip from 0.7.0 on
       BSX.Overlay.dll   optional F10 status overlay (preview), off by default

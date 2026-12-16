@@ -193,6 +193,10 @@ void handle_overlay_command(App& a, std::string_view cmd) {
         a.pending_keep_visible_save.store(true, std::memory_order_relaxed);
         return;
     }
+    if (cmd == "@solo_hide_menu") {
+        a.solo_show_main.store(false, std::memory_order_relaxed);
+        return;
+    }
     if (cmd.rfind("@pinned_alpha:", 0) == 0) {
         int val = a.config.pinned_alpha;
         const auto s = cmd.substr(14);
@@ -1510,6 +1514,11 @@ void contents(App& a, const WidgetsV1& ui) {
         (void)cmd_button(lang_btn.c_str(), "@open_lang");
         const std::string lang_full = a.locale.active_native + " (" + a.locale.active_code + ")";
         hover_tip(tr_fmt(lang, StrId::TopLangTip, {{"lang", lang_full}}));
+        if (a.has_solo_hud.load(std::memory_order_relaxed) && a.solo_show_main.load(std::memory_order_relaxed)) {
+            if (ui.same_line) ui.same_line();
+            const std::string hide_lbl = with_id(tr(lang, StrId::OverlaySoloHideMenu), "top_solo_hide");
+            (void)cmd_button(hide_lbl.c_str(), "@solo_hide_menu");
+        }
     }
     ui.pop_id();
     ui.separator();
@@ -2289,15 +2298,18 @@ void contents(App& a, const WidgetsV1& ui) {
     }
 }
 void draw_hud_panels(App& a, const WidgetsV1& ui,
-                     bool (*begin_window)(const char* title, float alpha, float x, float y, bool interactive, float* out_x, float* out_y),
+                     bool (*begin_window)(const char* title, float alpha, float x, float y, float w, float h, bool interactive, float* out_x, float* out_y),
                      void (*end_window)()) {
     if (!begin_window || !end_window) return;
+    const bool overlay_open = a.open.load(std::memory_order_relaxed);
     const bool interactive = a.is_interactive();
     rec_panel_id = 0; rec_widget_id = 0; rec_is_native = false;
     rec_expand_key.clear(); rec_button_cmd.clear(); rec_setting_key.clear(); rec_items_nul.clear();
     for (auto& panel : a.model.script_panels) {
-        float alpha = 0.45f, x = -1.0f, y = -1.0f;
-        if (!panel_is_hud(panel, alpha, x, y)) continue;
+        HudPanelConfig cfg{};
+        if (!panel_hud_config(panel, cfg)) continue;
+        if (cfg.hide_when_closed && !overlay_open) continue;
+        float alpha = cfg.alpha, x = cfg.x, y = cfg.y;
         // Keep the initial HUD storage key stable for this panel_id across live title translations.
         const auto pk_it = a.hud_panel_keys.emplace(panel.panel_id, hud_pos_key(panel.owner, panel.title)).first;
         const std::string& pos_key = pk_it->second;
@@ -2312,7 +2324,7 @@ void draw_hud_panels(App& a, const WidgetsV1& ui,
             std::to_string(panel.panel_id);
         ui.push_id(static_cast<int>(0x10000000u + (panel.panel_id & 0x0FFFFFFFull)));
         float out_x = -1.0f, out_y = -1.0f;
-        if (begin_window(win_title.c_str(), alpha, x, y, interactive, &out_x, &out_y)) {
+        if (begin_window(win_title.c_str(), alpha, x, y, cfg.w, cfg.h, interactive, &out_x, &out_y)) {
             draw_themed_lua_widgets(a, ui, panel);
             if (interactive && std::isfinite(out_x) && std::isfinite(out_y) &&
                 out_x >= 0.0f && out_y >= 0.0f && out_x <= 16384.0f && out_y <= 16384.0f) {

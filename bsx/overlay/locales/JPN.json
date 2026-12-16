@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "BSX 状態",
   "banner.fg_warning": "フレーム生成がオンです: オーバーレイがちらつく場合があります。オーバーレイを使うにはオフにしてください",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(一致する項目がありません)",
   "widget.more_items": "... 他 {count} 件 (検索欄に入力して絞り込み)",
   "widget.hotkey_press": "キーを押してください... (Esc=キャンセル, Bksp=クリア)",
-  "widget.hotkey_none": "なし"
+  "widget.hotkey_none": "なし",
+  "overlay.show_bsx_menu": "BSX メニュー",
+  "overlay.solo_hide_menu": "メニューを隠す"
 }

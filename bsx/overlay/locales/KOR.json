@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "BSX 상태",
   "banner.fg_warning": "프레임 생성이 켜져 있어요: 오버레이가 깜빡일 수 있으니 오버레이를 사용하려면 꺼 주세요",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(일치하는 항목 없음)",
   "widget.more_items": "... 외 {count}개 (검색창에 입력해 좁히기)",
   "widget.hotkey_press": "키를 누르세요... (Esc=취소, Bksp=지우기)",
-  "widget.hotkey_none": "없음"
+  "widget.hotkey_none": "없음",
+  "overlay.show_bsx_menu": "BSX 메뉴",
+  "overlay.solo_hide_menu": "메뉴 숨기기"
 }

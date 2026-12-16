@@ -149,5 +149,7 @@
   "widget.no_matching_items": "(no matching items)",
   "widget.more_items": "... {count} more (type in Search to narrow)",
   "widget.hotkey_press": "Press key... (Esc=cancel, Bksp=clear)",
-  "widget.hotkey_none": "None"
+  "widget.hotkey_none": "None",
+  "overlay.show_bsx_menu": "BSX Menu",
+  "overlay.solo_hide_menu": "Hide Menu"
 }

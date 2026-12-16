@@ -100,7 +100,11 @@ Limits: 64 KiB per owner blob, 128 registrations, 8 queued data jobs, 256 target
 epochs, 128 MiB per native file, 32 native pending filenames and a 30-second
 uncompleted read-witness timeout. Deletions coalesce separately so a full data
 queue cannot drop a tombstone. Reparse paths, noncanonical slots and unexpected
-co-save subdirectories are refused. File payload I/O runs on the worker;
+co-save subdirectories are refused (under Wine/Proton only, Wine's drive root
+and Linux host mount points with `IO_REPARSE_TAG_MOUNT_POINT` strictly above
+`BSX/cosave` or the save slot directory are accepted; the store root, slot
+directory, and everything below them keep strict reparse rejection, and native
+Windows behavior is unchanged). File payload I/O runs on the worker;
 bounded native identity reads, handle/metadata capture and plugin snapshots run
 at observation points. No worker invokes plugin or Lua callbacks.
 

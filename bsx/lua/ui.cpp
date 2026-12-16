@@ -443,9 +443,15 @@ void format_color_hex(const float (&c)[4], char (&out)[16]) noexcept {
 struct HudConfigSpec {
     bool has_config = false;
     bool is_hud = false;
+    bool has_solo = false;
+    bool solo = false;
+    bool has_hide_when_closed = false;
+    bool hide_when_closed = false;
     float alpha = 0.45f;
     float x = -1.0f;
     float y = -1.0f;
+    float w = -1.0f; // < 0 keeps existing; 0 selects auto-resize
+    float h = -1.0f;
 };
 
 struct PanelThemeSpec {
@@ -479,9 +485,13 @@ __declspec(noinline) const char* create_panel_locked(Script& s, const CleanText&
     panel.title.assign(title.data, title.len);
     panel.has_hud_config = hud.has_config;
     panel.is_hud = hud.is_hud;
+    panel.hud_solo = hud.solo;
+    panel.hud_hide_when_closed = hud.hide_when_closed;
     panel.hud_alpha = hud.alpha;
     panel.hud_x = hud.x;
     panel.hud_y = hud.y;
+    panel.hud_w = hud.w >= 0.0f ? hud.w : 0.0f;
+    panel.hud_h = hud.h >= 0.0f ? hud.h : 0.0f;
     s.owner.ui_panels.push_back(std::move(panel));
     return nullptr;
 }
@@ -501,9 +511,28 @@ __declspec(noinline) bool set_hud_locked(Script& s, const UiPanelRef& ref, const
     if (!p->has_hud_config && p->widgets.size() >= BSX_LUA_UI_V5_MAX_WIDGETS) return false;
     p->has_hud_config = true;
     p->is_hud = hud.is_hud;
+    if (hud.has_solo) p->hud_solo = hud.solo;
+    if (hud.has_hide_when_closed) p->hud_hide_when_closed = hud.hide_when_closed;
     if (hud.alpha >= 0.0f) p->hud_alpha = hud.alpha;
     if (hud.x >= -1.0f) p->hud_x = hud.x;
     if (hud.y >= -1.0f) p->hud_y = hud.y;
+    if (hud.w >= 0.0f) p->hud_w = hud.w;
+    if (hud.h >= 0.0f) p->hud_h = hud.h;
+    return true;
+}
+
+__declspec(noinline) bool set_solo_locked(Script& s, const UiPanelRef& ref, bool solo) {
+    std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
+    auto* p = find_panel_locked(s.owner, ref);
+    if (!p) return false;
+    if (!p->has_hud_config && p->widgets.size() >= BSX_LUA_UI_V5_MAX_WIDGETS) return false;
+    const bool had_config = p->has_hud_config;
+    p->has_hud_config = true;
+    p->hud_solo = solo;
+    if (solo && !p->is_hud) {
+        p->is_hud = true;
+        if (!had_config) p->hud_alpha = 0.94f;
+    }
     return true;
 }
 
@@ -2073,6 +2102,15 @@ int panel_set_hud(lua_State* L) {
     return 1;
 }
 
+int panel_set_solo(lua_State* L) {
+    const auto ref = *check_panel_ref(L);
+    auto& s = self(L);
+    if (s.stopping) return luaL_error(L, "script is stopping");
+    luaL_checktype(L, 2, LUA_TBOOLEAN);
+    lua_pushboolean(L, set_solo_locked(s, ref, lua_toboolean(L, 2) != 0) ? 1 : 0);
+    return 1;
+}
+
 void register_panel_type(lua_State* L) {
     if (luaL_newmetatable(L, "bsx.ui_panel")) {
         lua_newtable(L);
@@ -2116,6 +2154,7 @@ void register_panel_type(lua_State* L) {
             {"set_items", panel_set_items},
             {"set_title", panel_set_title},
             {"set_hud", panel_set_hud},
+            {"set_solo", panel_set_solo},
             {"clear", panel_clear},
             {"remove", panel_remove},
             {"active", panel_active},
@@ -2151,10 +2190,23 @@ int ui_hud_create(lua_State* L) {
     HudConfigSpec hud{};
     hud.has_config = true;
     hud.is_hud = true;
+    bool has_alpha = false;
     if (lua_gettop(L) >= 2 && !lua_isnil(L, 2)) {
         luaL_checktype(L, 2, LUA_TTABLE);
         lua_getfield(L, 2, "pinned");
         if (!lua_isnil(L, -1)) hud.is_hud = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "solo");
+        if (!lua_isnil(L, -1)) {
+            hud.has_solo = true;
+            hud.solo = lua_toboolean(L, -1) != 0;
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "hide_when_closed");
+        if (!lua_isnil(L, -1)) {
+            hud.has_hide_when_closed = true;
+            hud.hide_when_closed = lua_toboolean(L, -1) != 0;
+        }
         lua_pop(L, 1);
         lua_getfield(L, 2, "alpha");
         if (!lua_isnil(L, -1)) {
@@ -2162,6 +2214,7 @@ int ui_hud_create(lua_State* L) {
             if (!std::isfinite(a) || a < 0.0 || a > 1.0)
                 return luaL_error(L, "HUD alpha must be in [0, 1]");
             hud.alpha = static_cast<float>(a);
+            has_alpha = true;
         }
         lua_pop(L, 1);
         lua_getfield(L, 2, "x");
@@ -2180,7 +2233,24 @@ int ui_hud_create(lua_State* L) {
             hud.y = static_cast<float>(y);
         }
         lua_pop(L, 1);
+        lua_getfield(L, 2, "w");
+        if (!lua_isnil(L, -1)) {
+            const double w = luaL_checknumber(L, -1);
+            if (!std::isfinite(w) || (w != 0.0 && (w < 120.0 || w > 4096.0)))
+                return luaL_error(L, "HUD width must be 0 or in [120, 4096]");
+            hud.w = static_cast<float>(w);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, 2, "h");
+        if (!lua_isnil(L, -1)) {
+            const double h = luaL_checknumber(L, -1);
+            if (!std::isfinite(h) || (h != 0.0 && (h < 80.0 || h > 4096.0)))
+                return luaL_error(L, "HUD height must be 0 or in [80, 4096]");
+            hud.h = static_cast<float>(h);
+        }
+        lua_pop(L, 1);
     }
+    if (!has_alpha && hud.solo) hud.alpha = 0.94f;
     uint64_t id = 0;
     const char* err = create_panel_locked(s, title, hud, id);
     if (err) return luaL_error(L, "%s", err);
@@ -3927,6 +3997,8 @@ void Runtime::init_ui_service() {
                             hw.float_value = src.hud_alpha;
                             hw.min_value = src.hud_x;
                             hw.max_value = src.hud_y;
+                            hw.int_value = (src.hud_solo ? BSX_LUA_UI_HUD_FLAG_SOLO : 0) |
+                                           (src.hud_hide_when_closed ? BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED : 0);
                         }
                         for (std::size_t j = 0; j < src.widgets.size() && out_idx < BSX_LUA_UI_MAX_WIDGETS; ++j) {
                             const auto& ws = src.widgets[j];
@@ -4020,6 +4092,10 @@ void Runtime::init_ui_service() {
                             hw.float_value = src.hud_alpha;
                             hw.min_value = src.hud_x;
                             hw.max_value = src.hud_y;
+                            hw.int_value = (src.hud_solo ? BSX_LUA_UI_HUD_FLAG_SOLO : 0) |
+                                           (src.hud_hide_when_closed ? BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED : 0);
+                            hw.color[0] = src.hud_w;
+                            hw.color[1] = src.hud_h;
                         }
                         for (std::size_t j = 0; j < src.widgets.size() && out_idx < BSX_LUA_UI_V3_MAX_WIDGETS; ++j) {
                             const auto& ws = src.widgets[j];
@@ -4134,6 +4210,10 @@ void Runtime::init_ui_service() {
                             hw.float_value = src.hud_alpha;
                             hw.min_value = src.hud_x;
                             hw.max_value = src.hud_y;
+                            hw.int_value = (src.hud_solo ? BSX_LUA_UI_HUD_FLAG_SOLO : 0) |
+                                           (src.hud_hide_when_closed ? BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED : 0);
+                            hw.color[0] = src.hud_w;
+                            hw.color[1] = src.hud_h;
                         }
                         for (std::size_t j = 0; j < src.widgets.size() && out_idx < BSX_LUA_UI_V4_MAX_WIDGETS; ++j) {
                             const auto& ws = src.widgets[j];
@@ -4196,6 +4276,10 @@ void Runtime::init_ui_service() {
                             hw.float_value = src.hud_alpha;
                             hw.min_value = src.hud_x;
                             hw.max_value = src.hud_y;
+                            hw.int_value = (src.hud_solo ? BSX_LUA_UI_HUD_FLAG_SOLO : 0) |
+                                           (src.hud_hide_when_closed ? BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED : 0);
+                            hw.color[0] = src.hud_w;
+                            hw.color[1] = src.hud_h;
                         }
                         for (std::size_t j = 0; j < src.widgets.size() && out_idx < BSX_LUA_UI_V5_MAX_WIDGETS; ++j) {
                             const auto& ws = src.widgets[j];

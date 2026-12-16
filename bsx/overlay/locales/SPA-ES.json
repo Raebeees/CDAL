@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "Estado de BSX",
   "banner.fg_warning": "La generación de fotogramas está activada: el Overlay puede parpadear; desactívala para usarlo",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(sin elementos coincidentes)",
   "widget.more_items": "... {count} más (escribe en Buscar para filtrar)",
   "widget.hotkey_press": "Pulsa una tecla... (Esc=cancelar, Bksp=borrar)",
-  "widget.hotkey_none": "Ninguna"
+  "widget.hotkey_none": "Ninguna",
+  "overlay.show_bsx_menu": "Menú BSX",
+  "overlay.solo_hide_menu": "Ocultar menú"
 }

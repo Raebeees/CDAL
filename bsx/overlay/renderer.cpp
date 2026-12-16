@@ -1242,9 +1242,13 @@ struct Renderer {
         const bool menu_open = a.open.load();
         const bool menu_play = menu_open && a.play_through.load(std::memory_order_relaxed);
         const bool menu_interactive = !from_present && menu_open && !menu_play;
-        const bool want_hud = a.has_hud.load();
+        const bool solo_hide_main = menu_open && a.has_solo_hud.load(std::memory_order_relaxed) &&
+                                    !a.solo_show_main.load(std::memory_order_relaxed);
+        const bool show_main_window = menu_open && !solo_hide_main;
+        const bool want_hud = menu_open ? a.has_hud.load() : a.has_pinned_hud.load();
         const bool want_toasts = a.has_toasts.load();
         const bool want_draws = a.has_draws.load();
+        const bool want_solo_bar = solo_hide_main && menu_interactive;
         if (from_present) {
             auto& io = ImGui::GetIO();
             io.DisplaySize = ImVec2((std::max)(float(rect.right), 0.0f), (std::max)(float(rect.bottom), 0.0f));
@@ -1255,7 +1259,7 @@ struct Renderer {
             // Query OS cursor visibility read-only so no second arrow is drawn
             // when the game or desktop already displays the Windows cursor.
             CURSORINFO ci{sizeof ci};
-            const bool os_cursor_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0;
+            const bool os_cursor_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0 && ci.hCursor != nullptr;
             POINT pt{};
             const bool has_os_pos = GetCursorPos(&pt) && ScreenToClient(window, &pt);
             if (!menu_interactive) {
@@ -1266,7 +1270,7 @@ struct Renderer {
                                os_cursor_visible, has_os_pos, float(pt.x), float(pt.y));
         }
         ImGui::NewFrame();
-        if (menu_open || want_hud || want_toasts || want_draws) {
+        if (show_main_window || want_solo_bar || want_hud || want_toasts || want_draws) {
             const WidgetsV1 ui{
                 [](const char* text) { ImGui::TextUnformatted(shape_imgui_text(text).c_str()); },
                 [] { ImGui::Separator(); },
@@ -1364,7 +1368,7 @@ struct Renderer {
                 [](const char* label, char* data, size_t size) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return ImGui::InputText(s.c_str(), data, size, 0); },
                 [](const char* label, const char* preview) { const auto s = shape_imgui_label(label); const auto sp = shape_imgui_text(preview); fit_labeled_item_width(s.c_str()); return ImGui::BeginCombo(s.c_str(), sp.c_str(), 0); },
                 [] { ImGui::EndCombo(); }};
-            if (menu_open) {
+            if (show_main_window) {
                 bool open = true;
                 const float bg_alpha = menu_play
                     ? (static_cast<float>(std::clamp(a.config.pinned_alpha, 20, 100)) / 100.0f)
@@ -1384,31 +1388,65 @@ struct Renderer {
                 if (!open) {
                     a.open = false;
                     a.play_through = false;
+                    a.solo_show_main = false;
                     a.clear_input = true;
                     a.capturing_hotkey = false;
                 }
             }
+            if (want_solo_bar) {
+                const float pill_x = (std::max)(float(rect.right) - 16.0f, 16.0f);
+                ImGui::SetNextWindowBgAlpha(0.90f);
+                ImGui::SetNextWindowPos(ImVec2(pill_x, 16.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+                const ImGuiWindowFlags pill_flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                    ImGuiWindowFlags_NoNav | ImGuiWindowFlags_AlwaysAutoResize |
+                    ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoSavedSettings;
+                if (ImGui::Begin("###BSX solo bar", nullptr, pill_flags)) {
+                    const std::string raw_menu = std::string(tr(a.locale.display_index, StrId::OverlayShowBsxMenu)) + "##solo_show_main";
+                    const auto menu_lbl = shape_imgui_label(raw_menu.c_str());
+                    if (ImGui::Button(menu_lbl.c_str())) {
+                        a.solo_show_main.store(true, std::memory_order_relaxed);
+                        a.force_refresh.store(true, std::memory_order_release);
+                    }
+                    ImGui::SameLine(0.0f, -1.0f);
+                    if (ImGui::Button("X##solo_close")) {
+                        a.open = false;
+                        a.play_through = false;
+                        a.solo_show_main = false;
+                        a.clear_input = true;
+                        a.capturing_hotkey = false;
+                    }
+                }
+                ImGui::End();
+            }
             if (want_hud) {
-                auto begin_hud = [](const char* title, float alpha, float x, float y, bool interactive,
+                auto begin_hud = [](const char* title, float alpha, float x, float y, float w, float h, bool interactive,
                                     float* out_x, float* out_y) -> bool {
                     ImGui::SetNextWindowBgAlpha(alpha);
                     if (x >= 0.0f && y >= 0.0f) ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_FirstUseEver);
                     else ImGui::SetNextWindowPos(ImVec2(24.0f, 24.0f), ImGuiCond_FirstUseEver);
+                    const bool sized = (w > 0.0f || h > 0.0f);
+                    if (sized) {
+                        ImGui::SetNextWindowSize(ImVec2(w > 0.0f ? w : 420.0f, h > 0.0f ? h : 320.0f), ImGuiCond_FirstUseEver);
+                    }
                     const ImGuiWindowFlags flags = interactive
-                        ? (ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing)
+                        ? (sized ? ImGuiWindowFlags_NoFocusOnAppearing
+                                 : (ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing))
                         : (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                            ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
-                           ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+                           (sized ? 0 : ImGuiWindowFlags_AlwaysAutoResize) | ImGuiWindowFlags_NoFocusOnAppearing);
                     const auto shaped = shape_imgui_label(title);
                     const bool ok = ImGui::Begin(shaped.c_str(), nullptr, flags);
-                    if (ok && out_x && out_y) {
-                        const ImVec2 pos = ImGui::GetWindowPos();
-                        *out_x = pos.x;
-                        *out_y = pos.y;
+                    if (ok) {
+                        clamp_item_widths = sized;
+                        if (out_x && out_y) {
+                            const ImVec2 pos = ImGui::GetWindowPos();
+                            *out_x = pos.x;
+                            *out_y = pos.y;
+                        }
                     }
                     return ok;
                 };
-                auto end_hud = [] { ImGui::End(); };
+                auto end_hud = [] { clamp_item_widths = false; ImGui::End(); };
                 draw_hud_panels(a, ui, begin_hud, end_hud);
             }
             if (want_toasts) {
@@ -1555,14 +1593,14 @@ struct Renderer {
                                                      ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive());
             a.publish_pointer(io.MousePos.x, io.MousePos.y, io.MouseDown, ui_hov);
         }
-        ImGui::Render(); draw_ready = menu_open || want_hud || want_toasts || want_draws;
+        ImGui::Render(); draw_ready = show_main_window || want_solo_bar || want_hud || want_toasts || want_draws;
     }
     bool input(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam, intptr_t& result) {
         try {
             // Never take a.mutex here: Present may be waiting for GPU/driver
             // work, including messages dispatched on this very window thread.
             if (message == WM_KILLFOCUS || message == WM_NCDESTROY || (message == WM_ACTIVATEAPP && !wparam)) {
-                a.open = false; a.play_through = false; a.clear_input = true; input_events.reset();
+                a.open = false; a.play_through = false; a.solo_show_main = false; a.clear_input = true; input_events.reset();
                 if (message == WM_NCDESTROY) { win_ready = false; a.disable("off: overlay window destroyed"); }
                 return false;
             }
@@ -1577,7 +1615,7 @@ struct Renderer {
                 queued = input_events.push(copy_input_message(hwnd, message, wparam, lparam));
                 result = message == WM_UNICHAR || message == WM_XBUTTONDOWN || message == WM_XBUTTONUP || message == WM_XBUTTONDBLCLK ? TRUE : 0;
             } else return false;
-            if (!queued) { a.open = false; a.play_through = false; a.clear_input = true; a.log("Overlay input queue overflow; window closed and input reset."); }
+            if (!queued) { a.open = false; a.play_through = false; a.solo_show_main = false; a.clear_input = true; a.log("Overlay input queue overflow; window closed and input reset."); }
             return true;
         } catch (...) { a.disable("off: overlay input exception"); }
         return false;

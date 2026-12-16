@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "BSX 状态",
   "banner.fg_warning": "帧生成已开启: 覆盖层可能闪烁，请关闭帧生成以使用覆盖层",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(无匹配项)",
   "widget.more_items": "... 还有 {count} 项 (在搜索框中输入以筛选)",
   "widget.hotkey_press": "请按键... (Esc=取消, Bksp=清除)",
-  "widget.hotkey_none": "无"
+  "widget.hotkey_none": "无",
+  "overlay.show_bsx_menu": "BSX 菜单",
+  "overlay.solo_hide_menu": "隐藏菜单"
 }

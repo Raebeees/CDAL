@@ -155,7 +155,8 @@ struct App {
     LocaleState locale;
     std::atomic<bool> force_locale_refresh{false};
     std::atomic<bool> open{false}, keep_visible{false}, play_through{false};
-    std::atomic<bool> off{false}, has_hud{false}, has_toasts{false}, has_draws{false};
+    std::atomic<bool> off{false}, has_hud{false}, has_pinned_hud{false}, has_solo_hud{false}, solo_show_main{false};
+    std::atomic<bool> has_toasts{false}, has_draws{false};
     bool is_interactive() const noexcept {
         return open.load(std::memory_order_relaxed) && !play_through.load(std::memory_order_relaxed);
     }
@@ -208,7 +209,7 @@ void push_console_history(App&, std::string_view cmd);
 bool step_console_history(App&, int direction, char* buf, size_t cap);
 void contents(App&, const WidgetsV1&);
 void draw_hud_panels(App&, const WidgetsV1&,
-                     bool (*begin_window)(const char* title, float alpha, float x, float y, bool interactive, float* out_x, float* out_y),
+                     bool (*begin_window)(const char* title, float alpha, float x, float y, float w, float h, bool interactive, float* out_x, float* out_y),
                      void (*end_window)());
 void draw_toasts(App&,
                  bool (*begin_toast)(const char* id, float alpha, float right_x, float y, float* out_h),

@@ -35,7 +35,13 @@ existing FRAME event.
    to keep the overlay visible on screen as a click-through window while mouse and keyboard return
    to the game (`F10` then switches between **Edit** and **Play**, and `Shift+F10` hides/shows it).
    Dragged Mini HUD window positions save automatically to `BSX/plugins/BSX.Overlay.hud.ini` on the
-   game thread and restore on reload.
+   game thread and restore on reload. Scripts can also create solo floating HUD panels via
+   `bsx.ui.hud(title, { solo = true, hide_when_closed = true, w = 560, h = 840 })` or `panel:set_solo(true)`:
+   while any non-paused solo panel is active and the overlay is open, the main BSX window stays hidden
+   so the floating editor window has the screen (with a compact top-right **BSX Menu** / **X** bar to
+   reopen the main overlay at any time, and a **Hide Menu** button in the top bar to return to solo mode);
+   setting `w`/`h` makes the floating window resizable while interactive, and `hide_when_closed = true`
+   hides it when the overlay closes (while keeping it visible in click-through Play-Through mode).
 4. Only for an explicitly chosen experimental test, opt in with this in
    `BSX/plugins/BSX.Overlay.dll.ini` (remove `Enabled=1` to disable it next launch):
 

@@ -742,7 +742,7 @@ int main(int argc, char** argv) {
                 [](int) {}, [] {}
             };
             draw_hud_panels(hud_app, hud_widgets,
-                [](const char*, float, float x, float y, bool interactive, float* out_x, float* out_y) -> bool {
+                [](const char*, float, float x, float y, float, float, bool interactive, float* out_x, float* out_y) -> bool {
                     saw_hud_window = true;
                     saw_hud_interactive = interactive;
                     if (out_x && out_y) { *out_x = x; *out_y = y; }
@@ -755,7 +755,7 @@ int main(int argc, char** argv) {
             // Simulate dragging interactively: new position is recorded & marked dirty.
             hud_app.open = true;
             draw_hud_panels(hud_app, hud_widgets,
-                [](const char*, float, float, float, bool interactive, float* out_x, float* out_y) -> bool {
+                [](const char*, float, float, float, float, float, bool interactive, float* out_x, float* out_y) -> bool {
                     saw_hud_interactive = interactive;
                     if (out_x && out_y) { *out_x = 180.5f; *out_y = 240.0f; }
                     return true;
@@ -772,12 +772,94 @@ int main(int argc, char** argv) {
             restored.hud_positions = load_hud_positions(hud_ini);
             static float restored_x = -1.0f, restored_y = -1.0f;
             draw_hud_panels(restored, hud_widgets,
-                [](const char*, float, float x, float y, bool, float*, float*) -> bool {
+                [](const char*, float, float x, float y, float, float, bool, float*, float*) -> bool {
                     restored_x = x; restored_y = y;
                     return true;
                 },
                 [] {});
             CHECK(restored_x > 180.0f && restored_x < 181.0f && restored_y == 240.0f);
+
+            // Solo HUD panel: hide_when_closed, initial w/h, paused owner suppression, and @solo_hide_menu.
+            {
+                App solo_app;
+                bsx_lua_ui_panel_v5 sp{};
+                sp.panel_id = 88;
+                strcpy_s(sp.owner, "crimson_body");
+                strcpy_s(sp.title, "CrimsonBody");
+                sp.widget_count = 2;
+                sp.widgets[0].kind = BSX_LUA_UI_HUD_CONFIG;
+                sp.widgets[0].bool_value = 1;
+                sp.widgets[0].float_value = 0.94f;
+                sp.widgets[0].min_value = -1.0f;
+                sp.widgets[0].max_value = -1.0f;
+                sp.widgets[0].int_value = BSX_LUA_UI_HUD_FLAG_SOLO | BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED;
+                sp.widgets[0].color[0] = 560.0f;
+                sp.widgets[0].color[1] = 840.0f;
+                sp.widgets[1].widget_id = 101;
+                sp.widgets[1].kind = BSX_LUA_UI_TEXT;
+                strcpy_s(sp.widgets[1].label, "Sculpt");
+                solo_app.model.script_panels.push_back(sp);
+                solo_app.model.script_rows.push_back({"crimson_body", "CrimsonBody", "on", true, false});
+
+                HudPanelConfig hcfg{};
+                CHECK(panel_hud_config(sp, hcfg));
+                CHECK(hcfg.solo && hcfg.hide_when_closed && hcfg.w == 560.0f && hcfg.h == 840.0f);
+                CHECK(model_has_hud(solo_app.model));
+                CHECK(!model_has_pinned_hud(solo_app.model));
+                CHECK(model_has_solo_hud(solo_app.model));
+
+                // Paused solo script must not hide the main BSX window.
+                solo_app.model.script_rows[0].is_paused = true;
+                CHECK(!model_has_solo_hud(solo_app.model));
+                solo_app.model.script_rows[0].is_paused = false;
+                CHECK(model_has_solo_hud(solo_app.model));
+
+                // Closed overlay hides hide_when_closed solo HUD.
+                static int drawn_count = 0;
+                static float drawn_w = 0.0f, drawn_h = 0.0f;
+                drawn_count = 0; drawn_w = 0.0f; drawn_h = 0.0f;
+                solo_app.open = false;
+                draw_hud_panels(solo_app, hud_widgets,
+                    [](const char*, float, float, float, float w, float h, bool, float*, float*) -> bool {
+                        ++drawn_count; drawn_w = w; drawn_h = h; return true;
+                    }, [] {});
+                CHECK(drawn_count == 0);
+
+                // Open overlay draws it with w=560, h=840 (both interactive and play-through).
+                solo_app.open = true;
+                draw_hud_panels(solo_app, hud_widgets,
+                    [](const char*, float, float, float, float w, float h, bool, float*, float*) -> bool {
+                        ++drawn_count; drawn_w = w; drawn_h = h; return true;
+                    }, [] {});
+                CHECK(drawn_count == 1 && drawn_w == 560.0f && drawn_h == 840.0f);
+
+                solo_app.play_through = true;
+                draw_hud_panels(solo_app, hud_widgets,
+                    [](const char*, float, float, float, float w, float h, bool, float*, float*) -> bool {
+                        ++drawn_count; drawn_w = w; drawn_h = h; return true;
+                    }, [] {});
+                CHECK(drawn_count == 2 && drawn_w == 560.0f && drawn_h == 840.0f);
+
+                // @solo_hide_menu button in main top bar returns from expanded menu to solo mode.
+                solo_app.play_through = false;
+                solo_app.has_solo_hud = true;
+                solo_app.solo_show_main = true;
+                record_ui(solo_app);
+                bool saw_hide_cmd = false;
+                for (const auto& cmd : solo_app.ui_commands) {
+                    if (cmd.kind == UiCommand::button && cmd.command == "@solo_hide_menu") saw_hide_cmd = true;
+                }
+                CHECK(saw_hide_cmd);
+                const WidgetsV1 click_hide{
+                    [](const char*) {}, [] {}, [](const char*) { return true; },
+                    [](char*, size_t) { return false; },
+                    [](const char* lbl) { return lbl && std::string_view(lbl).find("##top_solo_hide") != std::string_view::npos; },
+                    [](const char*, bool*) { return false; }, [](const char*, float*, float, float) { return false; },
+                    [](int) {}, [] {}
+                };
+                replay_ui(solo_app, click_hide);
+                CHECK(!solo_app.solo_show_main.load());
+            }
 
             // Settings service round-trip helper test.
             const auto rows = list_script_settings(hud_api, "demo");
@@ -1785,13 +1867,13 @@ int main(int argc, char** argv) {
                 [](int) {}, [] {}
             };
             draw_hud_panels(hud_tr, noop_w,
-                [](const char*, float, float, float, bool, float* ox, float* oy) -> bool {
+                [](const char*, float, float, float, float, float, bool, float* ox, float* oy) -> bool {
                     *ox = 310.0f; *oy = 145.0f; return true;
                 }, [] {});
             strcpy_s(hud_tr.model.script_panels[0].title, "Kampf-HUD");
             static float seen_hx = 0.0f, seen_hy = 0.0f;
             draw_hud_panels(hud_tr, noop_w,
-                [](const char*, float, float x, float y, bool, float* ox, float* oy) -> bool {
+                [](const char*, float, float x, float y, float, float, bool, float* ox, float* oy) -> bool {
                     seen_hx = x; seen_hy = y; *ox = x; *oy = y; return true;
                 }, [] {});
             CHECK(seen_hx == 310.0f && seen_hy == 145.0f);

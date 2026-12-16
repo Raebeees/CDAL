@@ -7,6 +7,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <cstring>
+#include <winioctl.h>
 namespace fs=std::filesystem;
 using namespace bsx;
 using namespace bsx::cosave;
@@ -235,6 +236,38 @@ int main(int argc,char** argv) {
             CHECK(service.remove(owner.identity(),handle)==BSX_OK);
             CHECK(service.add(owner.identity(),"test",&callbacks,&handle)==BSX_OK);service.wait_idle();frame(service);
             CHECK(owner.status==BSX_COSAVE_MISSING && owner.value.empty());
+        }
+        // Native Windows must reject an IO_REPARSE_TAG_MOUNT_POINT ancestor above BSX/cosave.
+        {
+            const auto target_dir = root / "mount_target";
+            fs::create_directories(target_dir / "BSX" / "cosave");
+            const auto mount_dir = root / "mount_ancestor";
+            fs::create_directories(mount_dir);
+            HANDLE jh = CreateFileW(mount_dir.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+            CHECK(jh != INVALID_HANDLE_VALUE);
+            struct MountPoint {
+                DWORD tag; WORD bytes, reserved, sub_off, sub_bytes, print_off, print_bytes;
+                wchar_t names[2048];
+            } buf{};
+            const std::wstring sub = L"\\??\\" + fs::absolute(target_dir).wstring();
+            const std::wstring prt = fs::absolute(target_dir).wstring();
+            buf.tag = IO_REPARSE_TAG_MOUNT_POINT;
+            buf.sub_bytes = static_cast<WORD>(sub.size() * 2);
+            buf.print_off = static_cast<WORD>((sub.size() + 1) * 2);
+            buf.print_bytes = static_cast<WORD>(prt.size() * 2);
+            std::copy(sub.begin(), sub.end(), buf.names);
+            std::copy(prt.begin(), prt.end(), buf.names + sub.size() + 1);
+            buf.bytes = static_cast<WORD>(8 + buf.print_off + buf.print_bytes + 2);
+            DWORD ret = 0;
+            const bool set_ok = DeviceIoControl(jh, FSCTL_SET_REPARSE_POINT, &buf, buf.bytes + 8, nullptr, 0, &ret, nullptr) != 0;
+            CloseHandle(jh);
+            CHECK(set_ok);
+            Store mounted_store(mount_dir / "BSX" / "cosave");
+            bool mount_refused = false;
+            try { (void)mounted_store.write_temp(second, "test", Digest{}, Bytes{'x'}); } catch (...) { mount_refused = true; }
+            CHECK(RemoveDirectoryW(mount_dir.c_str()));
+            CHECK(mount_refused);
         }
         CHECK(!logs.empty());
         std::cout<<"PASS co-save publish, no-op, failure-after-publish, delete/tombstone, mismatch, crash recovery, bounds, thread, off-thread FRAME snapshot, save across a load, late registration\n";

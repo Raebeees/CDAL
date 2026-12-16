@@ -794,7 +794,7 @@ def test_included_helper_sources_are_classified():
         "begin_child", "end_child", "begin_table", "table_row", "table_cell", "end_table",
         "tree", "end_tree", "drag_float", "colored_text", "multiline", "tooltip",
         "listbox", "set_next_width", "push_color", "pop_color", "set_theme",
-        "set_text", "set_value", "set_items", "set_title", "set_hud", "clear", "remove", "active",
+        "set_text", "set_value", "set_items", "set_title", "set_hud", "set_solo", "clear", "remove", "active",
     }
     for method in ui_methods:
         assert f"function ui_panel:{method}(" in meta, method

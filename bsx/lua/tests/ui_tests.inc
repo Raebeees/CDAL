@@ -1061,4 +1061,86 @@ void ui_test(const fs::path& root) {
         fake.send(BSX_EVENT_TITLE_SCREEN, &title);
         CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 0);
     }
+    {
+        // Solo HUD mode: solo, hide_when_closed, initial w/h, panel:set_solo, and validation.
+        const auto dir = root / "ui_solo_hud";
+        std::filesystem::remove_all(dir);
+        script(dir, "solo_mod", R"lua(
+            assert(not pcall(bsx.ui.hud, "BadW", { w = 50 }))
+            assert(not pcall(bsx.ui.hud, "BadH", { h = 5000 }))
+            assert(not pcall(bsx.ui.hud, "NaNW", { w = 0/0 }))
+
+            local editor = bsx.ui.hud("CrimsonBody", {
+                solo = true,
+                hide_when_closed = true,
+                w = 560,
+                h = 840,
+            })
+            editor:text("Body Editor")
+            assert(not pcall(editor.set_solo, editor, "yes"))
+
+            local plain = bsx.ui.panel("PopOut")
+            plain:text("Initially docked")
+
+            local custom_alpha = bsx.ui.hud("Custom", { solo = true, alpha = 0.65, w = 0, h = 0 })
+            custom_alpha:text("Explicit alpha")
+
+            bsx.on("frame", function(e)
+                if e.frame == 2 then
+                    assert(editor:set_solo(false) == true)
+                    assert(plain:set_solo(true) == true)
+                elseif e.frame == 3 then
+                    assert(editor:set_hud(false) == true)
+                    assert(plain:set_solo(false) == true)
+                end
+            end)
+        )lua", R"({"name":"SoloMod","version":"1.0.0","lua_api":9,"uses":["ui"]})");
+
+        Fake fake;
+        Host host(fake.api, dir);
+        CHECK(host.start());
+        auto* ui5 = host.ui_v5_service();
+        auto* ui2 = host.ui_v2_service();
+        CHECK(ui5 != nullptr && ui2 != nullptr);
+        std::vector<bsx_lua_ui_panel_v5> p5(BSX_LUA_UI_V5_MAX_PANELS);
+        std::vector<bsx_lua_ui_panel_v2> p2(BSX_LUA_UI_MAX_PANELS);
+
+        fake.frame(1);
+        CHECK(host.status()[0].error_count == 0);
+        CHECK(ui5->snapshot(ui5->context, p5.data(), p5.size()) == 3);
+        // Panel 0: CrimsonBody solo + hide_when_closed + default solo alpha 0.94 + 560x840
+        CHECK(p5[0].widgets[0].kind == BSX_LUA_UI_HUD_CONFIG);
+        CHECK(p5[0].widgets[0].bool_value == 1);
+        CHECK(p5[0].widgets[0].float_value > 0.93f && p5[0].widgets[0].float_value < 0.95f);
+        CHECK(p5[0].widgets[0].int_value == (BSX_LUA_UI_HUD_FLAG_SOLO | BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED));
+        CHECK(p5[0].widgets[0].color[0] == 560.0f && p5[0].widgets[0].color[1] == 840.0f);
+        // Panel 1: PopOut has no HUD config yet
+        CHECK(p5[1].widgets[0].kind == BSX_LUA_UI_TEXT);
+        // Panel 2: Custom preserves explicit alpha 0.65 and 0x0 auto-resize
+        CHECK(p5[2].widgets[0].kind == BSX_LUA_UI_HUD_CONFIG);
+        CHECK(p5[2].widgets[0].float_value > 0.64f && p5[2].widgets[0].float_value < 0.66f);
+        CHECK(p5[2].widgets[0].int_value == BSX_LUA_UI_HUD_FLAG_SOLO);
+        CHECK(p5[2].widgets[0].color[0] == 0.0f && p5[2].widgets[0].color[1] == 0.0f);
+        // UI/2 snapshot also carries the HUD flags in int_value
+        CHECK(ui2->snapshot(ui2->context, p2.data(), p2.size()) == 3);
+        CHECK(p2[0].widgets[0].int_value == (BSX_LUA_UI_HUD_FLAG_SOLO | BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED));
+
+        // Frame 2: editor exits solo (keeps hide_when_closed & 560x840); plain pops out into solo
+        fake.frame(2);
+        CHECK(host.status()[0].error_count == 0);
+        CHECK(ui5->snapshot(ui5->context, p5.data(), p5.size()) == 3);
+        CHECK(p5[0].widgets[0].bool_value == 1);
+        CHECK(p5[0].widgets[0].int_value == BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED);
+        CHECK(p5[0].widgets[0].color[0] == 560.0f && p5[0].widgets[0].color[1] == 840.0f);
+        CHECK(p5[1].widgets[0].kind == BSX_LUA_UI_HUD_CONFIG && p5[1].widgets[0].bool_value == 1);
+        CHECK(p5[1].widgets[0].int_value == BSX_LUA_UI_HUD_FLAG_SOLO);
+        CHECK(p5[1].widgets[0].float_value > 0.93f && p5[1].widgets[0].float_value < 0.95f);
+
+        // Frame 3: editor docks via set_hud(false); plain drops solo
+        fake.frame(3);
+        CHECK(host.status()[0].error_count == 0);
+        CHECK(ui5->snapshot(ui5->context, p5.data(), p5.size()) == 3);
+        CHECK(p5[0].widgets[0].bool_value == 0);
+        CHECK(p5[1].widgets[0].bool_value == 1 && p5[1].widgets[0].int_value == 0);
+    }
 }

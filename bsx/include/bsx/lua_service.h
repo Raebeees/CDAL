@@ -73,6 +73,11 @@ enum bsx_lua_ui_widget_kind {
     BSX_LUA_UI_PUSH_STYLE_COLOR = 32,
     BSX_LUA_UI_POP_STYLE_COLOR = 33
 };
+/* Optional flags carried in BSX_LUA_UI_HUD_CONFIG.int_value (UI/2+).
+ * UI/3+ HUD config widgets also carry optional initial window dimensions in
+ * color[0] (width) and color[1] (height), where 0 keeps AlwaysAutoResize. */
+#define BSX_LUA_UI_HUD_FLAG_SOLO             (1 << 0)
+#define BSX_LUA_UI_HUD_FLAG_HIDE_WHEN_CLOSED (1 << 1)
 typedef struct bsx_lua_ui_widget_v1 {
     uint64_t widget_id;
     uint32_t kind;

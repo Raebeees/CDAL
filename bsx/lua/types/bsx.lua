@@ -1220,6 +1220,11 @@ function ui_panel:clear() end
 ---@return boolean updated
 function ui_panel:set_hud(pinned, alpha, x, y) end
 
+---Toggle solo HUD mode for this panel (when true, hides the main BSX overlay window while open so this floating panel has the screen). Promoting a docked panel with `set_solo(true)` also pops it out as a floating HUD panel.
+---@param solo boolean # True to enable solo mode, false to show the main BSX window normally.
+---@return boolean updated
+function ui_panel:set_solo(solo) end
+
 ---Remove this panel from the overlay.
 ---@return boolean removed
 function ui_panel:remove() end
@@ -1230,9 +1235,13 @@ function ui_panel:active() end
 
 ---@class BsxHudOptions
 ---@field pinned? boolean # Default true for bsx.ui.hud.
----@field alpha? number # Background opacity in 0..1.
+---@field solo? boolean # When true, hides the main BSX overlay window while open (default false; defaults alpha to 0.94 when omitted).
+---@field hide_when_closed? boolean # When true, hides this HUD panel while the overlay is closed instead of pinning it over gameplay (default false).
+---@field alpha? number # Background opacity in 0..1 (defaults to 0.94 for solo panels, 0.45 otherwise).
 ---@field x? number # Initial screen X position (-1..16384).
 ---@field y? number # Initial screen Y position (-1..16384).
+---@field w? number # Optional initial window width in pixels (0 for auto-resize, or 120..4096 for a resizable floating window).
+---@field h? number # Optional initial window height in pixels (0 for auto-resize, or 80..4096 for a resizable floating window).
 
 ---@class BsxUi # Bounded retained overlay panels for scripts (Lua API 4+; absent from console).
 local ui = {}

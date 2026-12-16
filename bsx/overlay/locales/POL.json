@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "Status BSX",
   "banner.fg_warning": "Generowanie klatek jest włączone: nakładka może migotać; wyłącz je, aby korzystać z nakładki",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(brak pasujących pozycji)",
   "widget.more_items": "... jeszcze {count} (wpisz w Szukaj, aby zawęzić)",
   "widget.hotkey_press": "Naciśnij klawisz... (Esc=anuluj, Bksp=wyczyść)",
-  "widget.hotkey_none": "Brak"
+  "widget.hotkey_none": "Brak",
+  "overlay.show_bsx_menu": "Menu BSX",
+  "overlay.solo_hide_menu": "Ukryj menu"
 }

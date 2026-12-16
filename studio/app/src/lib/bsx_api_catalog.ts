@@ -4604,6 +4604,40 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       ]
     },
     {
+      "name": ":set_solo",
+      "category": "bsx.ui.panel",
+      "detail": "(solo) -> boolean",
+      "doc": "Toggle solo HUD mode for this panel (when true, hides the main BSX overlay window while open so this floating panel has the screen). Promoting a docked panel with `set_solo(true)` also pops it out as a floating HUD panel.",
+      "insert": ":set_solo(solo)",
+      "tier": "safe",
+      "luaApi": "",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "ui"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [
+        {
+          "name": "solo",
+          "type": "boolean",
+          "doc": "True to enable solo mode, false to show the main BSX window normally."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "updated",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": ":remove",
       "category": "bsx.ui.panel",
       "detail": "() -> boolean",
@@ -27621,9 +27655,19 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": "Default true for bsx.ui.hud."
         },
         {
+          "name": "solo?",
+          "type": "boolean",
+          "doc": "When true, hides the main BSX overlay window while open (default false; defaults alpha to 0.94 when omitted)."
+        },
+        {
+          "name": "hide_when_closed?",
+          "type": "boolean",
+          "doc": "When true, hides this HUD panel while the overlay is closed instead of pinning it over gameplay (default false)."
+        },
+        {
           "name": "alpha?",
           "type": "number",
-          "doc": "Background opacity in 0..1."
+          "doc": "Background opacity in 0..1 (defaults to 0.94 for solo panels, 0.45 otherwise)."
         },
         {
           "name": "x?",
@@ -27634,6 +27678,16 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "y?",
           "type": "number",
           "doc": "Initial screen Y position (-1..16384)."
+        },
+        {
+          "name": "w?",
+          "type": "number",
+          "doc": "Optional initial window width in pixels (0 for auto-resize, or 120..4096 for a resizable floating window)."
+        },
+        {
+          "name": "h?",
+          "type": "number",
+          "doc": "Optional initial window height in pixels (0 for auto-resize, or 80..4096 for a resizable floating window)."
         }
       ]
     },

@@ -131,11 +131,23 @@ std::vector<HookConflictChannel> snapshot_conflicts(const bsx_interface&);
 bool set_hook_override(const bsx_interface&, const std::string& channel, const std::string& script_id,
                        bool has_priority, int priority, bool has_muted, bool muted, std::string& notice_out, size_t lang_idx = 0);
 bool clear_hook_overrides(const bsx_interface&, std::string& notice_out, size_t lang_idx = 0);
+struct HudPanelConfig {
+    float alpha = 0.45f;
+    float x = -1.0f;
+    float y = -1.0f;
+    float w = 0.0f;
+    float h = 0.0f;
+    bool solo = false;
+    bool hide_when_closed = false;
+};
+bool panel_hud_config(const bsx_lua_ui_panel_v5&, HudPanelConfig& out) noexcept;
 bool panel_is_hud(const bsx_lua_ui_panel_v2&, float& alpha_out, float& x_out, float& y_out) noexcept;
 bool panel_is_hud(const bsx_lua_ui_panel_v3&, float& alpha_out, float& x_out, float& y_out) noexcept;
 bool panel_is_hud(const bsx_lua_ui_panel_v4&, float& alpha_out, float& x_out, float& y_out) noexcept;
 bool panel_is_hud(const bsx_lua_ui_panel_v5&, float& alpha_out, float& x_out, float& y_out) noexcept;
 bool model_has_hud(const Model&) noexcept;
+bool model_has_pinned_hud(const Model&) noexcept;
+bool model_has_solo_hud(const Model&) noexcept;
 std::string hud_pos_key(std::string_view owner, std::string_view title);
 std::map<std::string, std::pair<float, float>> load_hud_positions(const std::string& path);
 bool save_hud_positions(const std::string& path, const std::map<std::string, std::pair<float, float>>& positions);

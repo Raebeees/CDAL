@@ -926,7 +926,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 
 - **Game patches:** `patch-day.ps1`, `patch-progress.pyw`, `patch-python.ps1`, `game-slot.ps1`
 - **Author & mod-pack tools:** `request-ids.ps1` (with `CDAL.Collector.asi`), `pack.ps1`, `package-showcase.ps1`, `sdk-tools-README.txt` (the SDK's `tools\README.txt`: what each tool is, and where CDAL Studio is)
-- **Player updaters & approvals:** `Update CDAL.cmd`, `Keep CDAL updated.cmd`, `update-data.ps1`, `Approve BSX scripts.cmd`, `bsx-approve.ps1` ([the updater's progress lines](#progress-lines-of-the-updater))
+- **Player updaters & approvals:** `Update CDAL.cmd`, `Keep CDAL updated.cmd`, `update-data.ps1`, `Approve BSX scripts.cmd`, `bsx-approve.ps1`, `Approve_BSX_scripts.sh`, `bsx-approve.py` ([the updater's progress lines](#progress-lines-of-the-updater))
 - **Diagnostics & bug reports:** `Collect report.cmd`, `cdal-diagnostics.ps1`
 - **Other verification & helper tools:** `import-report.ps1` (imports reports from `CDAL.Resolver.asi` with `cdal-dump.exe` / `cdal-resolve`), `id-check.ps1` (unattended in-game ID checks with `CDAL.Probe.asi`), alongside test `.asi` tools `CDAL.ClashLab.asi` and `CDAL.CrashTest.asi` (automated lab runners `bsx-lab.ps1`, `lab-world.ps1`, and `lab-play.ps1` stay in the work repository only)
 

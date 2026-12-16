@@ -150,7 +150,9 @@
     "widget.no_matching_items": "d30b0f3e",
     "widget.more_items": "ca340248",
     "widget.hotkey_press": "94649950",
-    "widget.hotkey_none": "dc937b59"
+    "widget.hotkey_none": "dc937b59",
+    "overlay.show_bsx_menu": "9e57875c",
+    "overlay.solo_hide_menu": "5174dc31"
   },
   "window.title": "Status do BSX",
   "banner.fg_warning": "A geração de quadros está ativada: o Overlay pode piscar; desative-a para usar o Overlay",
@@ -302,5 +304,7 @@
   "widget.no_matching_items": "(nenhum item correspondente)",
   "widget.more_items": "... mais {count} (digite em Pesquisar para filtrar)",
   "widget.hotkey_press": "Pressione uma tecla... (Esc=cancelar, Bksp=limpar)",
-  "widget.hotkey_none": "Nenhuma"
+  "widget.hotkey_none": "Nenhuma",
+  "overlay.show_bsx_menu": "Menu BSX",
+  "overlay.solo_hide_menu": "Ocultar menu"
 }

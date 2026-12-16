@@ -625,9 +625,13 @@ struct Runtime {
         std::string owner, title;
         bool has_hud_config = false;
         bool is_hud = false;
+        bool hud_solo = false;
+        bool hud_hide_when_closed = false;
         float hud_alpha = 0.45f;
         float hud_x = -1.0f;
         float hud_y = -1.0f;
+        float hud_w = 0.0f;
+        float hud_h = 0.0f;
         uint32_t theme_mask = 0;
         float theme_accent[4]{1.0f, 1.0f, 1.0f, 1.0f};
         float theme_child_bg[4]{1.0f, 1.0f, 1.0f, 1.0f};

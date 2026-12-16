@@ -183,6 +183,8 @@ enum class StrId : uint16_t {
     WidgetMoreItems,
     WidgetHotkeyPress,
     WidgetHotkeyNone,
+    OverlayShowBsxMenu,
+    OverlaySoloHideMenu,
     Count
 };
 
@@ -342,6 +344,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} more (type in Search to narrow)",
         "Press key... (Esc=cancel, Bksp=clear)",
         "None",
+        "BSX Menu",
+        "Hide Menu",
     },
     // GER
     {
@@ -496,6 +500,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} weitere (in Suchen tippen zum Eingrenzen)",
         "Taste dr\xC3\xBC" "cken... (Esc=Abbrechen, Bksp=L\xC3\xB6schen)",
         "Keine",
+        "BSX-Men\xC3\xBC",
+        "Men\xC3\xBC ausblenden",
     },
     // FRE
     {
@@ -650,6 +656,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} de plus (tapez dans Rechercher pour filtrer)",
         "Appuyez sur une touche... (Esc=annuler, Bksp=effacer)",
         "Aucune",
+        "Menu BSX",
+        "Masquer le menu",
     },
     // SPA-ES
     {
@@ -804,6 +812,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} m\xC3\xA1s (escribe en Buscar para filtrar)",
         "Pulsa una tecla... (Esc=cancelar, Bksp=borrar)",
         "Ninguna",
+        "Men\xC3\xBA BSX",
+        "Ocultar men\xC3\xBA",
     },
     // SPA-MX
     {
@@ -958,6 +968,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} m\xC3\xA1s (escribe en Buscar para acotar)",
         "Presiona una tecla... (Esc=cancelar, Bksp=limpiar)",
         "Ninguna",
+        "Men\xC3\xBA BSX",
+        "Ocultar men\xC3\xBA",
     },
     // ITA
     {
@@ -1112,6 +1124,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... altri {count} (digita in Cerca per filtrare)",
         "Premi un tasto... (Esc=annulla, Bksp=cancella)",
         "Nessuno",
+        "Menu BSX",
+        "Nascondi menu",
     },
     // POL
     {
@@ -1266,6 +1280,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... jeszcze {count} (wpisz w Szukaj, aby zaw\xC4\x99zi\xC4\x87)",
         "Naci\xC5\x9Bnij klawisz... (Esc=anuluj, Bksp=wyczy\xC5\x9B\xC4\x87)",
         "Brak",
+        "Menu BSX",
+        "Ukryj menu",
     },
     // POR-BR
     {
@@ -1420,6 +1436,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... mais {count} (digite em Pesquisar para filtrar)",
         "Pressione uma tecla... (Esc=cancelar, Bksp=limpar)",
         "Nenhuma",
+        "Menu BSX",
+        "Ocultar menu",
     },
     // RUS
     {
@@ -1574,6 +1592,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... \xD0\xB5\xD1\x89\xD0\xB5 {count} (\xD0\xB2\xD0\xB2\xD0\xB5\xD0\xB4\xD0\xB8\xD1\x82\xD0\xB5 \xD0\xB7\xD0\xB0\xD0\xBF\xD1\x80\xD0\xBE\xD1\x81 \xD0\xB2 \xD0\x9F\xD0\xBE\xD0\xB8\xD1\x81\xD0\xBA)",
         "\xD0\x9D\xD0\xB0\xD0\xB6\xD0\xBC\xD0\xB8\xD1\x82\xD0\xB5 \xD0\xBA\xD0\xBB\xD0\xB0\xD0\xB2\xD0\xB8\xD1\x88\xD1\x83... (Esc=\xD0\xBE\xD1\x82\xD0\xBC\xD0\xB5\xD0\xBD\xD0\xB0, Bksp=\xD0\xBE\xD1\x87\xD0\xB8\xD1\x81\xD1\x82\xD0\xB8\xD1\x82\xD1\x8C)",
         "\xD0\x9D\xD0\xB5\xD1\x82",
+        "\xD0\x9C\xD0\xB5\xD0\xBD\xD1\x8E BSX",
+        "\xD0\xA1\xD0\xBA\xD1\x80\xD1\x8B\xD1\x82\xD1\x8C \xD0\xBC\xD0\xB5\xD0\xBD\xD1\x8E",
     },
     // TUR
     {
@@ -1728,6 +1748,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} \xC3\xB6\xC4\x9F" "e daha (daraltmak i\xC3\xA7in Ara kutusuna yaz\xC4\xB1n)",
         "Tu\xC5\x9F" "a bas\xC4\xB1n... (Esc=iptal, Bksp=temizle)",
         "Yok",
+        "BSX Men\xC3\xBCs\xC3\xBC",
+        "Men\xC3\xBCy\xC3\xBC Gizle",
     },
     // JPN
     {
@@ -1882,6 +1904,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... \xE4\xBB\x96 {count} \xE4\xBB\xB6 (\xE6\xA4\x9C\xE7\xB4\xA2\xE6\xAC\x84\xE3\x81\xAB\xE5\x85\xA5\xE5\x8A\x9B\xE3\x81\x97\xE3\x81\xA6\xE7\xB5\x9E\xE3\x82\x8A\xE8\xBE\xBC\xE3\x81\xBF)",
         "\xE3\x82\xAD\xE3\x83\xBC\xE3\x82\x92\xE6\x8A\xBC\xE3\x81\x97\xE3\x81\xA6\xE3\x81\x8F\xE3\x81\xA0\xE3\x81\x95\xE3\x81\x84... (Esc=\xE3\x82\xAD\xE3\x83\xA3\xE3\x83\xB3\xE3\x82\xBB\xE3\x83\xAB, Bksp=\xE3\x82\xAF\xE3\x83\xAA\xE3\x82\xA2)",
         "\xE3\x81\xAA\xE3\x81\x97",
+        "BSX \xE3\x83\xA1\xE3\x83\x8B\xE3\x83\xA5\xE3\x83\xBC",
+        "\xE3\x83\xA1\xE3\x83\x8B\xE3\x83\xA5\xE3\x83\xBC\xE3\x82\x92\xE9\x9A\xA0\xE3\x81\x99",
     },
     // KOR
     {
@@ -2036,6 +2060,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... \xEC\x99\xB8 {count}\xEA\xB0\x9C (\xEA\xB2\x80\xEC\x83\x89\xEC\xB0\xBD\xEC\x97\x90 \xEC\x9E\x85\xEB\xA0\xA5\xED\x95\xB4 \xEC\xA2\x81\xED\x9E\x88\xEA\xB8\xB0)",
         "\xED\x82\xA4\xEB\xA5\xBC \xEB\x88\x84\xEB\xA5\xB4\xEC\x84\xB8\xEC\x9A\x94... (Esc=\xEC\xB7\xA8\xEC\x86\x8C, Bksp=\xEC\xA7\x80\xEC\x9A\xB0\xEA\xB8\xB0)",
         "\xEC\x97\x86\xEC\x9D\x8C",
+        "BSX \xEB\xA9\x94\xEB\x89\xB4",
+        "\xEB\xA9\x94\xEB\x89\xB4 \xEC\x88\xA8\xEA\xB8\xB0\xEA\xB8\xB0",
     },
     // ZHO-CN
     {
@@ -2190,6 +2216,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... \xE8\xBF\x98\xE6\x9C\x89 {count} \xE9\xA1\xB9 (\xE5\x9C\xA8\xE6\x90\x9C\xE7\xB4\xA2\xE6\xA1\x86\xE4\xB8\xAD\xE8\xBE\x93\xE5\x85\xA5\xE4\xBB\xA5\xE7\xAD\x9B\xE9\x80\x89)",
         "\xE8\xAF\xB7\xE6\x8C\x89\xE9\x94\xAE... (Esc=\xE5\x8F\x96\xE6\xB6\x88, Bksp=\xE6\xB8\x85\xE9\x99\xA4)",
         "\xE6\x97\xA0",
+        "BSX \xE8\x8F\x9C\xE5\x8D\x95",
+        "\xE9\x9A\x90\xE8\x97\x8F\xE8\x8F\x9C\xE5\x8D\x95",
     },
     // ZHO-TW
     {
@@ -2344,6 +2372,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... \xE9\x82\x84\xE6\x9C\x89 {count} \xE9\xA0\x85 (\xE5\x9C\xA8\xE6\x90\x9C\xE5\xB0\x8B\xE6\xAC\x84\xE8\xBC\xB8\xE5\x85\xA5\xE4\xBB\xA5\xE7\xB8\xAE\xE5\xB0\x8F\xE7\xAF\x84\xE5\x9C\x8D)",
         "\xE8\xAB\x8B\xE6\x8C\x89\xE6\x8C\x89\xE9\x8D\xB5... (Esc=\xE5\x8F\x96\xE6\xB6\x88, Bksp=\xE6\xB8\x85\xE9\x99\xA4)",
         "\xE7\x84\xA1",
+        "BSX \xE9\x81\xB8\xE5\x96\xAE",
+        "\xE9\x9A\xB1\xE8\x97\x8F\xE9\x81\xB8\xE5\x96\xAE",
     },
     // ARA
     {
@@ -2498,6 +2528,8 @@ inline constexpr const char* kStrings[kLocaleCount][kStringCount] = {
         "... {count} \xD8\xA3\xD8\xAE\xD8\xB1\xD9\x89 (\xD8\xA7\xD9\x83\xD8\xAA\xD8\xA8 \xD9\x81\xD9\x8A \xD8\xA8\xD8\xAD\xD8\xAB \xD9\x84\xD9\x84\xD8\xAA\xD8\xB5\xD9\x81\xD9\x8A\xD8\xA9)",
         "\xD8\xA7\xD8\xB6\xD8\xBA\xD8\xB7 \xD9\x85\xD9\x81\xD8\xAA\xD8\xA7\xD8\xAD\xD8\xA7... (Esc=\xD8\xA5\xD9\x84\xD8\xBA\xD8\xA7\xD8\xA1, Bksp=\xD9\x85\xD8\xB3\xD8\xAD)",
         "\xD8\xA8\xD9\x84\xD8\xA7",
+        "\xD9\x82\xD8\xA7\xD8\xA6\xD9\x85\xD8\xA9 BSX",
+        "\xD8\xA5\xD8\xAE\xD9\x81\xD8\xA7\xD8\xA1 \xD8\xA7\xD9\x84\xD9\x82\xD8\xA7\xD8\xA6\xD9\x85\xD8\xA9",
     },
 };
 
