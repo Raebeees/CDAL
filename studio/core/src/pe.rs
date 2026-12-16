@@ -139,16 +139,28 @@ pub fn version_string_bytes(b: &[u8], key: &str) -> Option<String> {
     string_in(version_blob(b, res_rva, &secs)?, key)
 }
 
-/// A `String` entry of a version resource: three 16-bit numbers (the second is the value's length), the key
-/// in UTF-16 with its zero, padding to 4 bytes, then the value.
+/// A `String` entry of a version resource: three 16-bit numbers (wLength, wValueLength, wType == 1) starting
+/// on a 4-byte boundary, the key in UTF-16 with its zero, padding to 4 bytes, then the value.
 fn string_in(blob: &[u8], key: &str) -> Option<String> {
     let want: Vec<u8> = key.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
-    let at = blob.windows(want.len()).position(|w| w == want).filter(|at| *at >= 6)?;
-    let len = u16_at(blob, at - 4)? as usize;
-    let start = (at + want.len()).next_multiple_of(4);
-    let text: Vec<u16> = (0..len).map_while(|i| u16_at(blob, start + i * 2)).take_while(|c| *c != 0).collect();
-    let s = String::from_utf16_lossy(&text).trim().to_string();
-    (!s.is_empty()).then_some(s)
+    for (at, w) in blob.windows(want.len()).enumerate() {
+        if w != want.as_slice() || at < 6 || (at - 6) % 4 != 0 || u16_at(blob, at - 2) != Some(1) {
+            continue;
+        }
+        let Some(len) = u16_at(blob, at - 4).map(usize::from) else {
+            continue;
+        };
+        let start = (at + want.len()).next_multiple_of(4);
+        let text: Vec<u16> = (0..len)
+            .map_while(|i| u16_at(blob, start + i * 2))
+            .take_while(|c| *c != 0)
+            .collect();
+        let s = String::from_utf16_lossy(&text).trim().to_string();
+        if !s.is_empty() {
+            return Some(s);
+        }
+    }
+    None
 }
 
 /// The file version of a program of any size, such as the game's: reads only its headers and resources.
@@ -328,5 +340,35 @@ mod tests {
                 size_of_image: 0x173AB000
             }
         );
+    }
+
+    #[test]
+    fn string_in_skips_unaligned_and_binary_matches() {
+        let utf16 = |s: &str| s.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+        let mut blob = Vec::new();
+        // A value inside Comments mentioning ProductName (not a String header with wType == 1)
+        blob.extend(0u16.to_le_bytes());
+        blob.extend(12u16.to_le_bytes());
+        blob.extend(1u16.to_le_bytes());
+        blob.extend(utf16("Comments"));
+        blob.resize(blob.len().next_multiple_of(4), 0);
+        blob.extend(utf16("ProductName"));
+        // A binary entry (wType == 0) with the key name
+        blob.resize(blob.len().next_multiple_of(4), 0);
+        blob.extend(0u16.to_le_bytes());
+        blob.extend(5u16.to_le_bytes());
+        blob.extend(0u16.to_le_bytes());
+        blob.extend(utf16("ProductName"));
+        blob.resize(blob.len().next_multiple_of(4), 0);
+        blob.extend(utf16("Wrong"));
+        // The real aligned text entry (wType == 1)
+        blob.resize(blob.len().next_multiple_of(4), 0);
+        blob.extend(0u16.to_le_bytes());
+        blob.extend(20u16.to_le_bytes());
+        blob.extend(1u16.to_le_bytes());
+        blob.extend(utf16("ProductName"));
+        blob.resize(blob.len().next_multiple_of(4), 0);
+        blob.extend(utf16("Ultimate-ASI-Loader"));
+        assert_eq!(string_in(&blob, "ProductName").as_deref(), Some("Ultimate-ASI-Loader"));
     }
 }

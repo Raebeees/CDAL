@@ -22,9 +22,12 @@ pub struct Local {
     /// CDAL's data for exactly this game build is installed.
     pub data_matches: bool,
     pub bsx: bool,
+    /// BSX.asi's own version, "0.7.2", when it has one.
+    pub bsx_version: Option<String>,
     /// The CDAL release the BSX files came from, when the updater installed them.
     pub bsx_release: Option<String>,
     pub bsx_lua: bool,
+    /// BSX.Overlay.dll is installed and Overlay.Enabled=1 in BSX.Overlay.dll.ini.
     pub bsx_overlay: bool,
     pub auto_update: bool,
 }
@@ -79,6 +82,8 @@ fn read_local(bin: &Path) -> Local {
                 })
         })
     });
+    let bsx_path = bin.join("BSX.asi");
+    let bsx = bsx_path.is_file();
     let overlay_on = || bsx_config::read(bin).settings.iter().any(|s| s.key == "Overlay.Enabled" && s.value == "1");
     Local {
         bin64: bin.display().to_string(),
@@ -87,7 +92,8 @@ fn read_local(bin: &Path) -> Local {
         cdal_installed: cdal.is_file(),
         cdal: pe::file_version(&cdal).map(short).filter(|v| v != "0.0.0"),
         data_matches,
-        bsx: bin.join("BSX.asi").is_file(),
+        bsx,
+        bsx_version: bsx.then(|| pe::file_version(&bsx_path).map(short).filter(|v| v != "0.0.0")).flatten(),
         bsx_release: bsx_release(bin),
         bsx_lua: plugins.join("BSX.Lua.dll").is_file(),
         bsx_overlay: plugins.join("BSX.Overlay.dll").is_file() && overlay_on(),
@@ -101,16 +107,56 @@ fn bsx_release(bin: &Path) -> Option<String> {
     Some(v["tag"].as_str()?.trim_start_matches('v').to_string())
 }
 
-/// The Hub's word on the data for `build`, read as `tools/update-data.ps1` reads it.
-fn delivery(json: &[u8], build: Option<&str>) -> String {
+fn is_hex(s: &str, len: usize) -> bool {
+    s.len() == len && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn release_matches_delivery(releases: &[u8], build: &str, row: &serde_json::Value) -> bool {
+    if !row["revision"].as_str().is_some_and(|s| is_hex(s, 40)) {
+        return false;
+    }
+    let Some(zip_sha) = row["zip_sha256"].as_str().filter(|s| is_hex(s, 64)) else {
+        return false;
+    };
+    let Some(cat_sha) = row["catalog_sha256"].as_str().filter(|s| is_hex(s, 64)) else {
+        return false;
+    };
+    let Ok(all) = serde_json::from_slice::<Vec<serde_json::Value>>(releases) else {
+        return false;
+    };
+    let tag = format!("data-{build}");
+    let Some(rel) = all
+        .iter()
+        .find(|r| r["draft"] != true && r["prerelease"] != true && r["tag_name"].as_str() == Some(tag.as_str()))
+    else {
+        return false;
+    };
+    let Some(assets) = rel["assets"].as_array() else {
+        return false;
+    };
+    let asset_ok = |name: &str, sha: &str| {
+        let want = format!("sha256:{sha}");
+        let mut hits = assets.iter().filter(|a| a["name"].as_str() == Some(name));
+        matches!((hits.next(), hits.next()), (Some(a), None) if a["digest"].as_str() == Some(want.as_str()))
+    };
+    asset_ok(&format!("CDAL-data-{build}.zip"), zip_sha) && asset_ok("ids.json.gz", cat_sha)
+}
+
+/// The Hub's word on the data for `build`, read as `tools/update-data.ps1` reads it:
+/// an `available` row counts only when its hashes match the `data-<build>` release assets.
+fn delivery(json: &[u8], build: Option<&str>, releases: Option<&[u8]>) -> String {
     let Ok(rows) = serde_json::from_slice::<Vec<serde_json::Value>>(json) else {
         return "unknown".into();
     };
     let Some(build) = build else { return "unknown".into() };
-    let states: Vec<&str> = rows.iter().filter(|r| r["build"] == build).map(|r| r["state"].as_str().unwrap_or("")).collect();
-    match states[..] {
+    let matching: Vec<&serde_json::Value> = rows.iter().filter(|r| r["build"] == build).collect();
+    match matching[..] {
         [] => "unlisted",
-        [s @ ("available" | "checking" | "publishing" | "failed")] => s,
+        [row] => match row["state"].as_str().unwrap_or("") {
+            s @ ("checking" | "publishing" | "failed") => s,
+            "available" if releases.is_some_and(|r| release_matches_delivery(r, build, row)) => "available",
+            _ => "unknown",
+        },
         _ => "unknown",
     }
     .into()
@@ -136,7 +182,9 @@ fn read_online(build: Option<&str>) -> Online {
     let hub = ids_update::fetch_bytes(DELIVERY, "application/json");
     let releases = ids_update::fetch_bytes(&url, "application/vnd.github+json");
     Online {
-        data: hub.as_deref().map_or_else(|_| "unknown".into(), |j| delivery(j, build)),
+        data: hub
+            .as_deref()
+            .map_or_else(|_| "unknown".into(), |j| delivery(j, build, releases.as_deref().ok())),
         newest: releases.as_deref().ok().and_then(newest),
         error: hub.err().or(releases.err()),
     }
@@ -191,16 +239,54 @@ mod tests {
 
     #[test]
     fn reads_the_hub_and_the_releases() {
-        let j = br#"[{"build":"1.0.0.5","state":"checking"},{"build":"1.0.0.4","state":"available"},{"build":"1.0.0.3","state":"new word"},
-            {"build":"1.0.0.2","state":"available"},{"build":"1.0.0.2","state":"failed"}]"#;
-        for (build, want) in [("1.0.0.5", "checking"), ("1.0.0.4", "available"), ("1.0.0.3", "unknown"), ("1.0.0.2", "unknown"), ("1.0.0.1", "unlisted")] {
-            assert_eq!(delivery(j, Some(build)), want, "{build}");
+        let rev = "a".repeat(40);
+        let zip_sha = "b".repeat(64);
+        let cat_sha = "c".repeat(64);
+        let other_sha = "d".repeat(64);
+        let j = format!(
+            r#"[
+            {{"build":"1.0.0.5","state":"checking"}},
+            {{"build":"1.0.0.4","state":"available","revision":"{rev}","zip_sha256":"{zip_sha}","catalog_sha256":"{cat_sha}"}},
+            {{"build":"1.0.0.6","state":"available","revision":"{rev}","zip_sha256":"{other_sha}","catalog_sha256":"{cat_sha}"}},
+            {{"build":"1.0.0.3","state":"new word"}},
+            {{"build":"1.0.0.2","state":"available"}},
+            {{"build":"1.0.0.2","state":"failed"}}
+        ]"#
+        );
+        let rels = format!(
+            r#"[
+            {{"tag_name":"data-1.0.0.4","draft":false,"prerelease":false,"assets":[
+                {{"name":"CDAL-data-1.0.0.4.zip","digest":"sha256:{zip_sha}"}},
+                {{"name":"ids.json.gz","digest":"sha256:{cat_sha}"}}
+            ]}},
+            {{"tag_name":"data-1.0.0.6","draft":false,"prerelease":false,"assets":[
+                {{"name":"CDAL-data-1.0.0.6.zip","digest":"sha256:{zip_sha}"}},
+                {{"name":"ids.json.gz","digest":"sha256:{cat_sha}"}}
+            ]}},
+            {{"tag_name":"data-1.0.0.9"}},
+            {{"tag_name":"v0.9.2"}},
+            {{"tag_name":"v0.10.0"}},
+            {{"tag_name":"v0.11.0","draft":true}},
+            {{"tag_name":"v0.12.0","prerelease":true}},
+            {{"tag_name":"v1.0"}},
+            {{"tag_name":"v2.0.0-rc1"}}
+        ]"#
+        );
+        for (build, want) in [
+            ("1.0.0.5", "checking"),
+            ("1.0.0.4", "available"),
+            ("1.0.0.6", "unknown"),
+            ("1.0.0.3", "unknown"),
+            ("1.0.0.2", "unknown"),
+            ("1.0.0.1", "unlisted"),
+        ] {
+            assert_eq!(delivery(j.as_bytes(), Some(build), Some(rels.as_bytes())), want, "{build}");
         }
-        assert_eq!(delivery(b"<html>", Some("1.0.0.4")), "unknown");
-        assert_eq!(delivery(j, None), "unknown");
-        let r = br#"[{"tag_name":"data-1.0.0.9"},{"tag_name":"v0.9.2"},{"tag_name":"v0.10.0"},{"tag_name":"v0.11.0","draft":true},
-            {"tag_name":"v0.12.0","prerelease":true},{"tag_name":"v1.0"},{"tag_name":"v2.0.0-rc1"}]"#;
-        assert_eq!(newest(r).as_deref(), Some("0.10.0"));
+        assert_eq!(delivery(j.as_bytes(), Some("1.0.0.4"), None), "unknown");
+        assert_eq!(delivery(j.as_bytes(), Some("1.0.0.5"), None), "checking");
+        assert_eq!(delivery(b"<html>", Some("1.0.0.4"), Some(rels.as_bytes())), "unknown");
+        assert_eq!(delivery(j.as_bytes(), None, Some(rels.as_bytes())), "unknown");
+        assert_eq!(newest(rels.as_bytes()).as_deref(), Some("0.10.0"));
         assert_eq!(newest(b"{}"), None);
     }
 

@@ -139,12 +139,20 @@ fn system32(rel: &str) -> PathBuf {
 
 /// Whether the game in `bin64` runs. Another copy of it doesn't count, as in the updater.
 pub fn game_running(bin64: &Path) -> bool {
-    if let Some(in_use) = in_use(&bin64.join(EXE)) {
-        return in_use;
+    let needle = format!("\"{}\"", EXE.to_ascii_lowercase());
+    match hidden(system32("tasklist.exe"))
+        .args(["/FI", &format!("IMAGENAME eq {EXE}"), "/FO", "CSV", "/NH"])
+        .output()
+    {
+        Ok(o) if o.status.success() => {
+            if !String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains(&needle) {
+                return false;
+            }
+            // A game process is running somewhere; check whether it is this copy (default true if access denied).
+            in_use(&bin64.join(EXE)).unwrap_or(true)
+        }
+        _ => in_use(&bin64.join(EXE)).unwrap_or(false),
     }
-    // Windows doesn't let this user try: a game that runs from anywhere counts, to be safe.
-    let out = hidden(system32("tasklist.exe")).args(["/FI", &format!("IMAGENAME eq {EXE}"), "/FO", "CSV", "/NH"]).output();
-    out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains(&format!("\"{EXE}\"")))
 }
 
 /// Whether a program runs from this file: Windows then refuses to open it for writing. Writes nothing.
@@ -189,6 +197,9 @@ pub fn run(bin64: &Path, action: Action, on: impl FnMut(&Step)) -> Result<Outcom
     let root = bin64.parent().filter(|_| bin64.join(EXE).is_file()).ok_or_else(|| {
         tr("{folder} has no {exe}.", &[("folder", bin64.display().to_string()), ("exe", EXE.to_string())])
     })?;
+    if matches!(action, Action::AutoUpdate { on: true }) && !bin64.join("CDAL").join("update-data.ps1").is_file() {
+        return Err(tr("Install CDAL first before turning automatic updates on.", &[]));
+    }
     // Its own folder each time, so nothing but Studio has put a file there.
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let dir = std::env::temp_dir().join(format!("cdal-studio-updater-{}-{nanos}", std::process::id()));
@@ -314,6 +325,11 @@ mod tests {
         std::fs::create_dir_all(bin.join("CDAL")).unwrap();
         assert!(run(&bin, Action::Check, |_| {}).is_err(), "no game there");
         std::fs::write(bin.join(EXE), b"MZ").unwrap();
+        // Auto-update cannot point at a temporary bundled script before CDAL is installed.
+        assert!(
+            run(&bin, Action::AutoUpdate { on: true }, |_| {}).is_err(),
+            "auto-update requires installed update-data.ps1"
+        );
 
         let own = bin.join("CDAL").join("update-data.ps1");
         let tmp = root.join("tmp");

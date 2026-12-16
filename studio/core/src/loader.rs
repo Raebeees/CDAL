@@ -98,12 +98,18 @@ fn ini_number(v: &str) -> i64 {
     sign * digits[..end].parse::<i64>().unwrap_or(0)
 }
 
+/// Reads an INI file, handling UTF-16LE/BE with BOM (which Windows `GetPrivateProfileIntW` reads) as well
+/// as UTF-8 or ANSI/legacy encodings.
+fn read_ini_file(p: &Path) -> Option<String> {
+    scripter::read_text_utf8_or_utf16(p).ok().or_else(|| text::read_lossy(p).ok())
+}
+
 /// The value the loader `stem`.dll ends up with for a `[GlobalSets]` key, and the file it comes from.
 fn setting(bin64: &Path, stem: &str, key: &str) -> Option<Setting> {
     std::iter::once(format!("{stem}.ini"))
         .chain(GLOBAL_INIS.iter().map(|f| f.to_string()))
         .filter_map(|file| {
-            let value = read_ini_value(&text::read_lossy(&bin64.join(&file)).ok()?, "GlobalSets", key)?;
+            let value = read_ini_value(&read_ini_file(&bin64.join(&file))?, "GlobalSets", key)?;
             Some(Setting { file: file.replace('/', "\\"), key: key.into(), value })
         })
         .next_back()
@@ -121,9 +127,8 @@ fn optiscaler_folder(bin64: &Path, products: &[String]) -> Option<PathBuf> {
     if !products.iter().any(|p| p.to_lowercase().contains("optiscaler")) && !bin64.join("OptiScaler.asi").is_file() {
         return None;
     }
-    let ini = text::read_lossy(&bin64.join("OptiScaler.ini"))
-        .or_else(|_| text::read_lossy(&bin64.join("OptiScaler").join("OptiScaler.ini")))
-        .ok()?;
+    let ini = read_ini_file(&bin64.join("OptiScaler.ini"))
+        .or_else(|| read_ini_file(&bin64.join("OptiScaler").join("OptiScaler.ini")))?;
     if !read_ini_value(&ini, "Plugins", "LoadAsiPlugins")?.eq_ignore_ascii_case("true") {
         return None;
     }
@@ -159,25 +164,33 @@ pub fn inspect(bin64: &Path) -> Loader {
     let off: Vec<Option<Setting>> = files.iter().map(|f| switched_off(bin64, f.trim_end_matches(".dll"))).collect();
     let opti = optiscaler_folder(bin64, &products);
     let same = |a: &Path, b: &Path| matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b);
+    let opti_bin64 = opti.as_deref().is_some_and(|d| same(d, bin64));
+    let active_ual = off.iter().filter(|o| o.is_none()).count();
 
     // One loader that works is enough, whatever another one's settings say.
-    let setting = if off.iter().any(Option::is_none) { None } else { off.iter().flatten().next().cloned() };
+    let setting = if active_ual > 0 { None } else { off.iter().flatten().next().cloned() };
     let state = match (&setting, &opti) {
         (None, _) if !files.is_empty() => State::Working,
-        (_, Some(d)) if same(d, bin64) => State::Working,
+        (_, Some(_)) if opti_bin64 => State::Working,
         (Some(_), _) => State::SwitchedOff,
         (None, Some(_)) => State::OptiScaler,
         (None, None) => State::Missing,
     };
-    let duplicate = off.iter().filter(|o| o.is_none()).count() > 1;
+    let ual_duplicate = active_ual > 1;
+    let opti_duplicate = active_ual > 0 && opti_bin64;
+    let duplicate = ual_duplicate || opti_duplicate;
     let can_install = state == State::Missing && winmm.is_none();
 
     let list = files.join(", ");
     let install = || tr("Install Ultimate ASI Loader into bin64 (as winmm.dll for most Crimson Desert mods).", &[]);
     let (detail, fix) = match (state, &setting, &winmm) {
-        _ if duplicate => (
+        _ if ual_duplicate => (
             tr("Ultimate ASI Loader is installed more than once ({files}), so a mod can be loaded twice.", &[("files", list)]),
             tr("Keep one of them, winmm.dll if you have it, and remove the others from bin64.", &[]),
+        ),
+        _ if opti_duplicate => (
+            tr("Both Ultimate ASI Loader ({files}) and OptiScaler load .asi mods from bin64, so a mod can be loaded twice.", &[("files", list.clone())]),
+            tr("Set LoadAsiPlugins=false in OptiScaler.ini, or remove {files} from bin64.", &[("files", list)]),
         ),
         (State::Working, ..) if files.is_empty() => (tr("OptiScaler loads the .asi mods in bin64.", &[]), String::new()),
         (State::Working, ..) => (tr("Found {loaders}.", &[("loaders", format!("{list} (Ultimate ASI Loader)"))]), String::new()),
@@ -226,8 +239,17 @@ fn unpack(zip: &[u8], sha256: &str) -> Result<Vec<u8>, String> {
     if ids_update::sha256_hex(zip) != sha256 {
         return Err(tr("The download doesn't match its SHA-256 on GitHub, so Studio didn't use it. Try again later.", &[]));
     }
-    scripter::read_zip_entries(zip)
-        .unwrap_or_default()
+    // Only inflate .dll entries so the fallback zip's large .pdb doesn't trip the unpack size cap.
+    let entries = scripter::read_zip_entries_matching(zip, |parts| {
+        parts.last().is_some_and(|n| n.to_ascii_lowercase().ends_with(".dll"))
+    })
+    .map_err(|e| {
+        tr(
+            "Couldn't unpack the Ultimate ASI Loader download ({error}).",
+            &[("error", e.to_string())],
+        )
+    })?;
+    entries
         .into_iter()
         .map(|(_, data)| data)
         .find(|data| is_ual(data))
@@ -382,6 +404,15 @@ pub(crate) mod tests {
         // Settings of a loader that isn't there don't count: version.dll would read version.ini.
         ini("version.ini", "[GlobalSets]\nLoadPlugins=0\n");
         assert!(inspect(&d).ready());
+        // UTF-16LE with BOM (written by Notepad or PowerShell) is read by GetPrivateProfileIntW too.
+        let mut utf16 = vec![0xFFu8, 0xFE];
+        for u in "[GlobalSets]\r\nLoadPlugins=0\r\n".encode_utf16() {
+            utf16.extend(u.to_le_bytes());
+        }
+        std::fs::write(d.join("scripts/global.ini"), utf16).unwrap();
+        let l = inspect(&d);
+        assert_eq!(l.state, State::SwitchedOff);
+        assert_eq!(l.setting.unwrap().file, "scripts\\global.ini");
         std::fs::remove_dir_all(d).ok();
     }
 
@@ -396,6 +427,11 @@ pub(crate) mod tests {
         assert!(l.state == State::OptiScaler && !l.can_install, "{l:?}");
         std::fs::write(d.join("OptiScaler.ini"), "[Plugins]\nPath=.\nLoadAsiPlugins=true\n").unwrap();
         assert!(inspect(&d).ready());
+        assert!(!inspect(&d).duplicate);
+        // Ultimate ASI Loader alongside OptiScaler targeting bin64 loads mods twice.
+        std::fs::write(d.join("winmm.dll"), dll("Ultimate-ASI-Loader", true)).unwrap();
+        let l = inspect(&d);
+        assert!(l.ready() && l.duplicate && l.fix.contains("OptiScaler.ini"), "{l:?}");
         std::fs::remove_dir_all(d).ok();
     }
 
@@ -411,6 +447,79 @@ pub(crate) mod tests {
         assert_eq!(pick(&release(vec![asset(ASSETS[0], "https://example.com/x", &digest)])), None);
         assert_eq!(pick(&release(vec![asset("Ultimate-ASI-Loader.zip", api, &digest)])), None);
         assert!(unpack(b"zip", &"0".repeat(64)).is_err());
-        assert!(unpack(b"not a zip", &ids_update::sha256_hex(b"not a zip")).is_err());
+        let bad_zip = unpack(b"not a zip", &ids_update::sha256_hex(b"not a zip")).unwrap_err();
+        assert!(bad_zip.contains("Couldn't unpack"), "{bad_zip}");
+
+        // Fallback archive with a large .pdb (> 32 MiB declared) still unpacks the .dll cleanly.
+        let payload = dll("Ultimate-ASI-Loader", true);
+        let zip = stored_zip(&[
+            ("dinput8.pdb", &[], 40 * 1024 * 1024),
+            ("dinput8.dll", &payload, payload.len() as u32),
+        ]);
+        let unpacked = unpack(&zip, &ids_update::sha256_hex(&zip)).unwrap();
+        assert_eq!(unpacked, payload);
+    }
+
+    fn stored_zip(entries: &[(&str, &[u8], u32)]) -> Vec<u8> {
+        fn crc32(data: &[u8]) -> u32 {
+            let mut crc = 0xFFFF_FFFFu32;
+            for &b in data {
+                crc ^= u32::from(b);
+                for _ in 0..8 {
+                    crc = if (crc & 1) != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+                }
+            }
+            !crc
+        }
+        let mut out = Vec::new();
+        let mut cd = Vec::new();
+        for &(name, data, declared_uncomp) in entries {
+            let off = out.len() as u32;
+            let crc = crc32(data);
+            out.extend_from_slice(&0x0403_4B50u32.to_le_bytes());
+            out.extend_from_slice(&20u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(&crc.to_le_bytes());
+            out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            out.extend_from_slice(&declared_uncomp.to_le_bytes());
+            out.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            out.extend_from_slice(&0u16.to_le_bytes());
+            out.extend_from_slice(name.as_bytes());
+            out.extend_from_slice(data);
+
+            cd.extend_from_slice(&0x0201_4B50u32.to_le_bytes());
+            cd.extend_from_slice(&20u16.to_le_bytes());
+            cd.extend_from_slice(&20u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&crc.to_le_bytes());
+            cd.extend_from_slice(&(data.len() as u32).to_le_bytes());
+            cd.extend_from_slice(&declared_uncomp.to_le_bytes());
+            cd.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u16.to_le_bytes());
+            cd.extend_from_slice(&0u32.to_le_bytes());
+            cd.extend_from_slice(&off.to_le_bytes());
+            cd.extend_from_slice(name.as_bytes());
+        }
+        let cd_off = out.len() as u32;
+        let cd_len = cd.len() as u32;
+        out.extend_from_slice(&cd);
+        out.extend_from_slice(&0x0605_4B50u32.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+        out.extend_from_slice(&cd_len.to_le_bytes());
+        out.extend_from_slice(&cd_off.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out
     }
 }

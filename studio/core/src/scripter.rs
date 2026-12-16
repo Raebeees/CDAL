@@ -1960,6 +1960,13 @@ fn sanitize_zip_parts(raw_name: &str) -> Result<Option<Vec<String>>> {
 }
 
 pub(crate) fn read_zip_entries(raw: &[u8]) -> Result<Vec<(Vec<String>, Vec<u8>)>> {
+    read_zip_entries_matching(raw, |_| true)
+}
+
+pub(crate) fn read_zip_entries_matching(
+    raw: &[u8],
+    keep: impl Fn(&[String]) -> bool,
+) -> Result<Vec<(Vec<String>, Vec<u8>)>> {
     use std::io::Read;
     const MAX_ENTRIES: usize = 256;
     const MAX_TOTAL_BYTES: usize = 32 * 1024 * 1024;
@@ -2011,6 +2018,9 @@ pub(crate) fn read_zip_entries(raw: &[u8]) -> Result<Vec<(Vec<String>, Vec<u8>)>
         let Some(parts) = sanitize_zip_parts(&name)? else {
             continue;
         };
+        if !keep(&parts) {
+            continue;
+        }
         if uncomp_size > MAX_TOTAL_BYTES || total_unpacked + uncomp_size > MAX_TOTAL_BYTES {
             return Err(Error::new("ZIP extracted size exceeds 32 MiB limit"));
         }

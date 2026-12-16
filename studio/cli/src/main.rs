@@ -236,7 +236,7 @@ fn print_status(s: &status::Status) {
         println!("CDAL       {}", if l.cdal_installed { l.cdal.as_deref().unwrap_or("installed") } else { "not installed" });
         println!("Data       {}", if l.data_matches { "for this game build" } else { "none for this game build" });
         let on = |b: bool, n: &str| if b { format!(" + {n}") } else { String::new() };
-        let bsx = format!("installed{}{}", on(l.bsx_lua, "Lua"), on(l.bsx_overlay, "Overlay"));
+        let bsx = format!("{}{}{}", l.bsx_version.as_deref().unwrap_or("installed"), on(l.bsx_lua, "Lua"), on(l.bsx_overlay, "Overlay"));
         println!("BSX        {}", if l.bsx { bsx.as_str() } else { "not installed" });
         println!("Auto data  {}", if l.auto_update { "on" } else { "off" });
     }

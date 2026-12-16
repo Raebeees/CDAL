@@ -253,12 +253,17 @@ fn http_status(curl_said: &str) -> Option<u16> {
 /// One GET with curl. The token goes in through curl's config on stdin, so it never shows in the process
 /// list, and curl doesn't send it on to the download host GitHub redirects to.
 fn get(url: &str, accept: &str, token: Option<&str>, out: &Path) -> Result<(), Fail> {
+    let github = url.starts_with("https://api.github.com/");
     let mut cmd = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
     cmd.args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "120", "--max-filesize"])
         .arg(MAX_DOWNLOAD.to_string())
         .args(["-K", "-", "-H"])
         .arg(format!("Accept: {accept}"))
-        .args(["-H", "User-Agent: CDAL-Studio", "-H", "X-GitHub-Api-Version: 2022-11-28", "-o"])
+        .args(["-H", "User-Agent: CDAL-Studio"]);
+    if github {
+        cmd.args(["-H", "X-GitHub-Api-Version: 2022-11-28"]);
+    }
+    cmd.arg("-o")
         .arg(out)
         .arg(url)
         .stdin(Stdio::piped())
@@ -285,11 +290,17 @@ fn get(url: &str, accept: &str, token: Option<&str>, out: &Path) -> Result<(), F
     if let Some(code) = http_status(&why) {
         return Err(Fail::Http(code, why));
     }
-    Err(Fail::Said(if why.contains("resolve") || why.contains("connect") || why.contains("timed out") {
-        tr("Studio couldn't reach GitHub: check the internet connection.", &[])
-    } else {
-        tr("GitHub didn't answer ({why}). Try again later.", &[("why", why)])
-    }))
+    Err(Fail::Said(network_error(github, &why)))
+}
+
+fn network_error(github: bool, why: &str) -> String {
+    let unreachable = why.contains("resolve") || why.contains("connect") || why.contains("timed out");
+    match (github, unreachable) {
+        (true, true) => tr("Studio couldn't reach GitHub: check the internet connection.", &[]),
+        (true, false) => tr("GitHub didn't answer ({why}). Try again later.", &[("why", why.to_string())]),
+        (false, true) => tr("Studio couldn't reach the CDAL Hub: check the internet connection.", &[]),
+        (false, false) => tr("The CDAL Hub didn't answer ({why}). Try again later.", &[("why", why.to_string())]),
+    }
 }
 
 /// One public file or GitHub API answer, downloaded into memory through a file in the temp folder. Uses the
@@ -298,15 +309,22 @@ pub(crate) fn fetch_bytes(url: &str, accept: &str) -> Result<Vec<u8>, String> {
     static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let tmp = std::env::temp_dir().join(format!("cdal-studio-{}-{n}.part", std::process::id()));
-    let auth = if url.starts_with("https://api.github.com/") { sign_in() } else { SignIn::NoCli };
+    let github = url.starts_with("https://api.github.com/");
+    let auth = if github { sign_in() } else { SignIn::NoCli };
     let mut r = get(url, accept, auth.token(), &tmp);
+    let mut used_anon_retry = false;
     if auth.token().is_some() && matches!(r, Err(Fail::Http(401 | 403 | 404, _))) {
+        used_anon_retry = true;
         r = get(url, accept, None, &tmp);
     }
     let body = match r {
         Ok(()) => std::fs::read(&tmp).map_err(|e| e.to_string()),
         Err(Fail::Said(why)) => Err(why),
-        Err(Fail::Http(_, why)) => Err(tr("GitHub didn't answer ({why}). Try again later.", &[("why", why)])),
+        Err(Fail::Http(code, why)) if github => {
+            let effective = if used_anon_retry { &SignIn::NoCli } else { &auth };
+            Err(explain(code, why, effective, None))
+        }
+        Err(Fail::Http(_, why)) => Err(tr("The CDAL Hub didn't answer ({why}). Try again later.", &[("why", why)])),
     };
     let _ = std::fs::remove_file(&tmp);
     body
@@ -477,6 +495,9 @@ mod tests {
         assert!(named.contains("account someone access") && named.contains("404"), "{named}");
         assert!(explain(404, "404".into(), &token, None).contains("refused or rate-limited"));
         assert!(explain(500, "boom".into(), &token, None).contains("boom"));
+        assert!(network_error(false, "Could not resolve host").contains("CDAL Hub"));
+        assert!(network_error(false, "HTTP 502").contains("CDAL Hub"));
+        assert!(network_error(true, "Could not resolve host").contains("GitHub"));
     }
 
     #[test]
