@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ad45d619 -->
+<!-- translated from QUICKSTART.md#players @ 349504fc -->
 # Schnellstart: Spieler
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../QUICKSTART.md#players); melde Fehler in #help auf dem CDAL-Discord. Sie übersetzt nur den Teil für Spieler; der Teil für Plugin-Autoren ist [auf Englisch](../QUICKSTART.md#plugin-authors).
@@ -22,7 +22,7 @@ Installier CDAL von Hand, einmal für alle deine Mods. Installier nie eine zweit
 
 Um zu prüfen, ob es funktioniert, starte das Spiel mit einem Mod, der über CDAL hookt (ein **Hook** leitet eine Spielfunktion auf den Code des Mods um). `bin64\CDAL\hooks.log` listet jeden über CDAL gesetzten Hook, welchem Mod er gehört und jeden anderen Hook an derselben Adresse.
 
-Um CDAL zu entfernen, lösch `cdal.dll` und den Ordner `CDAL/`. Mods, die `cdal.dll` brauchen, laden dann nicht mehr.
+Um CDAL und BSX zu entfernen, schließ das Spiel, öffne `bin64\CDAL`, tipp `powershell` in die Adressleiste, drück Enter und führ `& '.\Update CDAL.cmd' -UninstallCdal` aus. Mods, die sie brauchen, laden dann nicht mehr. Der ASI-Loader, andere Mods und deine BSX-Skripte und -Einstellungen bleiben; mit `-DeleteUserFiles` löschst du auch diese Skripte und Einstellungen. Lösch die Ordner nicht von Hand: Andere Mods können Dateien darin haben.
 
 ## Nach einem Spielupdate
 
@@ -39,7 +39,7 @@ Starte es erneut, wann immer die Seite eines Mods nach neueren CDAL-Daten fragt:
 
 ### Ein neueres CDAL-Release installieren
 
-`Update CDAL.cmd` vergleicht die Version deiner `cdal.dll` mit dem neuesten Release (ohne `cdal.dll` bietet es an, das neueste Release zu installieren). Wenn deine die neueste ist, sagt es `CDAL v<version> is installed, the newest release.` Wenn du bei einem neueren mit `Y` antwortest, tut es Folgendes:
+`Update CDAL.cmd` vergleicht die Version deiner `cdal.dll` mit dem neuesten Release (ohne `cdal.dll` bietet es an, das neueste Release zu installieren). Wenn deine die neueste ist, sagt es `CDAL v<version> is installed, the newest release.` Stammt dein BSX nicht aus diesem Release, bietet es an, es zu aktualisieren. Wenn du bei einem neueren mit `Y` antwortest, tut es Folgendes:
 
 1. Es lädt die `CDAL-<version>.zip` dieses Releases herunter, und auch `CDAL-BSX-<version>.zip`, wenn du BSX hast (`cdal.dll` und `BSX.asi` müssen aus demselben Release stammen), und prüft beide gegen ihre SHA-256 auf GitHub;
 2. es kopiert deine alten `cdal.dll`, `BSX.asi`, `BSX.Lua.dll` und `BSX.Overlay.dll` nach `bin64\CDAL\backup\<old version>`, damit du durch Zurückkopieren zurückkehren kannst;

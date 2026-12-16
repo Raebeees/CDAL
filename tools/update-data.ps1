@@ -17,7 +17,13 @@
        installed, both checked against their SHA-256 on GitHub. The old files go to bin64\CDAL\backup\<version>.
        It keeps your bsx.ini and the newer CDAL data. The automatic update (-Quiet) never installs
        program files: it only shows a notification. It goes by the version of cdal.dll itself; with no
-       cdal.dll in bin64 it offers to install the newest release from nothing (-AddBsx adds BSX too).
+       cdal.dll in bin64 it offers to install the newest release from nothing (-AddBsx adds BSX too);
+    6. when CDAL is already the newest release, checks BSX against that release's CDAL-BSX-<version>.zip and
+       offers to update it, or to install it with -AddBsx. A BSX.asi newer than the release is left alone.
+
+    -UninstallCdal removes CDAL and BSX: only files CDAL, BSX and this tool put there, by name. It always leaves
+    the ASI loader, other mods, their BSX plugins, site packs (CDAL\packs), mod backups (CDAL\backup\mods) and
+    per-save data (BSX\cosave). Your BSX scripts and settings stay too, unless you add -DeleteUserFiles.
 
     The public Hub lists delivery for each shipped build. New releases use both the ZIP and
     catalog SHA-256 values to identify a verified upload. A delayed or unreadable status
@@ -43,6 +49,8 @@
 .EXAMPLE
     .\update-data.ps1 -Install           # turn on automatic updates (-Uninstall turns them off)
 .EXAMPLE
+    .\update-data.ps1 -UninstallCdal     # remove CDAL and BSX, after a question (-Yes skips it)
+.EXAMPLE
     .\update-data.ps1 -GameDir "D:\Steam\steamapps\common\Crimson Desert"
 #>
 param(
@@ -57,7 +65,10 @@ param(
     [switch]$Uninstall,              # turn automatic updates off
     [switch]$Toggle,                 # "Keep CDAL updated.cmd": turn them on, or offer to turn them off when on
     [switch]$Yes,                    # install a newer CDAL release (or CDAL itself when it isn't installed) without asking
-    [switch]$AddBsx                  # with that install: also install BSX when it isn't installed
+    [switch]$AddBsx,                 # also install BSX when it isn't installed (with -Yes: without asking)
+    [switch]$UninstallCdal,          # remove CDAL and BSX; scripts, settings, other mods and the ASI loader stay
+    [switch]$DeleteUserFiles,        # with -UninstallCdal: also delete BSX\scripts and the BSX and CDAL settings
+    [switch]$Progress                # also print "CDAL-PROGRESS {json}" lines for a program that runs this tool
 )
 $ErrorActionPreference = "Stop"
 $appId = 3321460
@@ -83,9 +94,29 @@ function Say([string]$msg, [string]$color = "Gray") {
         try { Add-Content -LiteralPath $script:logFile -Encoding UTF8 -Value "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))  $msg" } catch { }
     }
 }
+# One line of JSON per step, for a program that runs this tool (CDAL Studio). The format is in MAINTAINING.md
+# ("Progress lines of the updater"). ASCII only, so the console's code page can't change a path.
+$script:changed = @()
+$script:have = $null
+$script:newest = $null
+$script:kept = @()
+function Send-Progress($data) {
+    if (-not $Progress) { return }
+    $json = ConvertTo-Json -InputObject $data -Compress -Depth 4
+    $json = [regex]::Replace($json, '[^\x20-\x7e]', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
+    [Console]::Out.WriteLine("CDAL-PROGRESS $json")
+}
+function Send-Step([string]$step, [string]$detail = "") {
+    Send-Progress ([ordered]@{ v = 1; event = "step"; step = $step; detail = $detail })
+}
+function Send-Result([int]$code, [string]$status, [string]$reason = "", [string]$message = "") {
+    Send-Progress ([ordered]@{ v = 1; event = "result"; code = $code; status = $status; reason = $reason; message = $message
+                               changed = @($script:changed); installed = $script:have; newest = $script:newest; kept = @($script:kept) })
+}
 function Wait-Close { if (-not $NoPause) { Say ""; [void](Read-Host "Press Enter to close") } }
-function Stop-Tool([string]$msg) {
+function Stop-Tool([string]$msg, [string]$reason = "stopped") {
     Say ""; Say $msg Yellow
+    Send-Result 3 "stopped" $reason $msg
     # The automatic update can't ask anyone, so it says it once with a notification (for example: GitHub API rate limit or no internet).
     Show-Once "stop:$msg" "CDAL couldn't update by itself" $msg
     Wait-Close; exit 3
@@ -175,6 +206,7 @@ function Stop-PendingDelivery([string]$target, [string]$delivery) {
     }
     Say "$message Nothing was changed. Try again later." Yellow
     Show-Once "build:${target}:$delivery" "CDAL: game version $target" "$message Try again later."
+    Send-Result 0 "waiting" "data-$delivery" $message
     Wait-Close
     exit 0
 }
@@ -260,11 +292,164 @@ function Save-Asset([string]$url, [string]$out) {
     } finally { $resp.Close() }
 }
 
+# Only a game started from this folder holds its files open. One whose path Windows won't show counts too, to be safe.
+function Test-GameRunning {
+    $exePath = (Get-Item -LiteralPath (Join-Path $bin $exeName)).FullName
+    return [bool](Get-Process -Name "CrimsonDesert" -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -ieq $exePath })
+}
+
+# The process that started this one: its name and ID, or $null.
+function Get-ParentProcess {
+    $id = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -ErrorAction SilentlyContinue).ParentProcessId
+    if ($id) { return Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue }
+}
+
+# The files CDAL, BSX and this tool write, relative to bin64. Anything else in these folders belongs to the player
+# or to another mod, so it is never removed.
+function Get-InstalledFiles([bool]$userFiles) {
+    $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
+                   'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
+                   'data-release.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
+                   'session.json', 'session-prev.json', 'crash-*.txt', 'hang-*.txt', 'exit-*.txt')
+    $bsxFiles = @('Approve BSX scripts.cmd', 'Approve BSX scripts.cmd.new', 'bsx-approve.ps1', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+                  'bsx.log', 'bsx.old.log', 'cdal-report.json', 'loading-plugin.txt')
+    $want = @(
+        @{ Dir = ''; Names = @('cdal.dll', 'BSX.asi') }
+        @{ Dir = 'CDAL'; Names = $cdalFiles }
+        @{ Dir = 'CDAL\runs'; All = $true }
+        @{ Dir = 'CDAL\cache'; All = $true }
+        @{ Dir = 'BSX'; Names = $bsxFiles }
+        @{ Dir = 'BSX\licenses'; Names = @('fidelityfx-LICENSE.txt', 'imgui-LICENSE.txt', 'reshade-LICENSE.md') }
+        @{ Dir = 'BSX\plugins'; Names = @('BSX.Lua.dll', 'BSX.Overlay.dll') }
+        @{ Dir = 'BSX\scripts'; Names = @('README.txt') }
+    )
+    # This tool's own copies of older releases. CDAL\backup\mods holds mods CDAL Studio replaced, and stays.
+    foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $bin 'CDAL\backup') -Directory -ErrorAction SilentlyContinue)) {
+        if ($d.Name -match '^(none|v\d+\.\d+\.\d+(-bsx)?)$') { $want += @{ Dir = "CDAL\backup\$($d.Name)"; All = $true } }
+    }
+    if ($userFiles) {
+        $want += @{ Dir = 'CDAL'; Names = @('crash-notes.off', 'hang-notes.off', 'frame-signal.off') }
+        $want += @{ Dir = 'BSX'; Names = @('bsx.ini') }
+        $want += @{ Dir = 'BSX\plugins'; Names = @('BSX.Lua.dll.ini', 'BSX.Overlay.dll.ini', 'BSX.Overlay.hud.ini') }
+        $want += @{ Dir = 'BSX\scripts'; All = $true }
+    }
+    $found = @{}
+    foreach ($w in $want) {
+        $dir = if ($w.Dir) { Join-Path $bin $w.Dir } else { $bin }
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -Force -Recurse:([bool]$w.All))) {
+            $name = $f.Name
+            if ($w.All -or @($w.Names | Where-Object { $name -like $_ }).Count) { $found[$f.FullName.Substring($bin.Length + 1)] = $true }
+        }
+    }
+    return @($found.Keys | Sort-Object)
+}
+
+# Removes folders that are empty, deepest first; $dir itself last.
+function Remove-EmptyFolders([string]$dir) {
+    if (-not (Test-Path -LiteralPath $dir)) { return }
+    $all = @(Get-ChildItem -LiteralPath $dir -Directory -Recurse -Force | Sort-Object { $_.FullName.Length } -Descending | ForEach-Object { $_.FullName }) + $dir
+    foreach ($d in $all) {
+        if (-not @(Get-ChildItem -LiteralPath $d -Force).Count) { Remove-Item -LiteralPath $d -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+# The automatic update's task, only when it runs this game folder's updater. Another game folder's task stays.
+function Remove-OwnTask {
+    if (-not (Test-AutoUpdate)) { return }
+    $ErrorActionPreference = "Continue"
+    $xml = [Net.WebUtility]::HtmlDecode((& schtasks.exe /Query /TN $taskName /XML 2>$null | Out-String))
+    $own = @("`"$cdalDir\update-data.ps1`"", "-GameDir `"$game`"") | Where-Object { $xml.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
+    if ($own) { & schtasks.exe /Delete /TN $taskName /F 2>$null | Out-Null }
+    if (-not (Test-AutoUpdate)) { Say "Automatic updates are off." }
+    elseif ($own) { Say "Windows didn't remove the task '$taskName'. Remove it in Task Scheduler (Task Scheduler Library)." Yellow }
+    else { Say "The task '$taskName' doesn't name this game folder, so it was left alone." }
+}
+
+function Uninstall-Release {
+    foreach ($top in 'CDAL', 'BSX') {
+        $dir = Join-Path $bin $top
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        # A link could lead outside the game folder, so don't follow or remove one.
+        $links = @(Get-Item -LiteralPath $dir -Force) + @(Get-ChildItem -LiteralPath $dir -Recurse -Force -Directory) |
+            Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }
+        if ($links) { Stop-Tool "$(@($links)[0].FullName) is a link to another folder. Nothing was removed; remove the link yourself, then run this again." "linked-folder" }
+    }
+    $files = @(Get-InstalledFiles ([bool]$DeleteUserFiles))
+    if (-not $files) {
+        Say "CDAL and BSX aren't installed in $bin. Nothing to remove." Green
+        Remove-OwnTask
+        return
+    }
+    if (Test-GameRunning) { Stop-Tool "Close the game first, then run this again." "game-running" }
+    Say "This removes CDAL$(if ($files -contains 'BSX.asi') { ' and BSX' }) from $bin ($($files.Count) files)." White
+    Say "Mods that need them stop loading. Your ASI loader, other mods and per-save data stay."
+    if ($DeleteUserFiles) { Say "It also deletes your BSX scripts and settings." Yellow }
+    else { Say "Your BSX scripts and settings stay too." }
+    if (-not $Yes) {
+        if ($NoPause) { Stop-Tool "Add -Yes to uninstall without a question. Nothing was removed." "needs-yes" }
+        Say ""
+        if ((Read-Host "Uninstall now? Type Y and press Enter (anything else cancels)") -notmatch '^\s*y') {
+            Say "Cancelled. Nothing was removed."
+            $script:cancelled = $true
+            return
+        }
+    }
+    Send-Step "remove"
+    # cmd.exe reads a running batch file as it goes, so the .cmd that started this is removed after its window closes.
+    $parent = Get-ParentProcess
+    $late = @()
+    if ($parent -and $parent.Name -ieq "cmd.exe") { $late = @($files | Where-Object { $_ -like 'CDAL\*.cmd' }) }
+    # Move everything aside first: when one file can't be moved, the others go back and nothing is half removed.
+    $aside = Join-Path $bin ("CDAL-removed-" + [guid]::NewGuid().ToString("N"))
+    $moved = @()
+    # The folder can't be removed while it is this process's current folder.
+    Set-Location -LiteralPath $bin
+    [Environment]::CurrentDirectory = $bin
+    try {
+        New-Item -ItemType Directory $aside | Out-Null
+        foreach ($rel in @($files | Where-Object { $late -notcontains $_ })) {
+            $to = Join-Path $aside $rel
+            New-Item -ItemType Directory -Force (Split-Path -Parent $to) | Out-Null
+            [IO.File]::Move((Join-Path $bin $rel), $to)
+            $moved += $rel
+        }
+    } catch {
+        $why = $_.Exception.GetBaseException().Message
+        $lost = @()
+        foreach ($rel in $moved) {
+            try { [IO.File]::Move((Join-Path $aside $rel), (Join-Path $bin $rel)) } catch { $lost += $rel }
+        }
+        if ($lost) { Stop-Tool "Couldn't remove everything ($why), and $($lost.Count) files couldn't be put back. They are in $aside." "remove-failed" }
+        Remove-Item -LiteralPath $aside -Recurse -Force -ErrorAction SilentlyContinue
+        Stop-Tool "Couldn't remove a file ($why). Everything was put back; close the game and any program using bin64, then run this again." "remove-failed"
+    }
+    Remove-Item -LiteralPath $aside -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path -LiteralPath $aside) { Say "Windows kept some removed files in $aside. You can delete that folder." Yellow }
+    Remove-OwnTask
+    foreach ($top in 'CDAL', 'BSX') { Remove-EmptyFolders (Join-Path $bin $top) }
+    if ($late) {
+        $q = { param($s) "'" + $s.Replace("'", "''") + "'" }
+        $cmds = ($late | ForEach-Object { & $q (Join-Path $bin $_) }) -join ", "
+        $dir = & $q $cdalDir
+        $then = "Wait-Process -Id $($parent.ProcessId) -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $cmds -Force; " +
+                "if (-not @(Get-ChildItem -LiteralPath $dir -Force).Count) { Remove-Item -LiteralPath $dir -Force }"
+        Start-Process powershell.exe -WindowStyle Hidden -WorkingDirectory $env:WINDIR -ArgumentList @("-NoProfile", "-Command", $then)
+    }
+    $script:changed += "uninstall"
+    $script:kept = @(foreach ($top in 'CDAL', 'BSX') {
+        Get-ChildItem -LiteralPath (Join-Path $bin $top) -Force -ErrorAction SilentlyContinue | ForEach-Object { "$top\$($_.Name)" } | Where-Object { $late -notcontains $_ }
+    })
+    Say ""
+    Say "CDAL$(if ($files -contains 'BSX.asi') { ' and BSX' }) removed." Green
+    if ($script:kept) { Say "Left in bin64: $($script:kept -join ', ')." }
+}
+
 # ---------------------------------------------------------------------------------------------
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 # The automatic update has no window: an error (no internet, for example) goes to its log, and the next check tries again.
-trap { if ($Quiet) { Say "Stopped: $_"; exit 1 }; break }
+trap { Send-Result 1 "failed" "error" "$_"; if ($Quiet) { Say "Stopped: $_"; exit 1 }; break }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 if ($Toggle) {
@@ -274,7 +459,7 @@ if ($Toggle) {
         Say "  Every two hours while you're signed in, CDAL checks for new data for your game version and installs it."
         Say ""
         if ((Read-Host "Turn them off? Type Y and press Enter (anything else keeps them on)") -match '^\s*y') { $Uninstall = $true }
-        else { Say "They stay on."; Wait-Close; exit 0 }
+        else { Say "They stay on."; Send-Result 0 "up-to-date"; Wait-Close; exit 0 }
     } else { $Install = $true }
 }
 if ($Uninstall) {
@@ -284,6 +469,7 @@ if ($Uninstall) {
     if (Test-AutoUpdate) { Stop-Tool "Windows didn't remove the task '$taskName'. Remove it in Task Scheduler (Task Scheduler Library)." }
     Say ""
     Say "Automatic CDAL updates are off. Run 'Update CDAL.cmd' yourself after a game patch." Green
+    Send-Result 0 "done" "auto-update-off"
     Wait-Close
     exit 0
 }
@@ -306,9 +492,24 @@ if ($Install) {
     Say "but never while the game is running. You get a Windows notification when it installed something, or when"
     Say "the game updated and CDAL has no data for it yet. The log is bin64\CDAL\auto-update.log."
     Say "To turn them off, double-click 'Keep CDAL updated.cmd' in bin64\CDAL again."
+    Send-Result 0 "done" "auto-update-on"
     Wait-Close
     exit 0
 }
+
+if ($UninstallCdal) {
+    if ($Quiet -or $Check -or $AddBsx -or $Force) { Stop-Tool "-UninstallCdal can't be combined with -Quiet, -Check, -AddBsx or -Force." "bad-options" }
+    $game = Find-Game
+    $bin = (Get-Item -LiteralPath (Join-Path $game "bin64")).FullName
+    $cdalDir = Join-Path $bin "CDAL"
+    $script:cancelled = $false
+    Say ""
+    Uninstall-Release
+    Send-Result 0 $(if ($script:cancelled) { "cancelled" } elseif ($script:changed) { "done" } else { "up-to-date" })
+    Wait-Close
+    exit 0
+}
+if ($DeleteUserFiles) { Stop-Tool "-DeleteUserFiles works only with -UninstallCdal. Nothing was changed." "bad-options" }
 
 Say ""
 Say "  CDAL data update" White
@@ -321,6 +522,7 @@ $cdalDir = Join-Path $bin "CDAL"
 $vi = (Get-Item -LiteralPath (Join-Path $bin $exeName)).VersionInfo
 $build = "$($vi.FileMajorPart).$($vi.FileMinorPart).$($vi.FileBuildPart).$($vi.FilePrivatePart)"
 Say "Game: $game (exe $build)"
+Send-Step "check" $build
 if (-not (Test-Path -LiteralPath (Join-Path $bin "cdal.dll"))) {
     Say "cdal.dll isn't installed in bin64. After the data, this tool offers to install the newest CDAL release." Yellow
 }
@@ -376,15 +578,13 @@ if ($current -and -not $Force) {
 } elseif ($Check) {
     Say ""
     Say "An update is waiting: $($rel.tag_name) from $(([datetime]$asset.updated_at).ToString('yyyy-MM-dd'))." Green
+    Send-Result 3 "update-waiting" "data"
     Wait-Close
     exit 3
 } else {
-    # Only a game started from this folder holds bin64\CDAL open. One whose path Windows won't show counts too, to be safe.
-    $exePath = (Get-Item -LiteralPath (Join-Path $bin $exeName)).FullName
-    $running = Get-Process -Name "CrimsonDesert" -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -ieq $exePath }
-    if ($running) {
-        if ($Quiet) { Say "The game is running; trying again next time."; exit 0 }
-        Stop-Tool "Close the game first, then run this again."
+    if (Test-GameRunning) {
+        if ($Quiet) { Say "The game is running; trying again next time."; Send-Result 0 "waiting" "game-running"; exit 0 }
+        Stop-Tool "Close the game first, then run this again." "game-running"
     }
     if (-not ("$($asset.digest)" -match '^sha256:([0-9a-f]{64})$')) { Stop-Tool "GitHub lists no SHA-256 for $($asset.name), so it can't be checked. Nothing was installed." }
     $sha = $Matches[1]
@@ -393,9 +593,10 @@ if ($current -and -not $Force) {
     try {
         $zip = Join-Path $tmp $asset.name
         Say "Downloading $($asset.name) from $($rel.tag_name)..."
+        Send-Step "download" $asset.name
         Save-Asset $asset.url $zip
         if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower() -ne $sha) {
-            Stop-Tool "The download doesn't match its SHA-256 on GitHub. Nothing was installed; try again later."
+            Stop-Tool "The download doesn't match its SHA-256 on GitHub. Nothing was installed; try again later." "bad-download"
         }
         $z = [IO.Compression.ZipFile]::OpenRead($zip)
         try {
@@ -415,6 +616,7 @@ if ($current -and -not $Force) {
                 [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $stage $e.Name), $true)
             }
             $applied = @()
+            Send-Step "install" "data"
             try {
                 foreach ($e in $files) {
                     $dest = Join-Path $cdalDir $e.Name
@@ -450,6 +652,7 @@ if ($current -and -not $Force) {
             ConvertTo-Json | Set-Content -LiteralPath $stateFile -Encoding UTF8
         Say ""
         Say "Installed $($files.Count) files from $($rel.tag_name) into $cdalDir." Green
+        $script:changed += "data"
         if ($covered) { Say "CDAL now knows game version $build. Start the game as usual." Green }
         if ($covered) { Show-Notice "CDAL updated" "CDAL's data for game version $build is installed. Start the game as usual." }
     } finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
@@ -462,9 +665,10 @@ function Get-CheckedZip($asset, [string]$dir, [scriptblock]$ok) {
     $sha = $Matches[1]
     $zip = Join-Path $dir $asset.name
     Say "Downloading $($asset.name)..."
+    Send-Step "download" $asset.name
     Save-Asset $asset.url $zip
     if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower() -ne $sha) {
-        Stop-Tool "$($asset.name) doesn't match its SHA-256 on GitHub. Nothing was installed; try again later."
+        Stop-Tool "$($asset.name) doesn't match its SHA-256 on GitHub. Nothing was installed; try again later." "bad-download"
     }
     $z = [IO.Compression.ZipFile]::OpenRead($zip)
     try {
@@ -478,32 +682,78 @@ function Get-CheckedZip($asset, [string]$dir, [scriptblock]$ok) {
     return $zip
 }
 
+# Which BSX files this tool last installed or confirmed, with their SHA-256. With it, a run that finds nothing
+# to do doesn't download the BSX zip again.
+$bsxStateFile = Join-Path $cdalDir "bsx-release.json"
+$bsxBinaries = @("BSX.asi", "BSX\plugins\BSX.Lua.dll", "BSX\plugins\BSX.Overlay.dll")
+function Save-BsxState([string]$tag, $hashes) {
+    try { [ordered]@{ tag = $tag; files = $hashes } | ConvertTo-Json | Set-Content -LiteralPath $bsxStateFile -Encoding UTF8 } catch { }
+}
+
+# $true when the installed BSX files are those of $hashes (path -> SHA-256). A plugin DLL the player removed is
+# only missed with -AddBsx.
+function Test-BsxFiles($hashes) {
+    foreach ($rel in $bsxBinaries) {
+        if (-not $hashes[$rel]) { if ($rel -eq "BSX.asi") { return $false }; continue }
+        $path = Join-Path $bin $rel
+        if (-not (Test-Path -LiteralPath $path)) { if ($AddBsx -or $rel -eq "BSX.asi") { return $false }; continue }
+        if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $hashes[$rel]) { return $false }
+    }
+    return $true
+}
+
+function Get-FileVersion3([string]$path) {
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    $v = (Get-Item -LiteralPath $path).VersionInfo
+    return [version]"$($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart)"
+}
+
+# CDAL is the newest release already: bring BSX to the same release. Does nothing without BSX, unless -AddBsx.
+function Update-Bsx($lib) {
+    if ($Quiet -or $Check) { return }
+    $asi = Join-Path $bin "BSX.asi"
+    if (-not $AddBsx -and -not (Test-Path -LiteralPath $asi)) { return }
+    if ((Test-Path -LiteralPath $asi) -and (Test-Path -LiteralPath $bsxStateFile)) {
+        $known = @{}
+        $saved = $null
+        try {
+            $saved = Get-Content -LiteralPath $bsxStateFile -Raw | ConvertFrom-Json
+            foreach ($f in $saved.files.PSObject.Properties) { $known[$f.Name] = $f.Value }
+        } catch { $saved = $null }
+        if ($saved -and $saved.tag -eq $lib.tag_name -and (Test-BsxFiles $known)) { Say "BSX is the one from CDAL $($lib.tag_name)." Green; return }
+    }
+    # Without a window to ask in and without -Yes there is nothing to do, so don't download either.
+    if ($NoPause -and -not $Yes) { Say "BSX wasn't checked. Add -Yes to install or update it without a question."; return }
+    Install-Release $lib "$($lib.tag_name)-bsx" -BsxOnly
+}
+
 # Installs a new CDAL release into bin64, after the player said yes. Program files that are replaced go to
 # CDAL\backup\<old version> first. Kept: the player's bsx.ini, and the CDAL data when a data release is installed
 # (data releases are refreshed after every database change, so they are at least as new as a release's data).
+# With -BsxOnly it installs just the BSX zip, and only when the installed BSX differs; it asks then, unless -Yes.
 # A .cmd that changed is put in place only after this window closes: cmd.exe reads a running batch file as it goes.
-function Install-Release($lib, [string]$have) {
+function Install-Release($lib, [string]$have, [switch]$BsxOnly) {
     $tag = $lib.tag_name
     $core = @($lib.assets | Where-Object { $_.name -eq "CDAL-$tag.zip" })[0]
-    if (-not $core) { Stop-Tool "Release $tag has no CDAL-$tag.zip. Install it by hand: $($lib.html_url)" }
-    $withBsx = $AddBsx -or (Test-Path -LiteralPath (Join-Path $bin "BSX.asi"))
+    if (-not $core -and -not $BsxOnly) { Stop-Tool "Release $tag has no CDAL-$tag.zip. Install it by hand: $($lib.html_url)" }
+    $withBsx = $BsxOnly -or $AddBsx -or (Test-Path -LiteralPath (Join-Path $bin "BSX.asi"))
     $bsx = $null
     if ($withBsx) {
         $bsx = @($lib.assets | Where-Object { $_.name -eq "CDAL-BSX-$tag.zip" })[0]
         if (-not $bsx) { Stop-Tool "Release $tag has no CDAL-BSX-$tag.zip, and BSX.asi must come from the same release as cdal.dll. Nothing was installed." }
     }
-    $exePath = (Get-Item -LiteralPath (Join-Path $bin $exeName)).FullName
-    if (Get-Process -Name "CrimsonDesert" -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or $_.Path -ieq $exePath }) {
-        Stop-Tool "Close the game first, then run this again."
-    }
+    if (-not $BsxOnly -and (Test-GameRunning)) { Stop-Tool "Close the game first, then run this again." "game-running" }
     $keepData = Test-Path -LiteralPath $stateFile
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ("cdal-release-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Force $tmp | Out-Null
     try {
-        $zips = @(Get-CheckedZip $core $tmp {
-            param($n)
-            $n -eq "cdal.dll" -or ($n -match '^CDAL/[^/]+$' -and [IO.Path]::GetExtension($n).ToLower() -in @(".cdal", ".lua", ".md", ".txt", ".cmd", ".ps1", ""))
-        })
+        $zips = @()
+        if (-not $BsxOnly) {
+            $zips += Get-CheckedZip $core $tmp {
+                param($n)
+                $n -eq "cdal.dll" -or ($n -match '^CDAL/[^/]+$' -and [IO.Path]::GetExtension($n).ToLower() -in @(".cdal", ".lua", ".md", ".txt", ".cmd", ".ps1", ""))
+            }
+        }
         if ($bsx) {
             $zips += Get-CheckedZip $bsx $tmp {
                 param($n)
@@ -533,8 +783,28 @@ function Install-Release($lib, [string]$have) {
                 }
             } finally { $z.Dispose() }
         }
+        $bsxHashes = [ordered]@{}
+        foreach ($item in @($plan | Where-Object { $bsxBinaries -contains $_.Rel })) {
+            $bsxHashes[$item.Rel] = (Get-FileHash -LiteralPath $item.Staged -Algorithm SHA256).Hash
+        }
+        if ($BsxOnly) {
+            $asi = Join-Path $bin "BSX.asi"
+            $mine = Get-FileVersion3 $asi
+            $theirs = Get-FileVersion3 (Join-Path $stage "BSX.asi")
+            if ($mine -and $theirs -and $mine -gt $theirs) { Say "BSX $mine is newer than the one in CDAL $tag ($theirs), so it stays." Green; return }
+            if (Test-BsxFiles $bsxHashes) { Save-BsxState $tag $bsxHashes; Say "BSX is the one from CDAL $tag." Green; return }
+            if (-not $Yes) {
+                Say ""
+                if ($mine -and $mine -eq $theirs) { Say "Some of your BSX files are different from the ones in CDAL $tag." Cyan }
+                elseif ($mine) { Say "Your BSX is $mine. CDAL $tag comes with $theirs." Cyan }
+                $ask = if ($mine) { "Update BSX now?" } else { "Install BSX $theirs now?" }
+                if ((Read-Host "$ask Type Y and press Enter (anything else skips it)") -notmatch '^\s*y') { Say "Skipped. Run this again when you want it."; return }
+            }
+            if (Test-GameRunning) { Stop-Tool "Close the game first, then run this again." "game-running" }
+        }
         $later = @()
         $applied = @()
+        Send-Step "install" $(if ($BsxOnly) { "bsx" } elseif ($bsx) { "cdal+bsx" } else { "cdal" })
         try {
             foreach ($item in $plan) {
                 New-Item -ItemType Directory -Force (Split-Path -Parent $item.Dest) | Out-Null
@@ -570,8 +840,9 @@ function Install-Release($lib, [string]$have) {
             # Wait for the window that runs this (cmd.exe, or a PowerShell that started it) to close, then swap
             # the new .cmd files in. Started by another program (the Command Center agent, which keeps running),
             # no batch file is being read, so they are swapped in now.
-            $parent = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -ErrorAction SilentlyContinue).ParentProcessId
-            $parentName = if ($parent) { (Get-CimInstance Win32_Process -Filter "ProcessId=$parent" -ErrorAction SilentlyContinue).Name } else { $null }
+            $started = Get-ParentProcess
+            $parent = $started.ProcessId
+            $parentName = $started.Name
             if ($parent -and $parentName -and $parentName -notin @("cmd.exe", "powershell.exe", "pwsh.exe")) {
                 foreach ($f in $later) { Move-Item -Force -LiteralPath "$f.new" -Destination $f }
             } else {
@@ -582,9 +853,15 @@ function Install-Release($lib, [string]$have) {
         }
     } finally { Remove-Item -Recurse -Force -LiteralPath $tmp -ErrorAction SilentlyContinue }
     Say ""
-    Say "Installed CDAL $tag$(if ($bsx) { ' and its BSX' }) into $bin." Green
+    if ($bsx) { Save-BsxState $tag $bsxHashes; $script:changed += "bsx" }
+    if ($BsxOnly) { Say "Installed the BSX of CDAL $tag into $bin." Green }
+    else {
+        $script:changed += "cdal"
+        $script:have = $tag
+        Say "Installed CDAL $tag$(if ($bsx) { ' and its BSX' }) into $bin." Green
+    }
     if (Test-Path -LiteralPath $backup) { Say "The old program files are in $backup, if you need to go back." }
-    if ($keepData) { Say "Your CDAL data stays as it is (it's the newest)." }
+    if ($keepData -and -not $BsxOnly) { Say "Your CDAL data stays as it is (it's the newest)." }
     Say "Start the game as usual."
 }
 
@@ -605,6 +882,15 @@ if (-not $have) { $have = $relHave }
 elseif ($relHave -and $relHave -ne $have) { Say "cdal.dll is $have, but CDAL\release.txt says $relHave; going by cdal.dll." }
 $lib = @($releases | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -match '^v\d+\.\d+\.\d+$' } |
          Sort-Object { [version]$_.tag_name.Substring(1) } -Descending)[0]
+$script:newest = if ($lib) { $lib.tag_name } else { $null }
+# The last line for a program that runs this tool. A release that is out but not installed is reported as waiting.
+function Send-FinalResult {
+    $waiting = $lib -and $script:have -ne $lib.tag_name -and
+               ($script:have -notmatch '^v\d+\.\d+\.\d+$' -or [version]$lib.tag_name.Substring(1) -gt [version]$script:have.Substring(1))
+    if ($waiting) { Send-Result 0 "update-waiting" "release" }
+    elseif ($script:changed) { Send-Result 0 "done" }
+    else { Send-Result 0 "up-to-date" }
+}
 if ($lib -and -not (Test-Path -LiteralPath $dllPath) -and $have -notmatch '^v\d+\.\d+\.\d+$') {
     # Not installed (no cdal.dll and no CDAL\release.txt): the same install as an update, from nothing.
     Say ""
@@ -617,11 +903,14 @@ if ($lib -and -not (Test-Path -LiteralPath $dllPath) -and $have -notmatch '^v\d+
             Install-Release $lib "none"
         } else { Say "Skipped. Run this again when you want it." }
     }
+    Send-FinalResult
     Wait-Close
     exit 0
 }
 if ($lib -and $have -match '^v\d+\.\d+\.\d+$' -and [version]$lib.tag_name.Substring(1) -le [version]$have.Substring(1)) {
     Say "CDAL $have is installed, the newest release." Green
+    # BSX.asi must come from the same release as cdal.dll, so a cdal.dll newer than any release keeps its BSX.
+    if ($have -eq $lib.tag_name -and (Test-Path -LiteralPath $dllPath)) { Update-Bsx $lib }
 } elseif ($lib -and (Test-Path -LiteralPath $dllPath) -and $have -notmatch '^v\d+\.\d+\.\d+$') {
     Say "Couldn't tell which CDAL is installed (cdal.dll has no version, and there is no CDAL\release.txt). The newest release is $($lib.tag_name): $($lib.html_url)" Yellow
 }
@@ -639,5 +928,6 @@ if ($lib -and $have -match '^v\d+\.\d+\.\d+$' -and [version]$lib.tag_name.Substr
         } else { Say "Skipped. Run this again when you want it." }
     }
 }
+Send-FinalResult
 Wait-Close
 exit 0

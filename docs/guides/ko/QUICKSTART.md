@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ad45d619 -->
+<!-- translated from QUICKSTART.md#players @ 349504fc -->
 # 빠른 시작: 플레이어
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../QUICKSTART.md#players)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요. 번역된 것은 플레이어용 부분뿐이며, 플러그인 작성자용 부분은 [영어](../QUICKSTART.md#plugin-authors)예요.
@@ -22,7 +22,7 @@ CDAL은 모든 모드를 위해 직접 한 번만 설치하세요. 모드 zip에
 
 동작하는지 확인하려면 CDAL을 통해 hook하는 모드를 넣고 게임을 시작하세요(**hook**은 게임 함수를 모드의 코드로 돌려요). `bin64\CDAL\hooks.log`에 CDAL을 통해 설치된 모든 hook, 그 소유자 모드, 같은 주소에서 발견된 다른 hook이 기록돼요.
 
-CDAL을 제거하려면 `cdal.dll`과 `CDAL/` 폴더를 삭제하세요. `cdal.dll`이 필요한 모드는 더 이상 로드되지 않아요.
+CDAL과 BSX를 제거하려면 게임을 닫고 `bin64\CDAL`을 연 다음, 주소 표시줄에 `powershell`을 입력하고 Enter를 누른 뒤 `& '.\Update CDAL.cmd' -UninstallCdal`을 실행하세요. 이들이 필요한 모드는 더 이상 로드되지 않아요. ASI 로더, 다른 모드, 당신의 BSX 스크립트와 설정은 그대로 남아요. 스크립트와 설정도 삭제하려면 `-DeleteUserFiles`를 붙이세요. 폴더를 직접 삭제하지 마세요. 다른 모드의 파일이 들어 있을 수 있어요.
 
 ## 게임 업데이트 후
 
@@ -39,7 +39,7 @@ CDAL을 쓰는 모드는 계속 동작하며, 새 주소가 나올 때까지 꺼
 
 ### 새 CDAL 릴리스 설치하기
 
-`Update CDAL.cmd`는 당신의 `cdal.dll` 버전을 최신 릴리스와 비교해요(`cdal.dll`이 아예 없으면 최신 릴리스 설치를 제안해요). 최신이면 `CDAL v<version> is installed, the newest release.`라고 표시해요. 새 릴리스에 `Y`라고 답하면 다음을 해요:
+`Update CDAL.cmd`는 당신의 `cdal.dll` 버전을 최신 릴리스와 비교해요(`cdal.dll`이 아예 없으면 최신 릴리스 설치를 제안해요). 최신이면 `CDAL v<version> is installed, the newest release.`라고 표시해요. BSX가 그 릴리스의 것이 아니면 업데이트를 제안해요. 새 릴리스에 `Y`라고 답하면 다음을 해요:
 
 1. 그 릴리스의 `CDAL-<version>.zip`과, BSX가 있다면 `CDAL-BSX-<version>.zip`도(`cdal.dll`과 `BSX.asi`는 같은 릴리스여야 해요) 내려받고, 둘 다 GitHub의 SHA-256과 대조해요.
 2. 기존 `cdal.dll`, `BSX.asi`, `BSX.Lua.dll`, `BSX.Overlay.dll`을 `bin64\CDAL\backup\<old version>`에 복사해요. 다시 복사해 넣으면 되돌릴 수 있어요.

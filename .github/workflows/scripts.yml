@@ -265,10 +265,16 @@ jobs:
         # This job runs only when one of its own files changed (python/cdal_tools/ci_scope.py --match).
         id: scope
         shell: powershell
-        run: python -m cdal_tools.ci_scope --base "$env:BASE" --match "tools/update-data.ps1;tools/Update CDAL.cmd;tools/Keep CDAL updated.cmd;tests/powershell/updater-fixture.ps1;.github/workflows/scripts.yml"
+        run: python -m cdal_tools.ci_scope --base "$env:BASE" --match "tools/update-data.ps1;tools/Update CDAL.cmd;tools/Keep CDAL updated.cmd;tests/powershell/updater-fixture.ps1;tests/powershell/updater.Tests.ps1;.github/workflows/scripts.yml"
         env:
           PYTHONPATH: python
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - name: BSX, uninstalling and progress lines (offline, fake game folders)
+        if: steps.scope.outputs.run == 'true'
+        shell: powershell
+        run: |
+          & tests/powershell/updater.Tests.ps1
+          if ($LASTEXITCODE) { throw "updater.Tests.ps1 exited with $LASTEXITCODE" }
       - name: Install the newest data into a fake game folder
         if: steps.scope.outputs.run == 'true'
         shell: powershell

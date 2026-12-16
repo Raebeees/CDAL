@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ad45d619 -->
+<!-- translated from QUICKSTART.md#players @ 349504fc -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -22,7 +22,7 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 
 要确认它在工作，请用一个通过 CDAL hook 的模组启动游戏（**hook** 会把游戏函数重定向到模组的代码）。`bin64\CDAL\hooks.log` 会列出通过 CDAL 放置的每个 hook、它属于哪个模组，以及在同一地址上发现的其他 hook。
 
-要移除 CDAL，删除 `cdal.dll` 和 `CDAL/` 文件夹。需要 `cdal.dll` 的模组之后将无法加载。
+要移除 CDAL 和 BSX，请关闭游戏，打开 `bin64\CDAL`，在地址栏输入 `powershell` 并按回车，然后运行 `& '.\Update CDAL.cmd' -UninstallCdal`。需要它们的模组之后将无法加载。ASI 加载器、其他模组以及你的 BSX 脚本和设置都会保留；加上 `-DeleteUserFiles` 可一并删除这些脚本和设置。不要手动删除这些文件夹：其他模组可能在里面存有文件。
 
 ## 游戏更新之后
 
@@ -39,7 +39,7 @@ CDAL 是 Crimson Desert 模组的共享地址库。模组需要用到的 `Crimso
 
 ### 安装更新的 CDAL 版本
 
-`Update CDAL.cmd` 会把你的 `cdal.dll` 版本与最新版本比较（完全没有 `cdal.dll` 时，它会提议安装最新版本）。如果你的已是最新，它会显示 `CDAL v<version> is installed, the newest release.`。当你对更新的版本回答 `Y` 时，它会：
+`Update CDAL.cmd` 会把你的 `cdal.dll` 版本与最新版本比较（完全没有 `cdal.dll` 时，它会提议安装最新版本）。如果你的已是最新，它会显示 `CDAL v<version> is installed, the newest release.`。如果你的 BSX 不是该版本附带的，它会提议更新。当你对更新的版本回答 `Y` 时，它会：
 
 1. 下载该版本的 `CDAL-<version>.zip`，如果你装了 BSX 还会下载 `CDAL-BSX-<version>.zip`（`cdal.dll` 和 `BSX.asi` 必须来自同一版本），并对照 GitHub 上的 SHA-256 检查两者；
 2. 把旧的 `cdal.dll`、`BSX.asi`、`BSX.Lua.dll` 和 `BSX.Overlay.dll` 复制到 `bin64\CDAL\backup\<old version>`，这样你可以把它们复制回来以恢复；
