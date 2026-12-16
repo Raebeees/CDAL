@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Fixed a startup failure in the [optional character recovery plugin](bsx/EVENTS.md#experimental-character-recovery). It now checks IDs through the shared CDAL runtime ([#38](https://github.com/cdal-dev/CDAL/issues/38)).
+
 - **BSX and Lua** now check the shared load path for [CoSave](bsx/COSAVE.md#native-pipeline-and-refusals) on manual title loads. [Player reads](bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) follow the controlled character. Added opt-in [split-actor readiness and save recovery](bsx/EVENTS.md#world-readiness-api-3) for character switches and verified resets ([#38](https://github.com/cdal-dev/CDAL/issues/38)).
 
 - **Database (`6585`-`6588`) & BSX Lua interaction observers (`lua_api: 8`, Safe tier)**:

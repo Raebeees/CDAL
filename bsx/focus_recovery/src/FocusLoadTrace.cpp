@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 // Experimental automatic recovery for an observed native load reset. No save changes or retries.
+#ifndef CDAL_SHARED
+#error "Focus recovery requires CDAL_SHARED so Feature::require uses the initialized CDAL runtime"
+#endif
+
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>

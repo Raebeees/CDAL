@@ -81,11 +81,14 @@ experiment changes when subscribers first receive `WORLD_READY`.
 
 1. For a test build, enable `CDAL_BUILD_BSX_FOCUS_RECOVERY=ON` with MSVC
    x64, CDAL hooks, tools and BSX. The default build omits the plugin.
+   The `FocusLoadTrace` target defines `CDAL_SHARED` so its startup checks
+   use the game’s initialized `cdal.dll`.
 2. With the game closed, use the matching `BSX.asi` and place just
    `FocusLoadTrace.dll` in `BSX/plugins`. Enable `WorldReady=1` and
    `SplitActorWorldReady=1` in `[BSX]`. Use a spare save. To disable
    recovery, set `Enabled=0` under `[Recovery]` in `FocusLoadTrace.dll.ini`.
-3. Check for `FirstReady=1` in the startup log. Only a witnessed reset
+3. Before testing a manual title load, check the Focus Load Trace startup
+   line for `Automatic=1`, `ManualTitle=1` and `FirstReady=1`. Only a witnessed reset
    can hold the initial notification. The plugin checks three fresh frames
    before requesting a single native transfer. A transfer may move the
    character. It cannot guarantee the original saved coordinates.
