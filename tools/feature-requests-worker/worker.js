@@ -139,7 +139,7 @@ async function sha256Hex(input) {
 }
 
 async function computeActorHash(request, env) {
-  const salt = String(env.VOTER_SALT || "");
+  const salt = String(env.VOTER_SALT || "").trim();
   if (!salt) {
     throw new HttpError(500, "Server voter configuration is incomplete.");
   }
@@ -154,25 +154,33 @@ async function timingSafeTokenEqual(provided, expected) {
     crypto.subtle.digest("SHA-256", encoder.encode(provided)),
     crypto.subtle.digest("SHA-256", encoder.encode(expected)),
   ]);
-  return crypto.subtle.timingSafeEqual(a, b);
+  return crypto.subtle.timingSafeEqual(new Uint8Array(a), new Uint8Array(b));
 }
 
 async function requireAdmin(request, env) {
-  const expected = String(env.ADMIN_TOKEN || "");
+  const expected = String(env.ADMIN_TOKEN || "").trim();
   if (!expected) {
     throw new HttpError(500, "Server admin configuration is incomplete.");
   }
   const auth = request.headers.get("Authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(auth.trim());
-  const provided = match ? match[1].trim() : "";
+  let provided = match ? match[1].trim() : "";
+  if (/^Bearer\s+/i.test(provided)) {
+    provided = provided.replace(/^Bearer\s+/i, "").trim();
+  }
   const ok = await timingSafeTokenEqual(provided, expected);
   if (!ok) {
+    console.log(JSON.stringify({
+      message: "admin auth rejected",
+      provided_len: provided.length,
+      expected_len: expected.length,
+    }));
     throw new HttpError(401, "Unauthorized.");
   }
 }
 
 async function verifyTurnstile(token, clientIp, env) {
-  const secret = String(env.TURNSTILE_SECRET || "");
+  const secret = String(env.TURNSTILE_SECRET || "").trim();
   const expectedHostnames = parseCsvSet(env.TURNSTILE_HOSTNAMES);
   if (!secret || expectedHostnames.size === 0) {
     throw new HttpError(500, "Turnstile verification is not configured.");
