@@ -5416,5 +5416,7 @@
 #define CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_vftable 6549u /* vtable */
 #define CDAL_ID_InputMapContext_AttachLayer 6550u /* function */
 #define CDAL_ID_InputMapContext_DetachLayer 6551u /* function */
+#define CDAL_ID_InputMapContext_BlockLowLayerCheck 6552u /* code */
+#define CDAL_ID_ClientInputActorComponent_MoveVectorAfterRead 6553u /* code */
 
 #endif /* CDAL_IDS_H */

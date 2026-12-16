@@ -619,6 +619,7 @@
 ---| '"ClientInputActorComponent::BlockFlags"'
 ---| '"ClientInputActorComponent::ControlGateBranch"'
 ---| '"ClientInputActorComponent::MoveBlocked"'
+---| '"ClientInputActorComponent::MoveVectorAfterRead"'
 ---| '"ClientInputActorComponent::PlayerInputMode"'
 ---| '"ClientInputActorComponent::RefreshBlockFlags"'
 ---| '"ClientInteractionActorComponent::RequestDoStep"'
@@ -2033,6 +2034,7 @@
 ---| '"InputKeyboard::HandleKeyEvent"'
 ---| '"InputMap::HashActionName"'
 ---| '"InputMapContext::AttachLayer"'
+---| '"InputMapContext::BlockLowLayerCheck"'
 ---| '"InputMapContext::DetachLayer"'
 ---| '"InspectAction::ReadBinary"'
 ---| '"InspectData::ReadBinary"'
@@ -5989,6 +5991,7 @@ local ids = {
     ["ClientInputActorComponent::BlockFlags"] = "ClientInputActorComponent::BlockFlags",
     ["ClientInputActorComponent::ControlGateBranch"] = "ClientInputActorComponent::ControlGateBranch",
     ["ClientInputActorComponent::MoveBlocked"] = "ClientInputActorComponent::MoveBlocked",
+    ["ClientInputActorComponent::MoveVectorAfterRead"] = "ClientInputActorComponent::MoveVectorAfterRead",
     ["ClientInputActorComponent::PlayerInputMode"] = "ClientInputActorComponent::PlayerInputMode",
     ["ClientInputActorComponent::RefreshBlockFlags"] = "ClientInputActorComponent::RefreshBlockFlags",
     ["ClientInteractionActorComponent::RequestDoStep"] = "ClientInteractionActorComponent::RequestDoStep",
@@ -7403,6 +7406,7 @@ local ids = {
     ["InputKeyboard::HandleKeyEvent"] = "InputKeyboard::HandleKeyEvent",
     ["InputMap::HashActionName"] = "InputMap::HashActionName",
     ["InputMapContext::AttachLayer"] = "InputMapContext::AttachLayer",
+    ["InputMapContext::BlockLowLayerCheck"] = "InputMapContext::BlockLowLayerCheck",
     ["InputMapContext::DetachLayer"] = "InputMapContext::DetachLayer",
     ["InspectAction::ReadBinary"] = "InspectAction::ReadBinary",
     ["InspectData::ReadBinary"] = "InspectData::ReadBinary",

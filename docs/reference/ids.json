@@ -83,13 +83,13 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5129
+   "values": 5131
   },
   {
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5160
+   "values": 5162
   }
  ],
  "ids": [
@@ -477998,6 +477998,144 @@
     },
     "1.0.0.4014": {
      "value": "0x3298BC0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6552,
+   "name": "InputMapContext::BlockLowLayerCheck",
+   "cpp": "cdal::ids::InputMapContext::BlockLowLayerCheck",
+   "c": "CDAL_ID_InputMapContext_BlockLowLayerCheck",
+   "kind": "code",
+   "area": "input_mapping",
+   "retired": false,
+   "description": "Instruction `cmp byte ptr [rsi + 0x1c], 0` (4 bytes, followed by 3-byte `cmovne ebx, eax`, 7 bytes displaced by a 5-byte MidHook, no interior branch targets) at +0x34A inside derived layered InputMapContext::Update (vtable 0x61091A8 slot 6, +0x30, existing ID 5125 Unclassified::KeepTwoHandedWeaponSelectedFunctionD). Inside the priority-sorted active InputGroup loop over context+0x3E8 (count at +0x3F0), tests InputGroup::BlockLowLayer ([rsi+0x1C], populated from XML attribute BlockLowLayer by slot 17 0x32A17C0 and InputGroup constructor 0x3297340, vtable 0x6109288) and raises running blockingPriority EBX (persisted at [rbp+0x1F8]) to group->layerPriority EAX ([rsi+0x20]) when nonzero. At entry: RSI is InputGroup* (+0x18 name hash, +0x1C blockLowLayer, +0x1D isInitDisable, +0x20 layerPriority, +0x28/+0x30 0x80-byte actions/count); EAX is group->layerPriority; EBX is blockingPriority (initialized to 0); R12 is InputMapContext*; R15 is the InputGroup** iterator; CL / [rbp+0x1F0] is the context suppress flag (context+0x150 == 0 && AcceptEvents 411 == 0); R13B is (EAX < EBX) and R14B is (R13B || CL), both already computed for the current group before this site; XMM6 is delta time. Raising EBX here suppresses lower-priority groups in subsequent iterations and terminates the later event-dispatch loop at +0x6A4 (0x32A8DC4 on 1.0.0.4014). Native input/UI thread only; takes no lock. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.3392 through 1.0.0.3576; 1.0.0.2976 used EDI instead of EBX and fails closed); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#30).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Gamepad Zoom Remake"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The unique string \"debuginput\" identifies slot 16 (+0x80) of the derived layered InputMapContext vtable (0x61091A8 on 1.0.0.3999 and 1.0.0.4014); find_ptr locates its sole vtable pointer, ptr -0x50 resolves slot 6 (+0x30, Update), and find_in_func locates the unique `mov r14b, 1; cmp byte ptr [rsi+0x1c], 0; cmovne ebx, eax; mov [rbp+disp32], ebx` sequence, advancing +3 bytes to the cmp instruction.",
+    "checked_builds": [
+     "1.0.0.3999",
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str debuginput",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "ptr -0x50",
+      "find_in_func 41 B6 01 80 7E 1C 00 0F 45 D8 89 9D ?? ?? ?? ??",
+      "add 3"
+     ]
+    },
+    {
+     "pattern": "41 0F 92 C5 72 ?? 84 C9 75 ?? 45 32 F6 EB ?? 41 B6 01 80 7E 1C 00 0F 45 D8 89 9D ?? ?? ?? ?? 48 8B 5E 28 8B 7E 30 48 C1 E7 07",
+     "ops": [
+      "add 18"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x32A899A",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x32A8A6A",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6553,
+   "name": "ClientInputActorComponent::MoveVectorAfterRead",
+   "cpp": "cdal::ids::ClientInputActorComponent::MoveVectorAfterRead",
+   "c": "CDAL_ID_ClientInputActorComponent_MoveVectorAfterRead",
+   "kind": "code",
+   "area": "input_mapping",
+   "retired": false,
+   "description": "Instruction `mov rcx, qword ptr [rax]` (3 bytes, followed by 4-byte `mov qword ptr [rdi + 0x48], rcx`, 7 bytes displaced by a 5-byte MidHook, no interior branch targets) at +0x1AF inside pa::ClientInputActorComponent::Slot33 (ID 5165, 0xC0EA00 on 1.0.0.3999 and 0xC0EAD0 on 1.0.0.4014), immediately after `call qword ptr [rax + 0x48]` (ID 3154, virtual ReadActionVector for \"MoveAnalog\") and immediately before `lea rsi, [rdi + 0x50]` (ID 5276). Reached only when MoveBlocked (413, [rdi+0x178]) is zero and either no controller is present or ControlGateBranch (185) controller mode == 8 (unlike ID 5276 at +7, which is also reached by the blocked-zero and mode-mismatch branches). At entry: RAX is the borrowed non-null `const float*` (2-float vector) returned by ReadActionVector, pointing either into action state or to the read-only static zero vector at 0x5B54390 (never mutate [RAX] in place; redirect ctx.rax to mod-owned float[2] storage instead); RDI is ClientInputActorComponent* ([rdi+0x48] still holds the previous frame's move vector until the +3 store; [rbp+0xA0] holds its saved copy); RCX is scratch; R12 is 0; R14 is rdi+0x160. Hook overlap note: 7 displaced bytes stop cleanly before ID 5276 (+7), so this site coexists with mods hooking ID 5276, but a 5-byte hook on ID 3154 (-3 bytes, 6 bytes displaced) overlaps this address and will report CDAL_E_CONFLICT. Native actor update thread only. Checked offline by disassembly on 1.0.0.3999 and 1.0.0.4014 (and verified across 1.0.0.3392 through 1.0.0.3576; absent on 1.0.0.2976); no in-game validation. Used by Gamepad Zoom Remake (byte pattern; requested in cdal-dev/CDAL#31).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Gamepad Zoom Remake"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The unique string \"MoveAnalog\" is loaded once inside pa::ClientInputActorComponent::Slot33 (ID 5165, 0xC0EA00 on 1.0.0.3999 and 0xC0EAD0 on 1.0.0.4014); func_start + find_in_func locates the unique `call qword ptr [rax+0x48]; mov rcx, [rax]; mov [rdi+0x48], rcx; lea rsi, [rdi+0x50]` sequence, and add 3 lands on `mov rcx, [rax]` immediately after ReadActionVector returns.",
+    "checked_builds": [
+     "1.0.0.3999",
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str MoveAnalog",
+     "ops": [
+      "func_start",
+      "find_in_func FF 50 48 48 8B 08 48 89 4F 48 48 8D 77 50",
+      "add 3"
+     ]
+    },
+    {
+     "pattern": "FF 50 48 48 8B 08 48 89 4F 48 48 8D 77 50 48 8B 47 48 48 89 06",
+     "ops": [
+      "add 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xC0EBAF",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xC0EC7F",
      "status": "resolved"
     }
    }
