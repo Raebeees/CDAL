@@ -2533,8 +2533,8 @@ def test_enrolled_bsx_script_awaits_bsx_check_on_unchecked_build(site_db, tmp_pa
     assert "\u2014" not in gb_html
 
 
-def test_feature_requests_page_lists_only_ratrider_mods_and_wires_api(site_db, tmp_path):
-    """requests.html and requests.js include only non-excluded enrolled Ratrider mods and link cleanly from mods.html."""
+def test_feature_requests_page_lists_platform_and_ratrider_mods_and_wires_api(site_db, tmp_path):
+    """requests.html and requests.js include CDAL, BSX, and non-excluded enrolled Ratrider mods and link cleanly from mods.html."""
     save(site_db.root / "mods" / "rat-one.json", {
         "name": "Crimson Frame",
         "author": "Ratrider",
@@ -2558,6 +2558,7 @@ def test_feature_requests_page_lists_only_ratrider_mods_and_wires_api(site_db, t
     mods_html = (out / "mods.html").read_text(encoding="utf-8")
 
     assert "Feature Requests" in req_html
+    assert "CDAL, BSX, and Ratrider" in req_html
     assert "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" in req_html
     assert "\u2014" not in req_html and "\u2014" not in req_js
     assert req_js.startswith("window.CDAL_REQUESTS_CONFIG=")
@@ -2567,8 +2568,12 @@ def test_feature_requests_page_lists_only_ratrider_mods_and_wires_api(site_db, t
     cfg = json.loads(cfg_line)
     assert cfg["apiUrl"] == site_hub.FEATURE_REQUESTS_API_URL
     assert cfg["turnstileSitekey"] == site_hub.FEATURE_REQUESTS_TURNSTILE_SITEKEY
-    assert [m["key"] for m in cfg["mods"]] == ["rat-one"]
-    assert cfg["mods"][0]["name"] == "Crimson Frame"
+    assert [m["key"] for m in cfg["mods"]] == ["cdal", "bsx", "rat-one"]
+    assert [m["name"] for m in cfg["mods"]] == ["CDAL", "BSX", "Crimson Frame"]
+    assert [m["kind"] for m in cfg["mods"]] == ["platform", "platform", "mod"]
+    assert cfg["mods"][0]["url"] == site_hub.REPO_URL
+    assert cfg["mods"][1]["url"] == f"{site_hub.REPO_URL}/tree/main/bsx"
+    assert cfg["mods"][2]["nexus"] == "https://www.nexusmods.com/crimsondesert/mods/4879"
 
     assert 'href="requests.html?mod=rat-one"' in mods_html
     assert "requests.html?mod=enrolled" not in mods_html

@@ -42,6 +42,24 @@ API_ISSUE_FORM_URL = "https://github.com/cdal-dev/CDAL/issues/new?template=lua-a
 FEATURE_REQUESTS_AUTHOR = "Ratrider"
 FEATURE_REQUESTS_API_URL = "https://cdal-feature-requests.cdmw-workbench.workers.dev"
 FEATURE_REQUESTS_TURNSTILE_SITEKEY = "0x4AAAAAAGszJqzMydnNy2IX"
+FEATURE_REQUESTS_PLATFORM_TARGETS: tuple[dict[str, str], ...] = (
+    {
+        "key": "cdal",
+        "name": "CDAL",
+        "nexus": "",
+        "url": REPO_URL,
+        "url_label": "GitHub",
+        "kind": "platform",
+    },
+    {
+        "key": "bsx",
+        "name": "BSX",
+        "nexus": "",
+        "url": f"{REPO_URL}/tree/main/bsx",
+        "url_label": "GitHub",
+        "kind": "platform",
+    },
+)
 
 CSS = """\
 /* CDAL design tokens, matched to studio/app/src/app.css */
@@ -4517,26 +4535,32 @@ def _build_report_api(api: dict, stats: dict, **shell_kw) -> str:
 
 
 def _feature_request_mods(enrolled: list[dict]) -> list[dict]:
-    """Return non-excluded enrolled mods authored by FEATURE_REQUESTS_AUTHOR for requests.html."""
+    """Return built-in CDAL/BSX targets plus non-excluded enrolled mods by FEATURE_REQUESTS_AUTHOR."""
+    platforms = [dict(item) for item in FEATURE_REQUESTS_PLATFORM_TARGETS]
+    seen_keys = {item["key"] for item in platforms}
     target = FEATURE_REQUESTS_AUTHOR.casefold()
     items = []
     for m in enrolled:
         if str(m.get("author") or "").strip().casefold() != target:
             continue
         key = str(m.get("key") or "").strip()
-        if not key:
+        if not key or key in seen_keys:
             continue
+        seen_keys.add(key)
         items.append({
             "key": key,
             "name": str(m.get("name") or key),
             "nexus": str(m.get("nexus") or ""),
+            "url": "",
+            "url_label": "",
+            "kind": "mod",
         })
     items.sort(key=lambda item: (item["name"].casefold(), item["key"]))
-    return items
+    return platforms + items
 
 
 def _build_requests_js(request_mods: list[dict]) -> str:
-    """Build deterministic requests.js embedding Ratrider's enrolled mods and Worker configuration."""
+    """Build deterministic requests.js embedding CDAL, BSX, Ratrider's enrolled mods, and Worker config."""
     config = {
         "apiUrl": FEATURE_REQUESTS_API_URL,
         "author": FEATURE_REQUESTS_AUTHOR,
@@ -4773,8 +4797,10 @@ def _build_requests_js(request_mods: list[dict]) -> str:
     var mod = modInfo(r.mod_key);
     var voted = !!state.votedIds[r.id];
     var shipped = r.status === "shipped";
-    var nexusHtml = mod.nexus
-      ? '<a class="fr-nexus-link" href="' + esc(mod.nexus) + '" target="_blank" rel="noopener">Nexus page</a>'
+    var linkUrl = mod.nexus || mod.url || "";
+    var linkLabel = mod.nexus ? "Nexus page" : (mod.url_label || "Project page");
+    var nexusHtml = linkUrl
+      ? '<a class="fr-nexus-link" href="' + esc(linkUrl) + '" target="_blank" rel="noopener">' + esc(linkLabel) + '</a>'
       : "";
     var noteHtml = r.maintainer_note
       ? '<div class="fr-note-box"><strong>' + esc(CFG.author) + ' note:</strong> ' + esc(r.maintainer_note) + '</div>'
@@ -4932,7 +4958,7 @@ def _build_requests_js(request_mods: list[dict]) -> str:
     });
 
     var chips = [
-      '<button type="button" class="kind-chip" data-mod-chip="all" aria-pressed="' + (state.modFilter === "all" ? "true" : "false") + '">All ' + esc(CFG.author) + ' Mods <b>(' + state.requests.length + ')</b></button>'
+      '<button type="button" class="kind-chip" data-mod-chip="all" aria-pressed="' + (state.modFilter === "all" ? "true" : "false") + '">All <b>(' + state.requests.length + ')</b></button>'
     ];
     MODS.forEach(function (m) {
       chips.push(
@@ -4960,6 +4986,12 @@ def _build_requests_js(request_mods: list[dict]) -> str:
     }
 
     var footerAdminLabel = state.adminMode ? "Hide Maintainer Panel" : "Maintainer";
+    var platformNames = MODS.filter(function (m) { return m.kind === "platform"; }).map(function (m) { return m.name; });
+    var enrolledCount = MODS.length - platformNames.length;
+    var modWord = enrolledCount === 1 ? "mod" : "mods";
+    var trackingLabel = platformNames.length
+      ? ("Tracking " + esc(platformNames.join(" / ")) + " &amp; " + enrolledCount + " enrolled " + modWord + " by " + esc(CFG.author))
+      : ("Tracking " + enrolledCount + " enrolled " + modWord + " by " + esc(CFG.author));
 
     appEl.innerHTML =
       bannerHtml +
@@ -4970,7 +5002,7 @@ def _build_requests_js(request_mods: list[dict]) -> str:
       renderAdminSection() +
       '<div class="fr-chips">' + chips.join("") + '</div>' +
       '<div class="toolbar">' +
-        '<input type="search" id="fr-search" class="grow" value="' + esc(state.search) + '" placeholder="Filter requests by title, description, or mod..." aria-label="Filter feature requests">' +
+        '<input type="search" id="fr-search" class="grow" value="' + esc(state.search) + '" placeholder="Filter requests by title, description, or project..." aria-label="Filter feature requests">' +
         '<select id="fr-status-filter" aria-label="Filter by status">' +
           '<option value="all"' + (state.statusFilter === "all" ? " selected" : "") + '>All Public Statuses</option>' +
           '<option value="accepted"' + (state.statusFilter === "accepted" ? " selected" : "") + '>Open for Voting</option>' +
@@ -4984,7 +5016,7 @@ def _build_requests_js(request_mods: list[dict]) -> str:
       '</div>' +
       boardHtml +
       '<div class="fr-foot-bar">' +
-        '<span>Tracking ' + MODS.length + ' enrolled mods by ' + esc(CFG.author) + ' &middot; Powered by Cloudflare Workers &amp; D1</span>' +
+        '<span>' + trackingLabel + ' &middot; Powered by Cloudflare Workers &amp; D1</span>' +
         '<button type="button" id="fr-admin-toggle">' + footerAdminLabel + '</button>' +
       '</div>';
   }
@@ -5048,9 +5080,21 @@ def _build_requests_js(request_mods: list[dict]) -> str:
 
   function openModal() {
     if (!modalEl || !MODS.length) return;
-    modSelEl.innerHTML = MODS.map(function (m) {
-      return '<option value="' + esc(m.key) + '">' + esc(m.name) + '</option>';
-    }).join("");
+    var platItems = MODS.filter(function (m) { return m.kind === "platform"; });
+    var modItems = MODS.filter(function (m) { return m.kind !== "platform"; });
+    if (platItems.length && modItems.length) {
+      modSelEl.innerHTML =
+        '<optgroup label="Platform">' +
+          platItems.map(function (m) { return '<option value="' + esc(m.key) + '">' + esc(m.name) + '</option>'; }).join("") +
+        '</optgroup>' +
+        '<optgroup label="' + esc(CFG.author) + "'s Mods" + '">' +
+          modItems.map(function (m) { return '<option value="' + esc(m.key) + '">' + esc(m.name) + '</option>'; }).join("") +
+        '</optgroup>';
+    } else {
+      modSelEl.innerHTML = MODS.map(function (m) {
+        return '<option value="' + esc(m.key) + '">' + esc(m.name) + '</option>';
+      }).join("");
+    }
     if (state.modFilter !== "all" && MOD_MAP[state.modFilter]) {
       modSelEl.value = state.modFilter;
     }
@@ -5355,7 +5399,7 @@ def _build_requests(stats: dict, **shell_kw) -> str:
       </div>
       <form id="fr-submit-form" class="fr-modal-body">
         <div class="report-field">
-          <label for="fr-mod">Mod</label>
+          <label for="fr-mod">Project / Mod</label>
           <select id="fr-mod" required></select>
         </div>
         <div class="report-field">
@@ -5370,7 +5414,7 @@ def _build_requests(stats: dict, **shell_kw) -> str:
             <label for="fr-desc">Details &amp; use case</label>
             <span class="fr-count" id="fr-desc-count">0 / 1000</span>
           </div>
-          <textarea id="fr-desc" maxlength="1000" minlength="10" required placeholder="Describe how the feature should work in-game and why it helps..."></textarea>
+          <textarea id="fr-desc" maxlength="1000" minlength="10" required placeholder="Describe how the feature should work and why it helps..."></textarea>
         </div>
         <div class="report-field">
           <label for="fr-author">Nexus or Discord name (optional)</label>
@@ -5395,7 +5439,7 @@ def _build_requests(stats: dict, **shell_kw) -> str:
     return _shell_page(
         "requests.html",
         "Feature Requests",
-        f"Feature requests and community voting for {FEATURE_REQUESTS_AUTHOR}'s mods",
+        f"Feature requests and community voting for CDAL, BSX, and {FEATURE_REQUESTS_AUTHOR}'s mods",
         stats,
         body,
         extra_scripts=scripts,
