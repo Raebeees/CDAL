@@ -14,6 +14,9 @@
 //! - [`i18n`]: the translations of the texts the app shows (English for the command line).
 //! - [`pe`]: PE fingerprint, file version and imports.
 //! - [`fetch`]: downloads a mod's source from GitHub, for porting a mod you only had the .asi of.
+//! - [`installer`]: installs, updates and removes CDAL and BSX, by running `tools/update-data.ps1`.
+//! - [`loader`]: which ASI loader the game has, whether it loads mods from bin64, and installing one.
+//! - [`status`]: what a player has and the one thing to do next, with what the public Hub says.
 //! - [`inspect`]: a built mod (.asi or .dll) without its source: what it uses and how to port it.
 
 pub mod autoport;
@@ -31,7 +34,9 @@ pub mod hookslog;
 pub mod i18n;
 pub mod ids_update;
 pub mod inspect;
+pub mod installer;
 pub mod lastrun;
+pub mod loader;
 pub mod mcp;
 pub mod pe;
 pub mod plan;
@@ -39,6 +44,7 @@ pub mod scaffold;
 pub mod scan;
 pub mod scripter;
 pub mod startup;
+pub mod status;
 mod text;
 pub mod workcopy;
 

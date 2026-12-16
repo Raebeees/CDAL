@@ -12,15 +12,6 @@ use crate::pe;
 
 pub const GAME_DIR: &str = "Crimson Desert";
 pub const EXE: &str = "CrimsonDesert.exe";
-/// File names Ultimate ASI Loader is installed under.
-pub const ASI_LOADER_NAMES: &[&str] = &[
-    "winmm.dll",
-    "version.dll",
-    "dinput8.dll",
-    "dsound.dll",
-    "wininet.dll",
-    "xinput1_3.dll",
-];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -514,18 +505,9 @@ pub fn run(cat: &Catalog, game: Option<&Path>, sdk: Option<&Path>, tools: bool) 
                 });
 
                 // ASI loader and mods.
-                let loader: Vec<&str> = ASI_LOADER_NAMES.iter().copied().filter(|n| bin.join(n).is_file()).collect();
-                checks.push(if loader.is_empty() {
-                    check(
-                        "asi",
-                        &tr("ASI loader", &[]),
-                        State::Warn,
-                        tr("No Ultimate ASI Loader found (winmm.dll, version.dll, dinput8.dll...). .asi mods won't load.", &[]),
-                        tr("Install Ultimate ASI Loader into bin64 (as winmm.dll for most Crimson Desert mods).", &[]),
-                    )
-                } else {
-                    check("asi", &tr("ASI loader", &[]), State::Ok, tr("Found {loaders}.", &[("loaders", (loader.join(", ")).to_string())]), "")
-                });
+                let l = crate::loader::inspect(bin);
+                let state = if l.ready() && !l.duplicate { State::Ok } else { State::Warn };
+                checks.push(check("asi", &tr("ASI loader", &[]), state, l.detail, l.fix));
                 if let Ok(rd) = std::fs::read_dir(bin) {
                     let mut v: Vec<String> = rd
                         .filter_map(|e| e.ok())
@@ -769,7 +751,7 @@ mod tests {
         h[12..16].copy_from_slice(&b.size_of_image.to_le_bytes());
         h[40..40 + b.build.len()].copy_from_slice(b.build.as_bytes());
         std::fs::write(dir.join("CDAL").join(format!("cdal-{}.cdal", b.build)), &h).unwrap();
-        std::fs::write(dir.join("winmm.dll"), b"x").unwrap();
+        std::fs::write(dir.join("winmm.dll"), crate::loader::tests::dll("Ultimate-ASI-Loader", true)).unwrap();
         std::fs::write(dir.join("MyMod.asi"), b"x").unwrap();
         let r = run(&cat, Some(&dir), None, false);
         let state = |id: &str| r.checks.iter().find(|c| c.id == id).unwrap().state;

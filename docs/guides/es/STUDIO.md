@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 86d360e2 -->
+<!-- translated from STUDIO.md @ eef89ca1 -->
 # CDAL Studio: porta o empieza un mod en una sola ventana
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -71,7 +71,7 @@ Studio comprueba tu ordenador sin preguntarte nada:
 
 - **El juego.** Encuentra `CrimsonDesert.exe` a través de Steam y nombra el build del juego a partir del propio archivo, por ejemplo `1.0.0.3576`, y la carpeta que leyó. Ese es el build que tienes en el disco: mientras Steam no haya instalado una actualización del juego, es el anterior, y Studio nombra el build más nuevo que conoce. Un build que salió después de crear tu Studio se nombra a partir de los datos de CDAL del juego, que `Update CDAL.cmd` mantiene al día. Cuando Steam tiene el juego en más de una carpeta, Studio lee la primera y las enumera todas; elige el `bin64` desde el que juegas.
 - **CDAL.** Comprueba que `cdal.dll` está instalado y que los datos de `CDAL/` cubren exactamente este build del juego. Compara la versión de `cdal.dll` con la versión de CDAL con la que se creó Studio: una más antigua recibe un aviso y los pasos para actualizarla (ejecuta `Update CDAL.cmd` en `bin64\CDAL` y responde `Y`, o descomprime a mano el `CDAL-<version>.zip` más reciente en `bin64`, que es lo que necesita el `Update CDAL.cmd` de la 0.7.0 o anterior), y una más nueva se anota.
-- **El cargador de ASI y BSX.** Si están instalados (BSX importa para plugins de BSX y scripts de Lua; avisa si BSX no tiene plugins o el build del juego carece de hooks BSX verificados). **Ajustes de BSX** en esta página permite activar opciones INI de `[BSX]` / `[Lua]` / `[Overlay]` (incluidos `Delay` 0-3600s, `Gamepad` y `UncheckedBuild`, con descripciones emergentes; la mayoría requiere reiniciar el juego).
+- **El cargador de ASI y BSX.** Si están instalados. Studio reconoce el cargador por el nombre que lleva dentro del archivo e indica el ajuste que le impide cargar los mods de `bin64` (BSX importa para plugins de BSX y scripts de Lua; avisa si BSX no tiene plugins o el build del juego carece de hooks BSX verificados). **Ajustes de BSX** en esta página permite activar opciones INI de `[BSX]` / `[Lua]` / `[Overlay]` (incluidos `Delay` 0-3600s, `Gamepad` y `UncheckedBuild`, con descripciones emergentes; la mayoría requiere reiniciar el juego).
 - **El SDK de CDAL.** El `CDAL-SDK-<version>.zip` descomprimido. Los proyectos nuevos de C++ y BSX lo necesitan, por las cabeceras y `cdal.lib`. Studio lee su versión y avisa cuando es más antigua que el CDAL que conoce Studio, o más nueva que el `cdal.dll` de tu juego (entonces compilarías con funciones que no puedes probar).
 - **Qué está dónde.** Un aviso cuando hay archivos del SDK en `bin64`, cuando la carpeta del SDK que elegiste está dentro de la carpeta del juego, o cuando el propio Studio está instalado ahí. Inicio también los muestra, con **Muéstramelo**.
 - **Lista de ID de Studio.** Studio lleva la lista de ID de CDAL del momento en que se compiló, y obtiene por sí solo la más reciente de las versiones de datos de CDAL en GitHub, una vez al día (**Ajustes > Catálogo de ID > Actualizar desde GitHub** lo hace ahora mismo; si GitHub limita las peticiones anónimas, Studio dice por qué y puedes iniciar sesión con la [GitHub CLI](https://cli.github.com)). Cuando tus datos de CDAL cubren un build del juego que la lista no conoce, Studio lo dice. Elegir el SDK más reciente también sirve: Studio usa por sí solo la lista más nueva del SDK, sin reiniciar.
@@ -266,6 +266,9 @@ Ejecútalo desde un terminal: en el Explorador de archivos, abre la carpeta `too
 
 ```
 cdal-studio doctor                         encuentra el juego y comprueba CDAL, sus datos, el cargador de ASI y BSX
+cdal-studio status                         qué tiene instalado un jugador, qué hay nuevo y qué hacer a continuación
+cdal-studio install --bsx --loader         instala o actualiza CDAL, BSX y un cargador de ASI (--bsx y --loader son opcionales)
+cdal-studio uninstall --yes                quita CDAL y BSX; quedan los scripts, los ajustes, los demás mods y el cargador
 cdal-studio ids apply stat delta           busca en los ID; un número de ID muestra ese ID completo
 cdal-studio scan <mod source> -o scan.md   el análisis de port (el mismo informe que port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

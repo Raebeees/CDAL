@@ -82,17 +82,18 @@ fn rva_to_off(secs: &[Section], rva: u32) -> Option<usize> {
         .map(|s| (rva - s.va) as usize + s.raw as usize)
 }
 
-/// The fixed file version (`VS_FIXEDFILEINFO`) as "a.b.c.d", if the file has a version resource.
-pub fn file_version_bytes(b: &[u8]) -> Option<String> {
+/// Where the headers say the resources are: (their RVA, the file's sections).
+fn resource_dir(b: &[u8]) -> Option<(u32, Vec<Section>)> {
     let nt = nt_offset(b).ok()?;
     let magic = u16_at(b, nt + 24)?;
     let dirs = nt + 24 + if magic == 0x20B { 112 } else { 96 };
-    let res_rva = u32_at(b, dirs + 2 * 8)?;
-    if res_rva == 0 {
-        return None;
-    }
-    let secs = sections(b, nt);
-    let base = rva_to_off(&secs, res_rva)?;
+    let res_rva = u32_at(b, dirs + 2 * 8).filter(|r| *r != 0)?;
+    Some((res_rva, sections(b, nt)))
+}
+
+/// The version resource's bytes. `b` is what `secs`' raw offsets point into.
+fn version_blob<'a>(b: &'a [u8], res_rva: u32, secs: &[Section]) -> Option<&'a [u8]> {
+    let base = rva_to_off(secs, res_rva)?;
     // Type 16 (RT_VERSION) -> first name -> first language -> data entry.
     let entry = |dir: usize, want: Option<u32>| -> Option<u32> {
         let named = u16_at(b, dir + 12)? as usize;
@@ -113,13 +114,57 @@ pub fn file_version_bytes(b: &[u8]) -> Option<String> {
     let data = base + (l & 0x7FFF_FFFF) as usize;
     let rva = u32_at(b, data)?;
     let size = u32_at(b, data + 4)? as usize;
-    let off = rva_to_off(&secs, rva)?;
-    let blob = b.get(off..off.checked_add(size)?)?;
+    let off = rva_to_off(secs, rva)?;
+    b.get(off..off.checked_add(size)?)
+}
+
+/// The fixed file version (`VS_FIXEDFILEINFO`) as "a.b.c.d".
+fn fixed_version(blob: &[u8]) -> Option<String> {
     let sig = 0xFEEF04BDu32.to_le_bytes();
     let at = blob.windows(4).position(|w| w == sig)?;
     let ms = u32_at(blob, at + 8)?;
     let ls = u32_at(blob, at + 12)?;
     Some(format!("{}.{}.{}.{}", ms >> 16, ms & 0xFFFF, ls >> 16, ls & 0xFFFF))
+}
+
+/// The fixed file version (`VS_FIXEDFILEINFO`) as "a.b.c.d", if the file has a version resource.
+pub fn file_version_bytes(b: &[u8]) -> Option<String> {
+    let (res_rva, secs) = resource_dir(b)?;
+    fixed_version(version_blob(b, res_rva, &secs)?)
+}
+
+/// A text of the version resource, such as `ProductName` or `FileDescription`.
+pub fn version_string_bytes(b: &[u8], key: &str) -> Option<String> {
+    let (res_rva, secs) = resource_dir(b)?;
+    string_in(version_blob(b, res_rva, &secs)?, key)
+}
+
+/// A `String` entry of a version resource: three 16-bit numbers (the second is the value's length), the key
+/// in UTF-16 with its zero, padding to 4 bytes, then the value.
+fn string_in(blob: &[u8], key: &str) -> Option<String> {
+    let want: Vec<u8> = key.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+    let at = blob.windows(want.len()).position(|w| w == want).filter(|at| *at >= 6)?;
+    let len = u16_at(blob, at - 4)? as usize;
+    let start = (at + want.len()).next_multiple_of(4);
+    let text: Vec<u16> = (0..len).map_while(|i| u16_at(blob, start + i * 2)).take_while(|c| *c != 0).collect();
+    let s = String::from_utf16_lossy(&text).trim().to_string();
+    (!s.is_empty()).then_some(s)
+}
+
+/// The file version of a program of any size, such as the game's: reads only its headers and resources.
+pub fn exe_version(path: &Path) -> Option<String> {
+    use std::io::{Seek, SeekFrom};
+    let mut f = std::fs::File::open(path).ok()?;
+    let mut head = Vec::new();
+    f.by_ref().take(64 << 10).read_to_end(&mut head).ok()?;
+    let (res_rva, secs) = resource_dir(&head)?;
+    let s = secs
+        .into_iter()
+        .find(|s| res_rva >= s.va && u64::from(res_rva) < u64::from(s.va) + u64::from(s.vsize.max(s.rsize)))?;
+    f.seek(SeekFrom::Start(s.raw.into())).ok()?;
+    let mut data = Vec::new();
+    f.take(u64::from(s.rsize).min(64 << 20)).read_to_end(&mut data).ok()?;
+    fixed_version(version_blob(&data, res_rva, &[Section { raw: 0, ..s }])?)
 }
 
 fn c_string(b: &[u8], off: usize) -> Option<String> {
@@ -228,6 +273,7 @@ mod tests {
             }
             let _ = fingerprint_bytes(&b);
             let _ = file_version_bytes(&b);
+            let _ = version_string_bytes(&b, "ProductName");
             let _ = imports_bytes(&b);
             let _ = has_export_bytes(&b, "bsx_plugin_query");
             let _ = is_64bit(&b);

@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 86d360e2 -->
+<!-- translated from STUDIO.md @ eef89ca1 -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -71,7 +71,7 @@ Studio 会检查你的电脑，不需要问你任何问题：
 
 - **游戏。** 它通过 Steam 找到 `CrimsonDesert.exe`，并根据文件本身给出游戏版本，例如 `1.0.0.3576`，以及它读取的文件夹。这是你磁盘上的版本：如果 Steam 还没有安装游戏更新，那就是旧版本，Studio 会给出它知道的较新版本。在你的 Studio 制作之后才推出的版本，会根据游戏中的 CDAL 数据命名，`Update CDAL.cmd` 会让这些数据保持最新。如果 Steam 在多个文件夹中装有游戏，Studio 会读取第一个并全部列出；请选择你玩游戏用的那个 `bin64`。
 - **CDAL。** 它检查 `cdal.dll` 是否已安装，以及 `CDAL/` 数据是否覆盖这个确切的游戏版本。它会把 `cdal.dll` 的版本与制作 Studio 时所用的 CDAL 发布进行比较：较旧的会得到警告和更新步骤（在 `bin64\CDAL` 中运行 `Update CDAL.cmd` 并回答 `Y`，或者手动把最新的 `CDAL-<version>.zip` 解压到 `bin64`，0.7.0 或更早版本的 `Update CDAL.cmd` 需要这样做），较新的会被注明。
-- **ASI 加载器和 BSX。** 它们是否已安装（BSX 用于 BSX 插件和 Lua 脚本；若 BSX 没有插件或当前游戏版本缺少已验证的 BSX 钩子会发出警告）。此页面的 **BSX 设置** 可切换 `[BSX]` / `[Lua]` / `[Overlay]` INI 选项（含 `Delay` 0-3600 秒、`Gamepad` 和 `UncheckedBuild`，带提示说明；大多数更改需重启游戏生效）。
+- **ASI 加载器和 BSX。** 它们是否已安装。Studio 通过文件内的名称识别加载器，并指出使它不加载 `bin64` 中模组的设置（BSX 用于 BSX 插件和 Lua 脚本；若 BSX 没有插件或当前游戏版本缺少已验证的 BSX 钩子会发出警告）。此页面的 **BSX 设置** 可切换 `[BSX]` / `[Lua]` / `[Overlay]` INI 选项（含 `Delay` 0-3600 秒、`Gamepad` 和 `UncheckedBuild`，带提示说明；大多数更改需重启游戏生效）。
 - **CDAL SDK。** 解压后的 `CDAL-SDK-<version>.zip`。新的 C++ 和 BSX 项目需要它提供头文件和 `cdal.lib`。Studio 会读取它的版本，当它比 Studio 所知的 CDAL 旧，或者比你游戏中的 `cdal.dll` 新时发出警告（后一种情况下，你构建时用到的功能无法测试）。
 - **什么在哪里。** 当 `bin64` 中有 SDK 的文件、你选择的 SDK 文件夹在游戏文件夹内，或者 Studio 本身装在那里时，会发出警告。主页也会显示这些，并带有 **告诉我**。
 - **Studio 的 ID 列表。** Studio 带着它构建时的 CDAL ID 列表，并且每天一次自动从 GitHub 上 CDAL 的数据发布获取最新的列表（**设置 > ID 目录 > 从 GitHub 更新** 可以立即获取）。如果 GitHub 对匿名请求限流，Studio 会说明原因，你可以用 [GitHub CLI](https://cli.github.com) 登录。如果你的 CDAL 数据覆盖了该列表不知道的游戏版本，Studio 会告诉你。选择最新的 SDK 也可以：Studio 会自动使用 SDK 中更新的列表，无需重启。
@@ -266,6 +266,9 @@ Studio 会在出问题的界面上说明什么失败了、接下来该做什么�
 
 ```
 cdal-studio doctor                         find the game and check CDAL, its data, the ASI loader and BSX
+cdal-studio status                         玩家已安装的内容、已发布的内容，以及下一步该做什么
+cdal-studio install --bsx --loader         安装或更新 CDAL、BSX 和 ASI 加载器（--bsx、--loader 可选）
+cdal-studio uninstall --yes                移除 CDAL 和 BSX；保留脚本、设置、其他模组和加载器
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full
 cdal-studio scan <mod source> -o scan.md   the port scan (same report as port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

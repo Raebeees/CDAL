@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 86d360e2 -->
+<!-- translated from STUDIO.md @ eef89ca1 -->
 # CDAL Studio：1 つのウィンドウで MOD を移植・作成する
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -71,7 +71,7 @@ Studio は何も聞かずに PC をチェックします：
 
 - **ゲーム**。Steam から `CrimsonDesert.exe` を見つけ、ファイルそのものからゲームビルド（たとえば `1.0.0.3576`）と、読んだフォルダーを示します。これはディスク上のビルドです。Steam がゲームのアップデートをまだインストールしていなければ古いビルドのままで、Studio は自分が知っている新しいビルドも示します。Studio が作られた後に出たビルドは、ゲーム内の CDAL データから名前が付きます。このデータは `Update CDAL.cmd` が最新に保ちます。Steam でゲームが複数のフォルダーにある場合、Studio は最初のものを読み、すべてを一覧にします。プレイに使う `bin64` を選んでください。
 - **CDAL**。`cdal.dll` がインストールされていることと、`CDAL/` のデータがこのゲームビルドそのものに対応していることを確かめます。`cdal.dll` のバージョンを、Studio が作られたときの CDAL リリースと比べます。古ければ警告と更新の手順を表示します（`bin64\CDAL` の `Update CDAL.cmd` を実行して `Y` と答えるか、最新の `CDAL-<version>.zip` を手作業で `bin64` に解凍します。0.7.0 以前の `Update CDAL.cmd` では手作業が必要です）。新しければ、そのことを書き添えます。
-- **ASI ローダーと BSX**。インストールされているかどうかです（BSX は BSX プラグインと Lua スクリプトで必要です。BSX にプラグインがない場合や、ゲームビルドに検証済み BSX フックがない場合は警告します）。このページの **BSX 設定** では、`[BSX]` / `[Lua]` / `[Overlay]` の INI 設定（`Delay` 0-3600 秒、`Gamepad`、`UncheckedBuild` を含む、ツールチップ付き）を切り替えられます（ほとんどの変更にはゲームの再起動が必要です）。
+- **ASI ローダーと BSX**。インストールされているかどうかです。ローダーはファイル内の名前で判別し、`bin64` の MOD を読み込ませない設定があればその名前を示します（BSX は BSX プラグインと Lua スクリプトで必要です。BSX にプラグインがない場合や、ゲームビルドに検証済み BSX フックがない場合は警告します）。このページの **BSX 設定** では、`[BSX]` / `[Lua]` / `[Overlay]` の INI 設定（`Delay` 0-3600 秒、`Gamepad`、`UncheckedBuild` を含む、ツールチップ付き）を切り替えられます（ほとんどの変更にはゲームの再起動が必要です）。
 - **CDAL SDK**。解凍した `CDAL-SDK-<version>.zip` です。新しい C++ と BSX のプロジェクトには、ヘッダーと `cdal.lib` のために必要です。Studio はそのバージョンを読み、Studio が知っている CDAL より古いとき、またはゲームの `cdal.dll` より新しいとき（テストできない機能を使ってビルドしてしまうため）に警告します。
 - **何がどこにあるか**。SDK のファイルが `bin64` にあるとき、選んだ SDK フォルダーがゲームフォルダーの中にあるとき、または Studio 自体がそこにインストールされているときに警告します。ホームにも**見せて**と一緒に表示されます。
 - **Studio の ID リスト**。Studio は、ビルドされたときの CDAL の ID のリストを持っていて、1 日に 1 回、GitHub にある CDAL のデータリリースから最新のリストを自動で取得します（**設定 > ID カタログ > GitHub から更新** ですぐに取得できます）。GitHub が匿名リクエストを制限した場合は Studio が理由を表示し、[GitHub CLI](https://cli.github.com) でサインインできます。CDAL のデータがリストの知らないゲームビルドに対応している場合は、Studio がそう伝えます。最新の SDK を選ぶ方法も使えます。Studio は再起動なしで SDK の新しいリストを自動で使います。
@@ -266,6 +266,9 @@ Studio は、何が失敗したか、次に何をすればよいかを、それ�
 
 ```
 cdal-studio doctor                         find the game and check CDAL, its data, the ASI loader and BSX
+cdal-studio status                         インストール済みのもの、公開中のもの、次にすること
+cdal-studio install --bsx --loader         CDAL、BSX、ASI ローダーをインストールまたは更新（--bsx と --loader は任意）
+cdal-studio uninstall --yes                CDAL と BSX を削除（スクリプト、設定、ほかの MOD、ローダーは残ります）
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full
 cdal-studio scan <mod source> -o scan.md   the port scan (same report as port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

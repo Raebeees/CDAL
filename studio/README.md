@@ -2,7 +2,7 @@
 
 The desktop app and `cdal-studio` command line for CDAL mod authors. How to use and build it: [docs/guides/STUDIO.md](../docs/guides/STUDIO.md).
 
-- `core/`: the checks (catalog, port scan, features, enrollment, set-up doctor, BSX/Lua INI config, Lua scripter workbench + `BSX changes v1` SHA-256 approval, hooks.log, scaffolds), shared by both.
+- `core/`: the checks (catalog, port scan, features, enrollment, set-up doctor, ASI loader detection, CDAL/BSX install and status, BSX/Lua INI config, Lua scripter workbench + `BSX changes v1` SHA-256 approval, hooks.log, scaffolds), shared by both.
 - `cli/`: `cdal-studio` (includes `new bsx --template <basic|hud>`, `new lua --template <basic|panel|gameplay|tweak_pack|visual_flow>`, richer Lua manifest/capability checks in `check`, and `bsx-config` for reading/updating `BSX/bsx.ini`, `BSX.Lua.dll.ini`, and `BSX.Overlay.dll.ini`).
 - `app/`: the Tauri 2 + Svelte 5 window (`npm ci`, then `npm run tauri dev` or `npm run tauri build`), including the 3-pane **Lua Scripter** page (`app/src/pages/Scripter.svelte`) for editing installed `BSX/scripts/` folders with API snippet insertion, offline `lua-check` diagnostics, and Deploy & Approve.
 - `tests/parity.py`: compares `cdal-studio scan` with `python -m cdal_tools port-scan` on any mod folders.
