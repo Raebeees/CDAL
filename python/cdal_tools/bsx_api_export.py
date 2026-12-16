@@ -298,7 +298,7 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "preview",
             "Fires after the HUD battle-state setter returns; carries no native success result.",
         )
-    if name in {"zone_changed", "weather_changed"}:
+    if name in {"zone_changed", "weather_changed", "character_changed"}:
         return (
             "preview",
             "Polled from the host snapshot provider ([Lua] SnapshotProvider=1).",

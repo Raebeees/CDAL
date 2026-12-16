@@ -33,6 +33,7 @@ inline constexpr const char* kRequiredCdalExports[] = {
     "cdal_build_matched",
     "cdal_build_supports",
     "cdal_require",
+    "cdal_lookup",
     "cdal_address",
     "cdal_value",
     "cdal_read_original",

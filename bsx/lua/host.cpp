@@ -609,7 +609,8 @@ void Script::record_error(const std::string& why, const char* outcome) {
 bsx_result Script::subscribe(uint32_t type) {
     if (stopping) return BSX_E_ARGS;
     if (type == BSX_EVENT_ZONE_CHANGED || type == BSX_EVENT_WEATHER_CHANGED ||
-        type == BSX_EVENT_WEAPON_DRAW || type == BSX_EVENT_LANGUAGE_CHANGED)
+        type == BSX_EVENT_WEAPON_DRAW || type == BSX_EVENT_LANGUAGE_CHANGED ||
+        type == BSX_EVENT_CHARACTER_CHANGED)
         return BSX_OK;
     if (type >= BSX_EVENT_WAVE21_FIRST && type <= BSX_EVENT_WAVE21_LAST) {
         if (owner.requirements.enable_wave21_event) {
@@ -814,6 +815,7 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_INTERACTION_RECEIVED: return "interaction_received";
     case BSX_EVENT_INTERACTION_RESULT: return "interaction_result";
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
+    case BSX_EVENT_CHARACTER_CHANGED: return "character_changed";
     default: return "event";
     }
 }
@@ -1080,6 +1082,7 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_INTERACTION_RECEIVED: return "interaction_received";
     case BSX_EVENT_INTERACTION_RESULT: return "interaction_result";
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
+    case BSX_EVENT_CHARACTER_CHANGED: return "character_changed";
     default: return nullptr;
     }
 }
@@ -1146,6 +1149,11 @@ std::string format_event_spy_summary(const Event& ev) {
         return buf;
     case BSX_EVENT_LANGUAGE_CHANGED:
         std::snprintf(buf, sizeof buf, "%s -> %s", ev.sub_text.data(), ev.tag_text.data());
+        return buf;
+    case BSX_EVENT_CHARACTER_CHANGED:
+        std::snprintf(buf, sizeof buf, "row=%u(key=%u) -> row=%u(key=%u) load=%s",
+                      unsigned(ev.row), ev.other_key, unsigned(ev.tag), ev.actor_key,
+                      ev.cur_bool1 ? "true" : "false");
         return buf;
     case BSX_EVENT_WEATHER_CHANGED:
         std::snprintf(buf, sizeof buf, "mask=0x%X precip=%.2f", ev.argument, ev.precipitation);
@@ -1372,12 +1380,25 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     }
     switch (type) {
     case BSX_EVENT_WORLD_READY:
+        if (data) {
+            const auto& w = *static_cast<const bsx_world_ready_event*>(data);
+            if (w.struct_size >= sizeof(bsx_world_ready_event)) {
+                r.world_generation.store(w.generation, std::memory_order_release);
+                if (w.follows_save) r.reset_focused_character_baseline();
+            }
+        }
         r.world_ready.store(true, std::memory_order_release);
         break;
     case BSX_EVENT_SAVE_LOAD:
     case BSX_EVENT_TITLE_SCREEN:
     case BSX_EVENT_LOAD_REQUEST:
         r.world_ready.store(false, std::memory_order_release);
+        r.world_generation.store(0, std::memory_order_release);
+        if (type == BSX_EVENT_LOAD_REQUEST) {
+            r.note_focused_character_load_request();
+        } else {
+            r.reset_focused_character_baseline();
+        }
         ++r.world_epoch;
         {
             std::lock_guard<std::mutex> lock(r.ui_mutex);
@@ -1894,6 +1915,7 @@ void Runtime::load(Script& s) {
                 if (u == "snapshots") req_mask |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
             }
             if (has_read("game.stats.read") || has_read("game.actors") || has_read("game.player_state") ||
+                has_read("game.focused_player") || has_read("character_changed") ||
                 has_read("game.position") || has_read("game.player_position") ||
                 has_read("game.world.target") || has_read("game.world.map_marker") ||
                 has_read("game.world.ground_height") || has_read("game.world.raycast") ||
@@ -2466,7 +2488,7 @@ void Runtime::frame(const Event& event) {
     }
     if (world_ready.load(std::memory_order_acquire) &&
         (limits.snapshot_provider || limits.server_commands || limits.dev_mode)) {
-        poll_env_events(*this);
+        poll_env_events(*this, event.frame);
     }
     poll_locale_events(*this);
     deliver_bus_events(*this);
@@ -7266,8 +7288,8 @@ bool apply_tweaks_preview(Runtime& r, std::string_view json_text, std::size_t& a
     return true;
 }
 
-void poll_env_events(Runtime& r) {
-    bool want_zone = false, want_weather = false, want_wave21 = false, want_weapon_draw = false;
+void poll_env_events(Runtime& r, uint64_t frame_num) {
+    bool want_zone = false, want_weather = false, want_wave21 = false, want_weapon_draw = false, want_character = false;
     for (const auto& s : r.scripts) {
         if (!s || s->state != "on" || s->paused.load(std::memory_order_relaxed)) continue;
         for (const auto& cb : s->callbacks) {
@@ -7277,6 +7299,7 @@ void poll_env_events(Runtime& r) {
             if ((cb.event >= BSX_EVENT_WAVE21_FIRST && cb.event <= BSX_EVENT_WAVE21_LAST) ||
                 (cb.event >= BSX_EVENT_API8_FIRST && cb.event <= BSX_EVENT_API8_LAST)) want_wave21 = true;
             if (cb.event == BSX_EVENT_WEAPON_DRAW) want_weapon_draw = true;
+            if (cb.event == BSX_EVENT_CHARACTER_CHANGED) want_character = true;
         }
     }
     if ((want_wave21 || r.limits.dev_mode) && r.requirements.drain_wave21_events) {
@@ -7427,6 +7450,118 @@ void poll_env_events(Runtime& r) {
     want_zone = want_zone || r.limits.dev_mode;
     want_weather = want_weather || r.limits.dev_mode;
     want_weapon_draw = want_weapon_draw || r.limits.dev_mode;
+    const bool track_character = want_character || r.limits.dev_mode;
+    if (!track_character) {
+        r.reset_focused_character_baseline();
+    } else if (r.limits.snapshot_provider && r.requirements.snapshot_focused_player &&
+               (!r.requirements.install_snapshot || r.snapshot_hook_ready) &&
+               (!r.requirements.exact_build || r.requirements.exact_build(r.requirements.user) != 0)) {
+        FocusedPlayerSnapshot fp{};
+        std::string fp_err;
+        if (!r.requirements.snapshot_focused_player(r.requirements.user, fp, fp_err) ||
+            !fp.key || fp.key == UINT32_MAX || (fp.kind != 1 && fp.kind != 2) ||
+            !std::isfinite(fp.position[0]) || !std::isfinite(fp.position[1]) || !std::isfinite(fp.position[2])) {
+            // Temporary loss of visibility cancels any unconfirmed candidate without losing the baseline.
+            std::lock_guard<std::mutex> lock(r.focused_char_mutex);
+            r.focused_char.candidate = {};
+            r.focused_char.candidate_confirm_count = 0;
+        } else {
+            bool emit_change = false;
+            Runtime::FocusedIdentity prev_id{};
+            Runtime::FocusedIdentity cur_id{};
+            bool follows_load = false;
+            uint64_t confirmed_seq = fp.sequence;
+            {
+                std::lock_guard<std::mutex> lock(r.focused_char_mutex);
+                auto& fc = r.focused_char;
+                const bool fresh_obs = (fp.sequence != 0) &&
+                    (!fc.has_seen_obs ||
+                     (fp.sequence != fc.last_seen_seq && frame_num != fc.last_seen_frame));
+                if (fresh_obs) {
+                    fc.has_seen_obs = true;
+                    fc.last_seen_seq = fp.sequence;
+                    fc.last_seen_frame = frame_num;
+                    cur_id.valid = true;
+                    cur_id.key = fp.key;
+                    cur_id.character_row = fp.character_row;
+                    if (fp.has_character_name) cur_id.character_name = fp.character_name;
+                    if (fp.has_display_name) cur_id.display_name = fp.display_name;
+                    cur_id.kind = fp.kind;
+                    cur_id.split = fp.split;
+                    if (fc.reset_baseline_on_next_stable || !fc.baseline.valid) {
+                        if (fc.candidate.valid &&
+                            fc.candidate.character_row == cur_id.character_row &&
+                            fc.candidate.key == cur_id.key) {
+                            ++fc.candidate_confirm_count;
+                            fc.candidate = cur_id;
+                        } else {
+                            fc.candidate = cur_id;
+                            fc.candidate_confirm_count = 1;
+                        }
+                        if (fc.candidate_confirm_count >= 2) {
+                            fc.baseline = cur_id;
+                            fc.reset_baseline_on_next_stable = false;
+                            fc.pending_non_save_load = false;
+                            fc.candidate = {};
+                            fc.candidate_confirm_count = 0;
+                        }
+                    } else if (cur_id.character_row == fc.baseline.character_row) {
+                        // Same character identity (including respawn/actor replacement): update baseline silently.
+                        fc.baseline = cur_id;
+                        fc.pending_non_save_load = false;
+                        fc.candidate = {};
+                        fc.candidate_confirm_count = 0;
+                    } else {
+                        if (fc.candidate.valid && fc.candidate.character_row == cur_id.character_row) {
+                            ++fc.candidate_confirm_count;
+                            fc.candidate = cur_id;
+                        } else {
+                            fc.candidate = cur_id;
+                            fc.candidate_confirm_count = 1;
+                        }
+                        if (fc.candidate_confirm_count >= 2) {
+                            prev_id = fc.baseline;
+                            follows_load = fc.pending_non_save_load;
+                            fc.baseline = cur_id;
+                            fc.pending_non_save_load = false;
+                            fc.candidate = {};
+                            fc.candidate_confirm_count = 0;
+                            emit_change = true;
+                        }
+                    }
+                }
+            }
+            if (emit_change && r.world_ready.load(std::memory_order_acquire)) {
+                const auto copy_str = [](std::array<char, 64>& dst, const std::string& src) {
+                    const std::size_t n = (std::min)(src.size(), dst.size() - 1);
+                    if (n) std::memcpy(dst.data(), src.data(), n);
+                    dst[n] = '\0';
+                };
+                Event ev{};
+                ev.type = BSX_EVENT_CHARACTER_CHANGED;
+                ev.actor_key = cur_id.key;
+                ev.other_key = prev_id.key;
+                ev.tag = cur_id.character_row;
+                ev.row = prev_id.character_row;
+                ev.stage = cur_id.kind;
+                ev.previous_stage = prev_id.kind;
+                ev.cur_bool0 = cur_id.split;
+                ev.prev_bool0 = prev_id.split;
+                ev.cur_bool1 = follows_load;
+                ev.combat_sequence = confirmed_seq;
+                ev.generation = r.world_generation.load(std::memory_order_acquire);
+                copy_str(ev.tag_text, cur_id.character_name);
+                copy_str(ev.sub_text, prev_id.character_name);
+                copy_str(ev.cur_display_text, cur_id.display_name);
+                copy_str(ev.prev_display_text, prev_id.display_name);
+                r.record_event_spy(ev);
+                for (auto& s : r.scripts) {
+                    if (!r.world_ready.load(std::memory_order_acquire)) break;
+                    r.emit(*s, ev);
+                }
+            }
+        }
+    }
     if (!want_zone && !want_weather && !want_weapon_draw) return;
 
     WorldSnapshot snap;

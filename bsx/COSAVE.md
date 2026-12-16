@@ -80,7 +80,12 @@ never admits this layout. It uses CDAL hooks with owner `BSX.CoSave`, priority
    new blobs and preserves existing co-saves. The changed native save may then
    mismatch those files on the next load. This preview does not reconcile a
    partially completed native transaction or roll back the game save.
-5. LoadSlot suspends access. Its same-call 181 witness supplies effective slot and
+5. LoadSlot suspends access. Manual title loads can enter the shared
+   `SaveLoad::RequestLoadSlot` implementation directly. BSX observes this body
+   only if both functions are stored in the matched database and the original
+   `SaveGame::LoadSlot` entry jumps directly to that body. Otherwise it observes
+   only the original entry. Forwarded calls create just one load token.
+   Its same-call 181 witness supplies effective slot and
    local-mode/key correlation (Continue's key is not the slot). Successful ID 440
    reads must witness both named partitions from the guarded handler root during
    that pending load. Reads nested inside a write are excluded. Cached, missing,
@@ -90,7 +95,8 @@ never admits this layout. It uses CDAL hooks with owner `BSX.CoSave`, priority
    `WORLD_READY` activates the slot; if worker results arrive later, delivery is
    on a subsequent FRAME. With no complete read witness the callbacks receive no
    data. A non-save readiness event preserves an established slot (travel), or
-   initializes defaults when no slot is established (new game). Returning to title (`BSX_EVENT_TITLE_SCREEN`) invalidates
+   initializes defaults for a new game with no pending or unresolved save load.
+   Travel or a character change cannot turn a failed save load into an active slot. Returning to title (`BSX_EVENT_TITLE_SCREEN`) invalidates
    established access (active slot, loaded world or completed save generation); title ticks firing immediately after a cold `SaveGame::LoadSlot` preserve the queued load ([PF-068](../docs/pitfalls/README.md#pf-068-co-save-load-slot-wiped-when-roottitletick-ran-after-savegameloadslot)). No previous load is replayed as current data.
 7. A true handler delete result immediately advances that account/slot's epoch,
    invalidates current data if applicable, and queues directory removal. Old
@@ -109,6 +115,8 @@ bounded native identity reads, handle/metadata capture and plugin snapshots run
 at observation points. No worker invokes plugin or Lua callbacks.
 
 **Limitations:** CoSave defaults off because it has no filesystem/cloud watcher or cross-process transaction with the game, and file metadata checks cannot detect an external in-place edit that restores identical metadata. Always back up both game saves and `BSX/cosave` together while the game is closed.
+
+For a missing slot, enable `[BSX] CoSaveTrace=1` for one run and compare the queue, accepted return, matching key and slot, native reads, then the save generation at `WORLD_READY`. The trace omits raw save keys and account IDs. A Lua read that succeeds with no value means the script key is absent. A waiting error means access is still pending.
 
 ## C service
 

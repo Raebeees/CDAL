@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 36298f75 -->
+<!-- translated from STUDIO.md @ 86d360e2 -->
 # CDAL Studio : porter ou commencer un mod dans une seule fenêtre
 
 > Cette page a été traduite automatiquement. La [version anglaise](../STUDIO.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
@@ -188,7 +188,7 @@ En haut, **Vérifier** affiche **Entièrement porté** ou **Partiellement porté
 
 Les lignes rouges doivent être corrigées avant de publier. Les jaunes méritent un coup d’œil. Chaque ligne nomme le fichier et la ligne où elle a trouvé le problème. L’étape calcule aussi, d’après les fonctions que vous utilisez, la ligne **« Requires CDAL x.y »** (p. ex. `0.8` pour `func_start` / `find_in_func`, `0.9` pour `find_ptr`, `0.9.2` pour `read store32`) pour la page de votre mod, et la compare avec le `cdal.dll` de votre jeu : si le vôtre est plus ancien, elle le dit avant que vous testiez. **Copier comme liste de contrôle** donne la liste en Markdown.
 
-Les scripts Lua vérifient `script.json`, les ensembles synchronisés `uses`/`needs_ids` (y compris `"photo"`), les catalogues `locales/*.json`, les appels `game.photo.*` et les ID manquants ou retirés.
+Les scripts Lua vérifient `script.json`, les ensembles synchronisés `uses`/`needs_ids` (y compris `"photo"`), les catalogues `locales/*.json`, les appels `game.photo.*` et les ID manquants ou retirés. Studio indique que les scripts utilisant `game.focused_player()` ou `character_changed` nécessitent `[Lua] SnapshotProvider=1`.
 
 #### Le compiler et le mettre dans le jeu
 

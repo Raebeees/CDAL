@@ -45,7 +45,7 @@ bin64/
   BSX.asi
   BSX/
     bsx.ini             optional: [BSX] Delay=20
-                        CompletionTrace=1 logs the completion observers (debugging)
+                        CompletionTrace=1 logs readiness witnesses and blockers (default 0)
                         EarlySaveLoad=0 turns off the early save-load hook
                         EarlySaveLoaded=0 watches SAVE_LOADED only from the first subscription
                         StatChange=0 keeps the stat preview off (default 1: on when a plugin asks)
@@ -54,6 +54,8 @@ bin64/
                         Gamepad=1 adds controller buttons as KEY events (default 0)
                         CombatEvents=0 keeps hit/death/revive off (default 1: on when a plugin asks)
                         WorldReady=0 keeps WORLD_READY off (default 1: on when a plugin asks)
+                        SplitActorWorldReady=1 allows verified split control after switches (default 0)
+                        CoSaveTrace=1 logs load and queue checks when CoSave is enabled (default 0)
                         Language=auto follows the game's language, or set one of the 15 codes (ENG..ARA)
     bsx.log             written by BSX
     bsx.old.log         previous session's bsx.log, saved on startup
@@ -222,6 +224,8 @@ A plugin subscribes with `bsx->subscribe(bsx->self, event, callback, user)`. BSX
 See [A save load no plugin misses (API 2)](EVENTS.md#a-save-load-no-plugin-misses-api-2) in the events reference.
 
 ### World readiness (API 3)
+
+A save can complete while the game still controls the primary character. For quests, check [focused Lua reads](lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) at readiness. The [optional recovery plugin](EVENTS.md#experimental-character-recovery) requires a separate build.
 
 [World Controller](lua/examples/world_controller) clears waypoint slots when leaving a save. [FastLoad Companion](lua/cookbook/fastload_qol) releases its own Quick Freeze override when the next world is ready.
 

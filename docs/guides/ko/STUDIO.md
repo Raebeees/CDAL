@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 36298f75 -->
+<!-- translated from STUDIO.md @ 86d360e2 -->
 # CDAL Studio: 창 하나에서 모드 포팅하거나 시작하기
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -188,7 +188,7 @@ Studio가 할 일은 에이전트가 시작되면 끝나요. 포팅은 에이전
 
 빨간 줄은 공개하기 전에 고쳐야 해요. 노란 줄은 한번 볼 만해요. 각 줄은 찾은 파일과 줄을 알려 줘요. 이 단계는 내가 쓰는 기능으로 모드 페이지용 **"Requires CDAL x.y"** (예: `func_start` / `find_in_func`는 `0.8`, `find_ptr`는 `0.9`, `read store32`는 `0.9.2`) 줄도 계산하고, 게임의 `cdal.dll`과 비교해요: 내 것이 더 오래됐으면 테스트하기 전에 알려 줘요. **체크리스트로 복사**를 누르면 목록을 Markdown으로 복사할 수 있어요.
 
-Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들(`"photo"` 포함), `locales/*.json` 카탈로그, `game.photo.*` 호출, 누락되었거나 은퇴한 ID를 검사해요.
+Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들(`"photo"` 포함), `locales/*.json` 카탈로그, `game.photo.*` 호출, 누락되었거나 은퇴한 ID를 검사해요. `game.focused_player()` 또는 `character_changed`를 사용하는 스크립트에는 Studio가 필수 설정으로 `[Lua] SnapshotProvider=1`을 표시합니다.
 
 #### 빌드해서 게임에 넣기
 

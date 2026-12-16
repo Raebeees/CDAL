@@ -146,6 +146,29 @@
 ---@field is_rtl boolean # True for right-to-left languages ("ARA").
 ---@field native_name string # UTF-8 native display name (e.g. "Deutsch").
 
+---@class BsxCharacterIdentity # Copied identity fields for one validated focused-character observation (no raw pointers).
+---@field key integer # Transient Actor::Key.
+---@field character_row integer # CommonStatusActorComponent::CharacterInfoRow ordinal.
+---@field character_name? string # Optional internal CharacterInfo name when loaded.
+---@field display_name? string # Optional localized CharacterInfo display name when loaded.
+---@field kind 'normal'|'child'|'other' # Verified client actor class.
+---@field split boolean # True when the focused actor differs from the primary local child actor.
+
+---@class BsxCharacterChangedEvent # Confirmed focused-character switch delivered on FRAME (Lua API 4+; Safe tier; SnapshotProvider=1).
+---@field previous BsxCharacterIdentity # Previous confirmed character identity.
+---@field current BsxCharacterIdentity # New confirmed character identity.
+---@field key integer # Shorthand for current.key.
+---@field previous_key integer # Shorthand for previous.key.
+---@field character_row integer # Shorthand for current.character_row.
+---@field previous_character_row integer # Shorthand for previous.character_row.
+---@field character_name? string # Shorthand for current.character_name.
+---@field previous_character_name? string # Shorthand for previous.character_name.
+---@field display_name? string # Shorthand for current.display_name.
+---@field previous_display_name? string # Shorthand for previous.display_name.
+---@field follows_load boolean # True when confirmed after a non-save LOAD_REQUEST / WORLD_READY transition.
+---@field sequence integer # Snapshot sequence that confirmed the new character.
+---@field generation string # Active world generation (decimal string, matching world_ready.generation).
+
 ---@class BsxGamepadEvent
 ---@field button string
 ---@field name string
@@ -377,6 +400,8 @@
 ---@field on_screen boolean
 
 ---@class BsxPlayerState
+---@field key? integer # Transient actor key for the controlled character.
+---@field split? boolean # The focused character differs from the primary child.
 ---@field world_ready boolean
 ---@field in_movie boolean
 ---@field dead? boolean
@@ -399,6 +424,17 @@
 ---@field main_menu_open? boolean # Lua API 8+, Main Menu screen state from UiControlManager observer.
 ---@field menu_open? boolean # Lua API 8+, any menu/pause screen requesting reduced time scale or map/main menu.
 ---@field menu_time_scale? number # Lua API 8+, requested menu time scale (`< 1.0` when paused/menu active).
+
+---@class BsxFocusedPlayer # Validated read-only observation of the focused character controlled by the local user (`[Lua] SnapshotProvider=1` and WORLD_READY).
+---@field key integer # Transient Actor::Key of the focused character.
+---@field character_row integer # CommonStatusActorComponent::CharacterInfoRow ordinal.
+---@field character_name? string # Optional internal CharacterInfo name when loaded.
+---@field display_name? string # Optional localized CharacterInfo display name when loaded.
+---@field kind 'normal'|'child' # Verified client actor class.
+---@field split boolean # True when the focused actor differs from the primary local child actor (ClientActorManager+0x50).
+---@field sequence integer # Monotonic validated snapshot sequence.
+---@field generation string # Active world generation (decimal string, matching world_ready.generation).
+---@field position BsxPosition # World XYZ (and optional yaw_deg) from the same validated observation.
 
 ---@class BsxInventoryItem
 ---@field bucket integer # External bucket tag.
@@ -455,7 +491,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -1526,6 +1562,7 @@ bsx.draw = {}
 ---@overload fun(event: 'zone_changed', callback: fun(e: BsxZoneChangedEvent)): BsxHandle?
 ---@overload fun(event: 'weather_changed', callback: fun(e: BsxWeatherChangedEvent)): BsxHandle?
 ---@overload fun(event: 'language_changed', callback: fun(e: BsxLanguageChangedEvent)): BsxHandle?
+---@overload fun(event: 'character_changed', callback: fun(e: BsxCharacterChangedEvent)): BsxHandle?
 ---@overload fun(event: 'fishing_result', callback: fun(e: BsxFishingResultEvent)): BsxHandle?
 ---@overload fun(event: 'loot_pickup', callback: fun(e: BsxLootPickupEvent)): BsxHandle?
 ---@overload fun(event: 'skill_learned', callback: fun(e: BsxSkillLearnedEvent)): BsxHandle?
@@ -2646,7 +2683,7 @@ function game.actors(max) end
 ---@return string? reason
 function game.position(actor) end
 
----Copy the controlled player's XYZ observation, or nil and a reason. Safe, Lua API 3.
+---Copy the focused character's world XYZ with SnapshotProvider=1 after WORLD_READY, or nil and a reason. Safe, Lua API 3.
 ---@return BsxPosition? position
 ---@return string? reason
 function game.player_position() end
@@ -2656,10 +2693,15 @@ function game.player_position() end
 ---@return string? reason
 function game.camera_position() end
 
----Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns verified state flags. Safe, Lua API 3+.
+---With [Lua] SnapshotProvider=1 and WORLD_READY, returns verified state for the focused character. Safe, Lua API 3+.
 ---@return BsxPlayerState? state
 ---@return string? reason
 function game.player_state() end
+
+---With [Lua] SnapshotProvider=1 and WORLD_READY, returns one validated observation of the focused character currently controlled by the local user (transient key, character row, optional names, and world position), or nil and a reason. Safe, Lua API 3+.
+---@return BsxFocusedPlayer? focused
+---@return string? reason
+function game.focused_player() end
 
 ---Copy an already cached item's internal name, or nil and a reason. Safe, Lua API 3.
 ---@param row integer # Cache ordinal 0..65534.

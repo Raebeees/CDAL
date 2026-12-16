@@ -175,7 +175,7 @@ if(CDAL_BUILD_TESTS)
     target_compile_definitions(bsx_lua_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX
         BSX_LUA_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples")
     set_target_properties(bsx_lua_tests PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-    foreach(case sandbox filesystem memory timeout_interpreted timeout_jit isolation manifest lifecycle modules game inventory reads world_reads world_requirements_path world_requirements_terms definition_browse positions player_state waypoints read_perf read_cache scope_reads snapshot_provider server_commands world_service api4 ui where_am_i examples config reload debounce reload_capacity
+    foreach(case sandbox filesystem memory timeout_interpreted timeout_jit isolation manifest lifecycle modules game inventory reads world_reads world_requirements_path world_requirements_terms definition_browse positions player_state waypoints read_perf read_cache scope_reads snapshot_provider focused_player character_changed server_commands world_service api4 ui where_am_i examples config reload debounce reload_capacity
                  libraries request_events world_ready combat_events after_events changes_permissions changes_native requests request_observer equip_toggle
                  use_item use_item_after quick_potion
                  stat_requests heal_hotkey policies policy_chain weather_dial

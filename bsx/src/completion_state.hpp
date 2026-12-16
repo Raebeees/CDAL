@@ -261,7 +261,7 @@ public:
     }
     bsx_world_ready_event world_frame(CompletionPlayer player, std::uintptr_t local_actor,
                                       bool native_terminal_with_property, bool reasons_clear,
-                                      std::uint64_t frame) {
+                                      std::uint64_t frame, bool verified_split_owner = false) {
         // Count FRAME boundaries even while readiness fails. Do not leave a saved
         // generation armed indefinitely or let later witnesses revive an expired one.
         if (world_saved_ && !world_sent_ && frame > world_save_frame_ &&
@@ -277,12 +277,65 @@ public:
         if (world_save_) {
             if (!world_saved_ || frame <= world_save_frame_ || !(player == world_save_player_)) return {};
         } else {
-            if (save_pending_ || local_actor != player.actor || field_actor_ != player.actor ||
+            const bool matching_actor = local_actor == player.actor && field_actor_ == player.actor;
+            const bool verified_split = verified_split_owner && local_actor != 0 &&
+                local_actor != player.actor &&
+                (field_actor_ == local_actor || field_actor_ == player.actor);
+            if (save_pending_ || !(matching_actor || verified_split) ||
                 !fresh(input_, player.actor, frame) || !fresh(camera_, player.actor, frame)) return {};
         }
         world_sent_ = true;
         return {sizeof(bsx_world_ready_event), generation_, reinterpret_cast<void*>(player.actor),
                 world_stage_, world_save_ ? 1u : 0u};
+    }
+    bool can_defer_save(std::uint64_t frame) const {
+        return world_saved_ && world_save_ && world_sent_ && frame>world_save_frame_ &&
+               frame-world_save_frame_<world_save_retry_frames;
+    }
+    bool focus_fresh(CompletionPlayer player,std::uint64_t frame) const {
+        return can_capture(player) && fresh(input_,player.actor,frame) && fresh(camera_,player.actor,frame);
+    }
+    void defer_save(std::uint64_t frame) {
+        if (can_defer_save(frame)) world_sent_=false; // keep the original expiry
+    }
+    const char* world_ready_blocker(CompletionPlayer player, std::uintptr_t local_actor,
+                                    bool native_terminal_with_property, bool reasons_clear,
+                                    std::uint64_t frame, bool split_enabled,
+                                    bool verified_split_owner) const {
+        if (!request_) return "no_request";
+        if (world_stage_ == 0xFF) return "unknown_stage";
+        if (world_stage_ == 2) return "title_stage";
+        if (world_sent_) return "already_sent";
+        if (fault_) return "fault";
+        if (!ui_closed()) return "ui_open";
+        if (!terminal_ || !world_terminal_ || !native_terminal_with_property) return "not_terminal";
+        if (frame <= world_edge_frame_) return "edge_frame";
+        if (!player.actor) return "no_player";
+        if (!reasons_clear) return "loading_reasons";
+        if (!can_capture(player)) {
+            if (!fresh(input_, player.actor, frame)) return "input_stale";
+            if (!fresh(camera_, player.actor, frame)) return "camera_stale";
+            if (save_pending_ && (!local_actor || field_actor_ != local_actor)) return "save_field_mismatch";
+            return "not_ready";
+        }
+        if (world_save_) {
+            if (!world_saved_) return "awaiting_save_dispatch";
+            if (frame <= world_save_frame_) return "save_dispatch_frame";
+            if (!(player == world_save_player_)) return "save_player_mismatch";
+            return "none";
+        }
+        if (save_pending_) return "save_pending";
+        if (!fresh(input_, player.actor, frame)) return "input_stale";
+        if (!fresh(camera_, player.actor, frame)) return "camera_stale";
+        if (local_actor != player.actor) {
+            if (!local_actor) return "no_local_actor";
+            if (!split_enabled) return "split_actor_disabled";
+            if (!verified_split_owner) return "split_owner_unverified";
+            if (field_actor_ != local_actor && field_actor_ != player.actor) return "split_field_mismatch";
+            return "none";
+        }
+        if (field_actor_ != player.actor) return "field_mismatch";
+        return "none";
     }
     bool report_world_save_timeout() {
         const bool expired = world_save_expired_;
@@ -293,18 +346,21 @@ public:
         return generation == generation_ && can_capture(player);
     }
     std::uintptr_t manager() const { return manager_; }
+    std::uint64_t generation() const { return generation_; }
     // For the CompletionTrace log only.
     struct Snapshot {
         std::uint64_t generation, input_frame, camera_frame;
         std::uintptr_t manager, request, field_actor, ready_actor, input_actor, camera_actor;
         bool terminal, save_pending, fault;
         std::size_t open_ui, queued;
+        std::uint8_t world_stage;
+        bool world_save, world_terminal, world_saved, world_sent;
     };
     Snapshot snapshot() const {
         return {generation_, input_.frame, camera_.frame, manager_, request_, field_actor_, ready_.actor,
                 input_.actor, camera_.actor, terminal_, save_pending_, fault_,
                 static_cast<std::size_t>(std::count_if(ui_.begin(), ui_.end(), [](auto p) { return p != 0; })),
-                queued_};
+                queued_, world_stage_, world_save_, world_terminal_, world_saved_, world_sent_};
     }
     void fault() { fault_ = true; }
     bool report_fault() {

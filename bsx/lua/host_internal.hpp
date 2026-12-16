@@ -79,6 +79,8 @@ struct Event {
     int32_t signed_a = 0, signed_b = 0;
     std::array<char, 64> tag_text{};
     std::array<char, 64> sub_text{};
+    std::array<char, 64> cur_display_text{};
+    std::array<char, 64> prev_display_text{};
 };
 constexpr uint32_t BSX_EVENT_ZONE_CHANGED = BSX_EVENT_REVIVE + 1;
 constexpr uint32_t BSX_EVENT_WEATHER_CHANGED = BSX_EVENT_REVIVE + 2;
@@ -108,6 +110,7 @@ constexpr uint32_t BSX_EVENT_INTERACTION_RESULT = BSX_EVENT_INTERACTION_RECEIVED
 constexpr uint32_t BSX_EVENT_API8_FIRST = BSX_EVENT_ATTACK_HIT;
 constexpr uint32_t BSX_EVENT_API8_LAST = BSX_EVENT_INTERACTION_RESULT;
 constexpr uint32_t BSX_EVENT_LANGUAGE_CHANGED = BSX_EVENT_INTERACTION_RESULT + 1u;
+constexpr uint32_t BSX_EVENT_CHARACTER_CHANGED = BSX_EVENT_LANGUAGE_CHANGED + 1u;
 class DevBridge;
 struct AudioRuntime;
 struct Runtime;
@@ -569,6 +572,42 @@ struct Runtime {
     bool started = false, discovered = false, reported = false;
     std::atomic<uint64_t> world_epoch{1};
     std::atomic<bool> world_ready{false};
+    std::atomic<uint64_t> world_generation{0};
+    struct FocusedIdentity {
+        bool valid = false;
+        uint32_t key = 0;
+        uint16_t character_row = 0;
+        std::string character_name;
+        std::string display_name;
+        uint8_t kind = 0;
+        bool split = false;
+    };
+    struct FocusedCharacterTracker {
+        FocusedIdentity baseline;
+        FocusedIdentity candidate;
+        uint32_t candidate_confirm_count = 0;
+        uint64_t last_seen_seq = 0;
+        uint64_t last_seen_frame = 0;
+        bool has_seen_obs = false;
+        bool pending_non_save_load = false;
+        bool reset_baseline_on_next_stable = true;
+    };
+    mutable std::mutex focused_char_mutex;
+    FocusedCharacterTracker focused_char;
+    void reset_focused_character_baseline() noexcept {
+        std::lock_guard<std::mutex> lock(focused_char_mutex);
+        focused_char.baseline = {};
+        focused_char.candidate = {};
+        focused_char.candidate_confirm_count = 0;
+        focused_char.pending_non_save_load = false;
+        focused_char.reset_baseline_on_next_stable = true;
+    }
+    void note_focused_character_load_request() noexcept {
+        std::lock_guard<std::mutex> lock(focused_char_mutex);
+        focused_char.candidate = {};
+        focused_char.candidate_confirm_count = 0;
+        focused_char.pending_non_save_load = true;
+    }
     std::atomic<bool> tweaks_need_reapply{false};
     std::atomic<uint32_t> movie_depth{0};
     std::atomic<bool> has_battle{false};
@@ -878,7 +917,7 @@ void cleanup_stat_bonuses(Script&);
 bool sync_input_capture(Runtime&, std::string& error);
 void cleanup_input_capture(Script&);
 void cleanup_appearance_preset(Script&);
-void poll_env_events(Runtime&);
+void poll_env_events(Runtime&, uint64_t frame_num);
 void setup_ui_module(lua_State*, int bsx_table);
 void deliver_ui_actions(Runtime&);
 void cleanup_ui(Script&);

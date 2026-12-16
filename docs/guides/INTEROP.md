@@ -59,6 +59,8 @@ for entry in active_entries_sorted_by(effective_priority, script_id):
 
 ## 3. C++ / `.asi` plugins calling BSX services
 
+Lua [focused reads](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) may differ from the primary actor in `BSX.World/1`. Native command targets keep their existing meaning. Do not mix the two positions for a quest trigger.
+
 BSX plugins (`api->get_service(...)`, defined in [bsx/include/bsx/lua_service.h](../../bsx/include/bsx/lua_service.h); `bsx/lua/service.h` forwards to it) and standalone `.asi` mods can cooperate cleanly with BSX Lua and the overlay without touching Lua states directly:
 
 - **`"BSX.Lua.UI/5"`** (`bsx_lua_ui_service_v5`): Thread-safe `snapshot()` of active `bsx.ui.mcm` / `bsx.ui.panel` widgets plus `submit_action()` to queue player edits back onto `BSX.Lua`'s `FRAME` thread.

@@ -11001,6 +11001,7 @@ void setup_modules(lua_State* L, int globals) {
             lua_pushcfunction(L, game_player_position); lua_setfield(L, -2, "player_position");
             lua_pushcfunction(L, game_camera_position); lua_setfield(L, -2, "camera_position");
             lua_pushcfunction(L, game_player_state); lua_setfield(L, -2, "player_state");
+            lua_pushcfunction(L, game_focused_player); lua_setfield(L, -2, "focused_player");
             lua_pushcfunction(L, item_name); lua_setfield(L, -2, "item_name");
             lua_pushcfunction(L, item_display_name); lua_setfield(L, -2, "item_display_name");
             lua_pushcfunction(L, item_info); lua_setfield(L, -2, "item_info");

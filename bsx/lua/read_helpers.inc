@@ -669,6 +669,14 @@ bool snapshot_ready(Script& s, bool need_stat, const char* default_refusal, std:
     }
     return true;
 }
+// Lua observations alone select the input actor. Keep services and command
+// preflight on their own native owner. Never retry a failed focus read as primary.
+bool lua_view(Script& s, uint32_t limit, bool env, WorldSnapshot& snap, std::string& reason) {
+    auto& r = s.owner.requirements;
+    if (r.snapshot_lua_world) return r.snapshot_lua_world(r.user, limit, env, snap, reason);
+    auto fn = !env && r.snapshot_world_actors ? r.snapshot_world_actors : r.snapshot_world;
+    return fn && fn(r.user, limit, snap, reason);
+}
 int game_actors(lua_State* L) {
     const double max = lua_isnoneornil(L, 1) ? 64 : lua_type(L, 1) == LUA_TNUMBER ? lua_tonumber(L, 1) : -1;
     if (!std::isfinite(max) || max < 1 || max > 256 || max != std::floor(max))
@@ -683,10 +691,7 @@ int game_actors(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        const auto snap_fn = s.owner.requirements.snapshot_world_actors
-            ? s.owner.requirements.snapshot_world_actors
-            : s.owner.requirements.snapshot_world;
-        got_world = snap_fn(s.owner.requirements.user, static_cast<uint32_t>(max), snap, reason);
+        got_world = lua_view(s, static_cast<uint32_t>(max), false, snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -773,10 +778,7 @@ int actors_nearby(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        const auto snap_fn = s.owner.requirements.snapshot_world_actors
-            ? s.owner.requirements.snapshot_world_actors
-            : s.owner.requirements.snapshot_world;
-        got_world = snap_fn(s.owner.requirements.user, 256, snap, reason);
+        got_world = lua_view(s, 256, false, snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -859,10 +861,7 @@ int actors_screen_bounds(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        const auto snap_fn = s.owner.requirements.snapshot_world_actors
-            ? s.owner.requirements.snapshot_world_actors
-            : s.owner.requirements.snapshot_world;
-        got_world = snap_fn(s.owner.requirements.user, 256, snap, reason);
+        got_world = lua_view(s, 256, false, snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -911,10 +910,7 @@ int game_position(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        const auto snap_fn = s.owner.requirements.snapshot_world_actors
-            ? s.owner.requirements.snapshot_world_actors
-            : s.owner.requirements.snapshot_world;
-        got_world = snap_fn(s.owner.requirements.user, 256, snap, reason);
+        got_world = lua_view(s, 256, false, snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -981,7 +977,7 @@ int game_in_cutscene(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        got_world = s.owner.requirements.snapshot_world(s.owner.requirements.user, 1, snap, reason);
+        got_world = lua_view(s, 1, true, snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -1006,7 +1002,7 @@ int game_player_state(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        got_world = s.owner.requirements.snapshot_world(s.owner.requirements.user, 1, snap, reason);
+        got_world = lua_view(s, 1, true, snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -1023,12 +1019,14 @@ int game_player_state(lua_State* L) {
         lua_setfield(L, -2, "in_cutscene");
     }
     PlayerStateSnapshot ps;
-    if (s.manifest.lua_api >= 5 && s.owner.requirements.read_player_state) {
+    if (snap.controlled_key) number_field(L, "key", static_cast<double>(snap.controlled_key));
+    lua_pushboolean(L, snap.focus_split); lua_setfield(L, -2, "split");
+    if (s.manifest.lua_api >= 5 && !snap.focus_split && s.owner.requirements.read_player_state) {
         std::string ps_err;
         Watchdog::HostPause pause(s.owner.watchdog);
         if (!s.owner.requirements.read_player_state(s.owner.requirements.user, ps, ps_err)) ps = {};
     }
-    const bool has_battle = snap.has_in_battle || ps.has_in_battle || s.owner.has_battle.load(std::memory_order_relaxed);
+    const bool has_battle = snap.has_in_battle || ps.has_in_battle || (!snap.focus_split && s.owner.has_battle.load(std::memory_order_relaxed));
     if (has_battle) {
         const bool val = snap.has_in_battle ? snap.in_battle
                        : ps.has_in_battle ? ps.in_battle
@@ -1094,5 +1092,70 @@ int game_player_state(lua_State* L) {
             number_field(L, "menu_time_scale", static_cast<double>(ui.menu_time_scale));
         }
     }
+    return 1;
+}
+// Dedicated read-only observation of the character currently controlled by the local user
+// (ClientUserActor+ControlledActorOffset). Never falls back to the primary child actor or
+// mixes identity and coordinates from separate reads.
+int game_focused_player(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "focused_player takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.limits.snapshot_provider || !s.owner.requirements.snapshot_focused_player)
+        return failure(L, "focused_player requires SnapshotProvider=1");
+    Walk w(s); uint32_t build = 0;
+    if (!w.build(build)) return w.result(L, 0);
+    if (std::this_thread::get_id() != s.owner.game_thread)
+        return failure(L, "snapshot reads require the game thread");
+    if (!s.owner.world_ready.load(std::memory_order_acquire))
+        return failure(L, "world is not ready");
+    if (s.owner.requirements.install_snapshot && !s.owner.snapshot_hook_ready) {
+        const std::string& hook_err = s.owner.snapshot_hook_error;
+        return failure(L, hook_err.empty() ? "snapshot provider not installed" : hook_err.c_str());
+    }
+    FocusedPlayerSnapshot fp;
+    std::string reason;
+    bool got_focused = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        got_focused = s.owner.requirements.snapshot_focused_player(s.owner.requirements.user, fp, reason);
+    }
+    if (!got_focused)
+        return failure(L, reason.empty() ? "focused player unavailable" : reason.c_str());
+    if (!fp.key || fp.key == UINT32_MAX)
+        return failure(L, "focused character key unavailable");
+    if (fp.kind != 1 && fp.kind != 2)
+        return failure(L, "focused character class is not verified");
+    if (!std::isfinite(fp.position[0]) || !std::isfinite(fp.position[1]) || !std::isfinite(fp.position[2]))
+        return failure(L, "focused character position is non-finite");
+    if (static_cast<double>(fp.sequence) > exact_integer)
+        return failure(L, "snapshot sequence exceeds exact numeric range");
+    const uint64_t world_gen = s.owner.world_generation.load(std::memory_order_acquire);
+    char gen_buf[32]{};
+    std::snprintf(gen_buf, sizeof gen_buf, "%llu", static_cast<unsigned long long>(world_gen));
+    lua_createtable(L, 0, 9);
+    number_field(L, "key", static_cast<double>(fp.key));
+    number_field(L, "character_row", static_cast<double>(fp.character_row));
+    if (fp.has_character_name && !fp.character_name.empty()) {
+        lua_pushlstring(L, fp.character_name.data(), fp.character_name.size());
+        lua_setfield(L, -2, "character_name");
+    }
+    if (fp.has_display_name && !fp.display_name.empty()) {
+        lua_pushlstring(L, fp.display_name.data(), fp.display_name.size());
+        lua_setfield(L, -2, "display_name");
+    }
+    lua_pushstring(L, fp.kind == 1 ? "normal" : "child");
+    lua_setfield(L, -2, "kind");
+    lua_pushboolean(L, fp.split ? 1 : 0);
+    lua_setfield(L, -2, "split");
+    number_field(L, "sequence", static_cast<double>(fp.sequence));
+    lua_pushstring(L, gen_buf);
+    lua_setfield(L, -2, "generation");
+    lua_createtable(L, 0, (fp.has_yaw && std::isfinite(fp.yaw_deg)) ? 4 : 3);
+    number_field(L, "x", fp.position[0]);
+    number_field(L, "y", fp.position[1]);
+    number_field(L, "z", fp.position[2]);
+    if (fp.has_yaw && std::isfinite(fp.yaw_deg))
+        number_field(L, "yaw_deg", fp.yaw_deg);
+    lua_setfield(L, -2, "position");
     return 1;
 }

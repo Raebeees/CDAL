@@ -20,6 +20,8 @@ For [API 10 actions and abilities](docs/guides/BSX_ABILITIES.md), require a host
 
 Declare Lua dependencies in `requires` and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
 
+For quests, read [the focused character](bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) after WORLD_READY. Check CoSave access separately. Keep primary actor operations and automatic recovery separate from these reads.
+
 ## Files to read, in this order
 
 | File | What you get from it |

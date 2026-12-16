@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "loader.hpp"
+#include "focus_ready.hpp"
 #include "locale.hpp"
 #if defined(_WIN32)
 #include "cosave.hpp"
@@ -1284,6 +1285,7 @@ void Loader::set_status(bsx_plugin* plugin, const char* text) {
 bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* ptr) {
     if (!plugin || !name || !*name || !ptr) return BSX_E_ARGS;
     if (std::strcmp(name, "BSX.Status/1") == 0 || std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ||
+        std::strcmp(name, focus_ready::service) == 0 ||
         std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
         std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
@@ -1347,6 +1349,7 @@ bsx_result Loader::unregister_external_menu(bsx_plugin* plugin) {
 
 void* Loader::get_service(const char* name) {
     if (!name || !*name) return nullptr;
+    if (std::strcmp(name, focus_ready::service)==0) return &focus_ready::signal();
     if (std::strcmp(name, "BSX.Status/1") == 0) return &status_service;
     if (std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0) return &hotkeys_service;
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0) return &external_menu_host_service;
@@ -1373,6 +1376,7 @@ void* Loader::get_service(const char* name) {
 
 void* Loader::get_public_service(const char* name) {
     if (!name || !*name) return nullptr;
+    if (std::strcmp(name,focus_ready::service)==0) return nullptr;
 #if defined(_WIN32)
     if (std::strcmp(name, window_input_service) == 0) return nullptr;
 #endif

@@ -106,7 +106,8 @@ $serverCmdMarkers = @(
 )
 $snapshotMarkers = @(
     "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
-    "game.player_state", "game.world.raycast_", "game.world.map_marker", "game.world.target"
+    "game.player_state", "game.focused_player", "game.player_position", "character_changed",
+    "game.world.raycast_", "game.world.map_marker", "game.world.target"
 )
 
 function Get-ScriptCapabilities($manifest, $files) {

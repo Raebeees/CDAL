@@ -375,6 +375,13 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "statusNote": ""
     },
     {
+      "name": "character_changed",
+      "payload": "BsxCharacterChangedEvent",
+      "doc": "Payload BsxCharacterChangedEvent (Confirmed focused-character switch delivered on FRAME (Lua API 4+; Safe tier; SnapshotProvider=1).): { previous, current, key, previous_key, character_row, previous_character_row, character_name, previous_character_name, ... }",
+      "status": "preview",
+      "statusNote": "Polled from the host snapshot provider ([Lua] SnapshotProvider=1)."
+    },
+    {
       "name": "fishing_result",
       "payload": "BsxFishingResultEvent",
       "doc": "Payload BsxFishingResultEvent: { matched, actor_key, category_key }",
@@ -6548,7 +6555,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.player_position",
       "category": "game",
       "detail": "() -> BsxPosition?, string?",
-      "doc": "Copy the controlled player's XYZ observation, or nil and a reason. Safe, Lua API 3.",
+      "doc": "Copy the focused character's world XYZ with SnapshotProvider=1 after WORLD_READY, or nil and a reason. Safe, Lua API 3.",
       "insert": "game.player_position()",
       "tier": "safe",
       "luaApi": "Lua API 3",
@@ -6556,9 +6563,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "statusNote": "",
       "requires": {
         "uses": [
+          "snapshots",
           "positions"
         ],
-        "ini": [],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
         "changes": false,
         "native": false,
         "minApi": 3
@@ -6614,7 +6624,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.player_state",
       "category": "game",
       "detail": "() -> BsxPlayerState?, string?",
-      "doc": "Refuses by default; with [Lua] SnapshotProvider=1 and WORLD_READY, returns verified state flags. Safe, Lua API 3+.",
+      "doc": "With [Lua] SnapshotProvider=1 and WORLD_READY, returns verified state for the focused character. Safe, Lua API 3+.",
       "insert": "game.player_state()",
       "tier": "safe",
       "luaApi": "Lua API 3+",
@@ -6637,6 +6647,41 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "type": "BsxPlayerState?",
           "name": "state",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.focused_player",
+      "category": "game",
+      "detail": "() -> BsxFocusedPlayer?, string?",
+      "doc": "With [Lua] SnapshotProvider=1 and WORLD_READY, returns one validated observation of the focused character currently controlled by the local user (transient key, character row, optional names, and world position), or nil and a reason. Safe, Lua API 3+.",
+      "insert": "game.focused_player()",
+      "tier": "safe",
+      "luaApi": "Lua API 3+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "snapshots"
+        ],
+        "ini": [
+          "[Lua] SnapshotProvider=1"
+        ],
+        "changes": false,
+        "native": false,
+        "minApi": 3
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxFocusedPlayer?",
+          "name": "focused",
           "doc": ""
         },
         {
@@ -25971,6 +26016,113 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxCharacterIdentity": {
+      "base": "",
+      "doc": "Copied identity fields for one validated focused-character observation (no raw pointers).",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": "Transient Actor::Key."
+        },
+        {
+          "name": "character_row",
+          "type": "integer",
+          "doc": "CommonStatusActorComponent::CharacterInfoRow ordinal."
+        },
+        {
+          "name": "character_name?",
+          "type": "string",
+          "doc": "Optional internal CharacterInfo name when loaded."
+        },
+        {
+          "name": "display_name?",
+          "type": "string",
+          "doc": "Optional localized CharacterInfo display name when loaded."
+        },
+        {
+          "name": "kind",
+          "type": "'normal'|'child'|'other'",
+          "doc": "Verified client actor class."
+        },
+        {
+          "name": "split",
+          "type": "boolean",
+          "doc": "True when the focused actor differs from the primary local child actor."
+        }
+      ]
+    },
+    "BsxCharacterChangedEvent": {
+      "base": "",
+      "doc": "Confirmed focused-character switch delivered on FRAME (Lua API 4+; Safe tier; SnapshotProvider=1).",
+      "fields": [
+        {
+          "name": "previous",
+          "type": "BsxCharacterIdentity",
+          "doc": "Previous confirmed character identity."
+        },
+        {
+          "name": "current",
+          "type": "BsxCharacterIdentity",
+          "doc": "New confirmed character identity."
+        },
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": "Shorthand for current.key."
+        },
+        {
+          "name": "previous_key",
+          "type": "integer",
+          "doc": "Shorthand for previous.key."
+        },
+        {
+          "name": "character_row",
+          "type": "integer",
+          "doc": "Shorthand for current.character_row."
+        },
+        {
+          "name": "previous_character_row",
+          "type": "integer",
+          "doc": "Shorthand for previous.character_row."
+        },
+        {
+          "name": "character_name?",
+          "type": "string",
+          "doc": "Shorthand for current.character_name."
+        },
+        {
+          "name": "previous_character_name?",
+          "type": "string",
+          "doc": "Shorthand for previous.character_name."
+        },
+        {
+          "name": "display_name?",
+          "type": "string",
+          "doc": "Shorthand for current.display_name."
+        },
+        {
+          "name": "previous_display_name?",
+          "type": "string",
+          "doc": "Shorthand for previous.display_name."
+        },
+        {
+          "name": "follows_load",
+          "type": "boolean",
+          "doc": "True when confirmed after a non-save LOAD_REQUEST / WORLD_READY transition."
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": "Snapshot sequence that confirmed the new character."
+        },
+        {
+          "name": "generation",
+          "type": "string",
+          "doc": "Active world generation (decimal string, matching world_ready.generation)."
+        }
+      ]
+    },
     "BsxGamepadEvent": {
       "base": "",
       "doc": "",
@@ -27010,6 +27162,16 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "doc": "",
       "fields": [
         {
+          "name": "key?",
+          "type": "integer",
+          "doc": "Transient actor key for the controlled character."
+        },
+        {
+          "name": "split?",
+          "type": "boolean",
+          "doc": "The focused character differs from the primary child."
+        },
+        {
           "name": "world_ready",
           "type": "boolean",
           "doc": ""
@@ -27118,6 +27280,57 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "menu_time_scale?",
           "type": "number",
           "doc": "Lua API 8+, requested menu time scale (`< 1.0` when paused/menu active)."
+        }
+      ]
+    },
+    "BsxFocusedPlayer": {
+      "base": "",
+      "doc": "Validated read-only observation of the focused character controlled by the local user (`[Lua] SnapshotProvider=1` and WORLD_READY).",
+      "fields": [
+        {
+          "name": "key",
+          "type": "integer",
+          "doc": "Transient Actor::Key of the focused character."
+        },
+        {
+          "name": "character_row",
+          "type": "integer",
+          "doc": "CommonStatusActorComponent::CharacterInfoRow ordinal."
+        },
+        {
+          "name": "character_name?",
+          "type": "string",
+          "doc": "Optional internal CharacterInfo name when loaded."
+        },
+        {
+          "name": "display_name?",
+          "type": "string",
+          "doc": "Optional localized CharacterInfo display name when loaded."
+        },
+        {
+          "name": "kind",
+          "type": "'normal'|'child'",
+          "doc": "Verified client actor class."
+        },
+        {
+          "name": "split",
+          "type": "boolean",
+          "doc": "True when the focused actor differs from the primary local child actor (ClientActorManager+0x50)."
+        },
+        {
+          "name": "sequence",
+          "type": "integer",
+          "doc": "Monotonic validated snapshot sequence."
+        },
+        {
+          "name": "generation",
+          "type": "string",
+          "doc": "Active world generation (decimal string, matching world_ready.generation)."
+        },
+        {
+          "name": "position",
+          "type": "BsxPosition",
+          "doc": "World XYZ (and optional yaw_deg) from the same validated observation."
         }
       ]
     },
@@ -33221,7 +33434,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'character_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

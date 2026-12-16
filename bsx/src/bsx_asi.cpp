@@ -5,7 +5,9 @@
 //   [BSX]
 //   Delay=20   ; seconds to wait before loading plugins (let the game unpack); early plugins
 //              ; load from InitializeASI instead, see BSX_PLUGIN_EARLY in bsx.h
-//   CompletionTrace=0 ; 1 logs the completion observers' state every 300 frames (debugging)
+//   CompletionTrace=0 ; 1 logs bounded change-driven completion diagnostics (debugging)
+//   SplitActorWorldReady=0 ; 1 opt-in test gate: allow non-save WORLD_READY for verified split primary/focused actors
+//   CoSaveTrace=0 ; 1 logs CoSave load/queue/key-match diagnostics without raw keys or account IDs
 //   EarlySaveLoad=1 ; 1 hooks SaveGame::LoadSlot in the early phase, so a plugin that loads after
 //              ; the first save load still gets it once, replayed (needs a plugin built for API 2)
 //   EarlySaveLoaded=1 ; 1 also places the SAVE_LOADED observers in the early phase, so a save
@@ -263,6 +265,8 @@ bsx::Loader& loader() {
         g_combat_events = ini.get("BSX", "CombatEvents", 1) == 1;
         const bool world_ready = ini.get("BSX", "WorldReady", 1) == 1;
         bsx::set_world_ready(world_ready);
+        bsx::set_completion_trace(ini.get("BSX", "CompletionTrace", 0) == 1);
+        bsx::set_split_actor_world_ready(ini.get("BSX", "SplitActorWorldReady", 0) == 1);
         if (ini.get("BSX", "EarlySaveLoad", 1) == 1)
             config.early_events.push_back(BSX_EVENT_SAVE_LOAD);
         // These observers hook LoadingManager and Game::Update before other mods' startup checks
@@ -283,14 +287,16 @@ bsx::Loader& loader() {
             if (error.empty()) error = gated_enable_event(BSX_EVENT_TITLE_SCREEN);
             if (error.empty()) {
                 bsx::CoSave::Options options;
+                const bool cosave_trace = ini.get("BSX", "CoSaveTrace", 0) == 1;
                 options.root = g_dir / L"cosave";
                 options.log = [&host](const std::string& s) { host.log(nullptr, BSX_LOG_INFO, s); };
                 options.owner = [&host](bsx_plugin* p) { return host.cosave_owner(p); };
                 options.alive = [](bsx_plugin* p) { return p && p->ready.load() && !p->callbacks_off.load(); };
                 options.loading = [](bsx_plugin* p) { return p && !p->ready.load() && !p->callbacks_off.load(); };
                 options.invoke = [&host](bsx_plugin* p, void (*fn)(void*), void* u) { return host.call_cosave(p, fn, u); };
+                options.trace = cosave_trace;
                 host.set_cosave(std::make_unique<bsx::CoSave>(std::move(options)));
-                error = bsx::enable_cosave(host);
+                error = bsx::enable_cosave(host, cosave_trace);
                 if (!error.empty()) host.set_cosave(nullptr);
             }
             host.log(nullptr, error.empty() ? BSX_LOG_INFO : BSX_LOG_WARN,

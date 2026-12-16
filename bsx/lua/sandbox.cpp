@@ -339,15 +339,16 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record",
     "boss_rush_event", "combat_damage", "weapon_draw",
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
-    "interaction_request", "interaction_received", "interaction_result", "language_changed"};
-static_assert(std::size(events) == BSX_EVENT_LANGUAGE_CHANGED + 1);
+    "interaction_request", "interaction_received", "interaction_result", "language_changed", "character_changed"};
+static_assert(std::size(events) == BSX_EVENT_CHARACTER_CHANGED + 1);
 int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
     luaL_checktype(L, fn_idx, LUA_TFUNCTION);
     auto& s = self(L);
     if (s.active_callbacks() >= callback_limit) return luaL_error(L, "subscription limit");
     if ((event == BSX_EVENT_ZONE_CHANGED || event == BSX_EVENT_WEATHER_CHANGED ||
-         event == BSX_EVENT_GAMEPAD || event == BSX_EVENT_LANGUAGE_CHANGED) && s.manifest.lua_api < 4)
+         event == BSX_EVENT_GAMEPAD || event == BSX_EVENT_LANGUAGE_CHANGED ||
+         event == BSX_EVENT_CHARACTER_CHANGED) && s.manifest.lua_api < 4)
         return luaL_error(L, "%s requires Lua API 4", events[event]);
     if (((event >= BSX_EVENT_WAVE21_FIRST && event <= BSX_EVENT_WAVE21_LAST) ||
          event == BSX_EVENT_WEAPON_DRAW) && s.manifest.lua_api < 7)
@@ -792,6 +793,25 @@ void register_handle_type(lua_State* L) {
     }
     lua_pop(L, 1);
 }
+void push_character_identity(lua_State* L, uint32_t key, uint16_t char_row,
+                             const char* char_name, const char* disp_name,
+                             uint8_t kind, bool split) {
+    lua_createtable(L, 0, 6);
+    number(L, "key", double(key));
+    number(L, "character_row", double(char_row));
+    if (char_name && char_name[0]) {
+        lua_pushstring(L, char_name);
+        lua_setfield(L, -2, "character_name");
+    }
+    if (disp_name && disp_name[0]) {
+        lua_pushstring(L, disp_name);
+        lua_setfield(L, -2, "display_name");
+    }
+    lua_pushstring(L, kind == 1 ? "normal" : (kind == 2 ? "child" : "other"));
+    lua_setfield(L, -2, "kind");
+    lua_pushboolean(L, split ? 1 : 0);
+    lua_setfield(L, -2, "split");
+}
 }
 
 void push_lua_handle(lua_State* L, Script& s, HandleRef::Kind kind, uint64_t id) {
@@ -1162,6 +1182,26 @@ void push_event(lua_State* L, const Event& e) {
         lua_pushstring(L, src); lua_setfield(L, -2, "source");
         lua_pushboolean(L, e.cur_bool0 ? 1 : 0); lua_setfield(L, -2, "is_rtl");
         lua_pushstring(L, e.path.data()); lua_setfield(L, -2, "native_name");
+        break;
+    }
+    case BSX_EVENT_CHARACTER_CHANGED: {
+        push_character_identity(L, e.other_key, e.row, e.sub_text.data(), e.prev_display_text.data(),
+                                e.previous_stage, e.prev_bool0);
+        lua_setfield(L, -2, "previous");
+        push_character_identity(L, e.actor_key, e.tag, e.tag_text.data(), e.cur_display_text.data(),
+                                e.stage, e.cur_bool0);
+        lua_setfield(L, -2, "current");
+        number(L, "key", double(e.actor_key));
+        number(L, "previous_key", double(e.other_key));
+        number(L, "character_row", double(e.tag));
+        number(L, "previous_character_row", double(e.row));
+        if (e.tag_text[0]) { lua_pushstring(L, e.tag_text.data()); lua_setfield(L, -2, "character_name"); }
+        if (e.sub_text[0]) { lua_pushstring(L, e.sub_text.data()); lua_setfield(L, -2, "previous_character_name"); }
+        if (e.cur_display_text[0]) { lua_pushstring(L, e.cur_display_text.data()); lua_setfield(L, -2, "display_name"); }
+        if (e.prev_display_text[0]) { lua_pushstring(L, e.prev_display_text.data()); lua_setfield(L, -2, "previous_display_name"); }
+        lua_pushboolean(L, e.cur_bool1 ? 1 : 0); lua_setfield(L, -2, "follows_load");
+        number(L, "sequence", double(e.combat_sequence));
+        uint64(L, "generation", e.generation);
         break;
     }
     default: break;

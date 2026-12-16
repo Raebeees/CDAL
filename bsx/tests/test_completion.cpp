@@ -59,7 +59,51 @@ cdal_result cosave_original(std::uintptr_t, void* to, size_t n, std::uint32_t*) 
     return CDAL_OK;
 }
 }
+void test_cosave_entry() {
+    // Synthetic entries. A direct jump can go in either direction. A call,
+    // wrong destination or unverified lookup cannot supply a second ABI.
+    static std::uintptr_t entry=0x2000, body=0x3000;
+    static cdal_status status=CDAL_STATUS_RESOLVED;
+    static unsigned char opcode=0xe9;
+    static int delta=0;
+    static bool readable=true, available=true;
+    const auto select=[] {
+        return bsx::cosave_body_unavailable(layout_supports,
+            [](std::uint32_t const* ids,std::uint32_t n,char*,std::size_t) {
+                CHECK(n==1 && *ids==CDAL_ID_SaveLoad_RequestLoadSlot);
+                return available ? CDAL_OK : CDAL_E_UNKNOWN_ID;
+            },
+            [](std::uint32_t id,cdal_entry_info* out) {
+                CHECK(out->struct_size==sizeof *out);
+                out->ok=1; out->status=status; out->kind=CDAL_KIND_FUNCTION;
+                out->address=id==CDAL_ID_SaveGame_LoadSlot ? entry : body;
+                return CDAL_OK;
+            },
+            [](std::uintptr_t at,void* to,std::size_t n,std::uint32_t*) {
+                CHECK(at==entry && n==5);
+                if(!readable || n!=5) return CDAL_E_ARGS;
+                auto* bytes=static_cast<unsigned char*>(to);
+                bytes[0]=opcode;
+                const auto rel=static_cast<std::int32_t>(body-entry-n)+delta;
+                std::memcpy(bytes+1,&rel,sizeof rel);
+                return CDAL_OK;
+            });
+    };
+    CHECK(!select());
+    body=0x1000; status=CDAL_STATUS_VERIFIED; CHECK(!select());
+    missing_layout_id=CDAL_ID_SaveLoad_RequestLoadSlot; CHECK(select()); missing_layout_id=0;
+    available=false; CHECK(select()); available=true;
+    readable=false; CHECK(select()); readable=true;
+    opcode=0xe8; CHECK(select()); opcode=0xe9;
+    ++delta; CHECK(select()); --delta;
+    status=CDAL_STATUS_ADAPTED; CHECK(select());
+    status=CDAL_STATUS_SCANNED; CHECK(select());
+    status=CDAL_STATUS_RESOLVED;
+    body=entry; CHECK(select());
+    body=0; CHECK(select());
+}
 void test_layouts() {
+    test_cosave_entry();
     bsx::CompletionLayout layout{};
     const auto load = [&](const char* name, bool matched = true) {
         return bsx::completion_layout(name, matched, layout, layout_value, layout_address, layout_original, layout_supports);
@@ -286,8 +330,79 @@ void test_ui_and_capacity() {
     CHECK(s.frame(player, 600, true, true, 15).count == 0); // bounded queue fails closed
     CHECK(s.report_fault() && !s.report_fault()); // one diagnostic
 }
+void test_split_actor_world_ready() {
+    constexpr std::uintptr_t primary = 0xA100, npc = 0xB900;
+    constexpr CompletionPlayer damiane{0xA200, 0x2200, 0x3200};
+    // Default (verified_split_owner=false) preserves prior behavior and blocks split non-save WORLD_READY.
+    {
+        CompletionState s;
+        s.begin(400, 500, 3);
+        s.tick(400, true);
+        s.world_tick(true, 10);
+        s.field_success(primary);
+        witnesses(s, 10, damiane);
+        s.frame(damiane, primary, true, true, 11);
+        CHECK(std::strcmp(s.world_ready_blocker(damiane, primary, true, true, 11, false, false),
+                          "split_actor_disabled") == 0);
+        CHECK(std::strcmp(s.world_ready_blocker(damiane, primary, true, true, 11, true, false),
+                          "split_owner_unverified") == 0);
+        CHECK(!s.world_frame(damiane, primary, true, true, 11, false).struct_size);
+        // Once verified split ownership is provided, non-save WORLD_READY fires once for Damiane.
+        CHECK(std::strcmp(s.world_ready_blocker(damiane, primary, true, true, 11, true, true), "none") == 0);
+        const auto w = s.world_frame(damiane, primary, true, true, 11, true);
+        CHECK(w.struct_size == sizeof(bsx_world_ready_event) && w.follows_save == 0 &&
+              w.actor == reinterpret_cast<void*>(damiane.actor) && w.requested_stage == 3);
+        // Seamless switch without a new request must not synthesize a second WORLD_READY.
+        witnesses(s, 12, damiane);
+        CHECK(!s.world_frame(damiane, primary, true, true, 12, true).struct_size);
+    }
+    // Split non-save load where the focused actor itself triggers field_success (character switch).
+    {
+        CompletionState s;
+        s.begin(400, 501, 4);
+        s.tick(400, true);
+        s.world_tick(true, 20);
+        s.field_success(damiane.actor);
+        witnesses(s, 20, damiane);
+        s.frame(damiane, primary, true, true, 21);
+        const auto w = s.world_frame(damiane, primary, true, true, 21, true);
+        CHECK(w.struct_size == sizeof(bsx_world_ready_event) && w.follows_save == 0 &&
+              w.actor == reinterpret_cast<void*>(damiane.actor));
+    }
+    // Negative checks: NPC field entry, wrong witness target, stale witness, title stage, open UI, save_pending.
+    {
+        CompletionState s;
+        s.begin(400, 502, 4);
+        s.tick(400, true);
+        s.world_tick(true, 30);
+        s.field_success(npc);
+        witnesses(s, 30, damiane);
+        s.frame(damiane, primary, true, true, 31);
+        CHECK(std::strcmp(s.world_ready_blocker(damiane, primary, true, true, 31, true, true),
+                          "split_field_mismatch") == 0);
+        CHECK(!s.world_frame(damiane, primary, true, true, 31, true).struct_size);
+
+        // Input/camera witnesses on primary instead of focused actor must not unlock Damiane.
+        s.field_success(primary);
+        s.witness(false, primary, 31);
+        s.witness(true, primary, 31);
+        s.frame(damiane, primary, true, true, 32);
+        CHECK(!s.world_frame(damiane, primary, true, true, 32, true).struct_size);
+
+        // Title stage 2 stays excluded even with verified split ownership.
+        s.begin(400, 503, 2);
+        s.tick(400, true);
+        s.world_tick(true, 33);
+        s.field_success(primary);
+        witnesses(s, 33, damiane);
+        s.frame(damiane, primary, true, true, 34);
+        CHECK(std::strcmp(s.world_ready_blocker(damiane, primary, true, true, 34, true, true),
+                          "title_stage") == 0);
+        CHECK(!s.world_frame(damiane, primary, true, true, 34, true).struct_size);
+    }
+}
 int main() {
-    test_layouts(); test_save(); test_equipment(); test_ui_and_capacity();
+    test_layouts(); test_save(); test_equipment(); test_ui_and_capacity(); test_split_actor_world_ready();
     std::printf("BSX completion layouts (including 3460/3462) and state: %d failure(s)\n", failures);
     return failures ? 1 : 0;
 }

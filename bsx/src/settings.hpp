@@ -98,7 +98,8 @@ inline std::vector<Rule> schema(const std::string& file) {
         {"BSX", "Delay", 0, 3600, 20, ""}, {"BSX", "SafeMode", 0, 1, 0, ""}, {"BSX", "Keys", 0, 1, 1, ""}, {"BSX", "Gamepad", 0, 1, 0, ""},
         {"BSX", "EarlySaveLoad", 0, 1, 1, ""}, {"BSX", "EarlySaveLoaded", 0, 1, 1, ""},
         {"BSX", "CompletionTrace", 0, 1, 0, ""}, {"BSX", "StatChange", 0, 1, 1, ""}, {"BSX", "StatChangePlayerOnly", 0, 1, 0, ""},
-        {"BSX", "CombatEvents", 0, 1, 1, ""}, {"BSX", "WorldReady", 0, 1, 1, ""}, {"BSX", "CoSave", 0, 1, 0, ""}, {"BSX", "UncheckedBuild", 0, 1, 0, ""},
+        {"BSX", "CombatEvents", 0, 1, 1, ""}, {"BSX", "WorldReady", 0, 1, 1, ""}, {"BSX", "SplitActorWorldReady", 0, 1, 0, ""},
+        {"BSX", "CoSave", 0, 1, 0, ""}, {"BSX", "CoSaveTrace", 0, 1, 0, ""}, {"BSX", "UncheckedBuild", 0, 1, 0, ""},
         {"BSX", "Language", 0, 0, 0, "language"}};
     if (lower(file) == "bsx.lua.dll.ini") return {
         {"Lua", "TimeBudgetMs", 1, 2000, 50, ""}, {"Lua", "MaxScriptMemoryMB", 1, 64, 64, ""},

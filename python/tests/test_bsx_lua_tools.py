@@ -97,6 +97,16 @@ def test_manifest_limits_and_combined_tiers(tmp_path, monkeypatch):
     assert "manifest" in codes(check_repo(folder))
 
 
+def test_focused_character_api_levels(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    read = "local fp = game.focused_player()\n"
+    change = 'bsx.on("character_changed", function(e) end)\n'
+    assert "lua_api" in codes(check_repo(write_script(tmp_path, read, lua_api=2)))
+    assert check_repo(write_script(tmp_path, read, lua_api=3))["ok"]
+    assert "lua_api" in codes(check_repo(write_script(tmp_path, change, lua_api=3)))
+    assert check_repo(write_script(tmp_path, read + change, lua_api=4, uses=["snapshots"]))["ok"]
+
+
 def test_api4_uses_satisfies_game_helpers_and_bus(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     folder = write_script(

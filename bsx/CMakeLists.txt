@@ -1,4 +1,5 @@
 # BSX: plugin loader on top of the CDAL runtime. Included from the top-level CMakeLists.txt.
+option(CDAL_BUILD_BSX_FOCUS_RECOVERY "Build experimental FocusLoadTrace for manual save recovery testing" OFF)
 
 add_library(bsx_headers INTERFACE)
 add_library(bsx::headers ALIAS bsx_headers)
@@ -35,6 +36,10 @@ if(WIN32 AND CDAL_BUILD_TOOLS)
     file(STRINGS src/loader.hpp bsx_version REGEX "#define BSX_VERSION_STRING ")
     string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" bsx_version "${bsx_version}")
     cdal_version_resource(bsx_asi "BSX: plugin loader on CDAL for Crimson Desert" BSX ${bsx_version})
+
+    if(CDAL_BUILD_BSX_FOCUS_RECOVERY)
+        add_subdirectory(focus_recovery)
+    endif()
 
     add_library(hello_bsx MODULE examples/hello_bsx.c)
     target_link_libraries(hello_bsx PRIVATE bsx_headers cdal_runtime)

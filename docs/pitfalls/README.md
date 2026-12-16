@@ -188,6 +188,8 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-158](#pf-158-arc-beacon-had-no-launch-or-impact-sound) | Arc Beacon had no launch or impact sound | contract | workaround |
 | [PF-159](#pf-159-arc-beacon-left-the-client-alive-at-zero-server-hp) | Arc Beacon left the client alive at zero server HP | contract | workaround |
 | [PF-160](#pf-160-bsx-lua-and-cosave-rejected-wineproton-drive-and-host-mount-ancestors) | BSX Lua and CoSave rejected Wine/Proton drive and host mount ancestors | contract | fixed |
+| [PF-161](#pf-161-first-manual-load-reached-save-completion-without-a-cosave-queue-record) | First manual load reached save completion without a CoSave queue record | contract | investigating |
+| [PF-162](#pf-162-lua-reported-kliff-when-a-damiane-save-showed-two-different-player-actors) | Lua reported Kliff when a Damiane save showed two different player actors | contract | investigating |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2310,3 +2312,29 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** In `bsx/lua/filesystem.cpp` and `bsx/src/cosave_io.cpp`, detect Wine via `ntdll.dll`'s `wine_get_version` export, check the union of `GetFileInformationByHandle` and `GetFileAttributesW` attributes so Wine directory symlinks stay rejected, and accept `IO_REPARSE_TAG_MOUNT_POINT` (`FileAttributeTagInfo` on the opened handle) only for strict ancestors above the sandbox root (`remaining > 0`, normalizing trailing empty components). The sandbox root itself, every entry below it, Unix directory symlinks, and all native Windows paths keep strict reparse-point and hard-link rejection.
 - **Check that catches it now:** `bsx_lua_host` (`filesystem`) and `bsx_cosave` verify that native Windows still rejects `IO_REPARSE_TAG_MOUNT_POINT` ancestors above a script or CoSave root (including paths with trailing separators); GE-Proton and CachyOS Proton runs verify host mount acceptance and symlink ancestor rejection under Wine.
 - **Lessons:** When running Win32 sandbox checks under Wine/Proton, inspect both `GetFileAttributesW` and handle `FileAttributeTagInfo`, and scope any host-mount exemption strictly to ancestors above the sandbox root while keeping native Windows behavior unchanged.
+
+### PF-161: First manual load reached save completion without a CoSave queue record
+
+- **Status:** investigating
+- **Kind:** contract
+- **Reported:** 2026-12-15 by the author of The Unbelievable Tales of Finn the Boastful in [issue 38](https://github.com/cdal-dev/CDAL/issues/38).
+- **Builds:** 1.0.0.4014 with CDAL 0.9.2 and BSX 0.7.2. The separate local reproduction used CDAL 0.9.1.
+- **IDs:** 41, 181, 373, 374, 440, 2219, 6322
+- **What broke:** The first manual title load reached both completion events without a queued local load. Quest reads stayed pending and autosave publication was refused.
+- **Root cause:** A manual load can enter the shared implementation directly, bypassing the LoadSlot entry that started the CoSave token. The original reporter's installation has not been isolated.
+- **Fix or workaround:** Observe one [verified LoadSlot path](../../bsx/COSAVE.md#native-pipeline-and-refusals). Require the same local queue, accepted return, matching slot, key and generation. Preserve native read witnesses and fingerprints.
+- **Check that catches it now:** Replay direct and forwarded paths, a missing queue and a mismatched key. On 2026-12-16 a cold slot 107 load queued once, read the owner data and allowed Lua access at first readiness.
+- **Lessons:** Compare the observed load path and its token before attributing a missing slot to file contents.
+
+### PF-162: Lua reported Kliff when a Damiane save showed two different player actors
+
+- **Status:** investigating
+- **Kind:** contract
+- **Reported:** 2026-12-15 by the Finn author at Stoneward port in [issue 38](https://github.com/cdal-dev/CDAL/issues/38).
+- **Builds:** 1.0.0.4014 with BSX 0.7.2 and CDAL 0.9.2. A separate local reset was observed with CDAL 0.9.1.
+- **IDs:** 62, 182, 185, 186, 191, 193, 194, 306, 776, 6486
+- **What broke:** The primary actor stayed Kliff while input and camera followed Damiane. In a separate load, the game returned control to Kliff before the first readiness callback.
+- **Root cause:** Lua used the actor manager's primary actor. Non-save readiness required that actor to equal the controlled actor. The reason for the game's separate change of focus is still unknown.
+- **Fix or workaround:** Use [verified focused reads](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed). Check ownership, field entry and fresh input and camera before allowing a split. Keep [one-shot recovery](../../bsx/EVENTS.md#experimental-character-recovery) experimental and opt-in.
+- **Check that catches it now:** Replay a stale camera, unrelated requests and the first save callback. On 2026-12-16 the paired test held readiness for 952 ms and delivered one save event for Damiane with matching Lua positions and CoSave ready. A later slot 0 load kept Kliff. Oongka and the original quest remain unverified.
+- **Lessons:** Compare the first public callback against actual control. A later correct actor can hide an earlier incorrect notification.

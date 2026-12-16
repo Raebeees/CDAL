@@ -1,6 +1,7 @@
 // Synthetic readiness witnesses and real Loader dispatch; never attaches to the game.
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "../src/completion_state.hpp"
+#include "../src/focus_ready.hpp"
 #include "../src/completion.hpp"
 #include "../src/loader.hpp"
 #include <cstdio>
@@ -60,10 +61,12 @@ struct Run {
         state.witness(false, p.actor, n); state.witness(true, p.actor, n);
     }
     void step(std::uint64_t n, bool native_terminal = true, bool clear = true,
-              bool property = true, bsx::CompletionPlayer p = player) {
+              bool property = true, bsx::CompletionPlayer p = player,
+              std::uintptr_t local_actor = 0, bool verified_split = false) {
         frame = n;
-        const auto b = state.frame(p, p.actor, native_terminal, clear, n);
-        const auto w = state.world_frame(p, p.actor, native_terminal && property, clear, n);
+        const auto local = local_actor ? local_actor : p.actor;
+        const auto b = state.frame(p, local, native_terminal, clear, n);
+        const auto w = state.world_frame(p, local, native_terminal && property, clear, n, verified_split);
         if (b.saved && state.current(b.save.generation, p)) {
             loader.send(BSX_EVENT_SAVE_LOADED, &b.save);
             state.save_dispatched(b.save.generation, p, n);
@@ -180,15 +183,90 @@ void save_retries(const std::filesystem::path& scratch) {
     CHECK(r.events.size() == 1 && !r.state.report_world_save_timeout()); // replacement cancels the timer
 }
 
+void split_actor_non_save_loads(const std::filesystem::path& scratch) {
+    constexpr std::uintptr_t kliff_primary = 0x1000;
+    constexpr bsx::CompletionPlayer damiane{0x2000, 0x2200, 0x2300};
+    constexpr bsx::CompletionPlayer oongka{0x3000, 0x3200, 0x3300};
+    Run r(scratch);
+    // 1. Direct Damiane save load reaches SAVE_LOADED + WORLD_READY with split actors (field on primary).
+    r.request(6, true); r.terminal(1); r.state.field_success(kliff_primary); r.witness(1, damiane);
+    r.step(2, true, true, true, damiane, kliff_primary, false);
+    r.step(3, true, true, true, damiane, kliff_primary, false);
+    CHECK(r.events == (std::vector<std::uint32_t>{BSX_EVENT_SAVE_LOADED, BSX_EVENT_WORLD_READY}));
+    CHECK(r.world.follows_save == 1 && r.world.actor == reinterpret_cast<void*>(damiane.actor));
+    // 2. Non-save travel/switch on Damiane with opt-in disabled or unverified ownership stays blocked.
+    r.request(3); r.terminal(4); r.state.field_success(kliff_primary); r.witness(4, damiane);
+    r.step(5, true, true, true, damiane, kliff_primary, false);
+    CHECK(r.events.size() == 2);
+    // 3. With verified split ownership enabled, non-save WORLD_READY fires once for Damiane.
+    r.witness(5, damiane);
+    r.step(6, true, true, true, damiane, kliff_primary, true);
+    CHECK(r.events.size() == 3 && r.events.back() == BSX_EVENT_WORLD_READY);
+    CHECK(r.world.follows_save == 0 && r.world.actor == reinterpret_cast<void*>(damiane.actor));
+    // 4. Switching Damiane -> Oongka via non-save LOAD_REQUEST with field_success on focused actor.
+    r.request(3); r.terminal(7); r.state.field_success(oongka.actor); r.witness(7, oongka);
+    r.step(8, true, true, true, oongka, kliff_primary, true);
+    CHECK(r.events.size() == 4 && r.world.follows_save == 0 &&
+          r.world.actor == reinterpret_cast<void*>(oongka.actor));
+    // 5. Loading UI open or missing loading reasons still blocks split non-save readiness.
+    r.request(3); r.state.ui_open(700); r.terminal(9); r.state.field_success(kliff_primary); r.witness(9, damiane);
+    r.step(10, true, true, true, damiane, kliff_primary, true);
+    CHECK(r.events.size() == 4);
+    r.state.ui_closed(700); r.witness(10, damiane);
+    r.step(11, true, false, true, damiane, kliff_primary, true);
+    CHECK(r.events.size() == 4);
+    r.witness(11, damiane);
+    r.step(12, true, true, true, damiane, kliff_primary, true);
+    CHECK(r.events.size() == 5 && r.world.actor == reinterpret_cast<void*>(damiane.actor));
+}
+
+void focus_checks(const std::filesystem::path& scratch) {
+    using namespace bsx::focus_ready;
+    Run r(scratch);
+    auto& s=signal();
+    CHECK(r.loader.get_service(service)==&s);
+    CHECK(!r.loader.get_public_service(service));
+    CHECK(r.loader.register_service(&r.plugin, service, &s)==BSX_E_ARGS);
+    for (unsigned scenario=0;scenario<12;++scenario) {
+        Gate gate;
+        s.clear();
+        if (scenario) s.arm(4,11,scenario==11 ? 5 : 3);
+        bsx_world_ready_event old{sizeof(old),4,reinterpret_cast<void*>(100),3,1};
+        auto start=gate.consider(s,old,400,100,11,0,10,100,scenario!=1,true);
+        if (scenario<2) { CHECK(start==Gate::Result::normal); continue; }
+        CHECK(start==Gate::Result::first);
+        if (scenario!=2) s.transfer=4;
+        if (scenario!=3) s.accepted=4;
+        if (scenario==4) s.clear();
+        bsx_world_ready_event current{sizeof(current),5,reinterpret_cast<void*>(101),12,0};
+        if (scenario==5) current.generation=6;
+        if (scenario==6) current.requested_stage=7;
+        const auto result=gate.consider(s,current,scenario==7 ? 401 : 400,100,scenario==8 ? 12 : 11,
+            scenario==11 ? 5 : 3,30,scenario==9 ? 30100 : 900,false,true);
+        if (scenario<10) {
+            CHECK(result==Gate::Result::normal && !current.follows_save && current.generation!=4);
+        } else {
+            CHECK(result==Gate::Result::restored && current.generation==4 && current.follows_save);
+            CHECK(current.actor!=old.actor && current.requested_stage==12);
+            r.loader.send(BSX_EVENT_WORLD_READY,&current);
+            CHECK(r.world.actor==current.actor && r.world.generation==4 && r.world.follows_save);
+        }
+        CHECK(!gate.save);
+    }
+    s.clear();
+}
 int main(int argc, char** argv) {
     CHECK(argc == 2); if (argc != 2) return 1;
     save_loads(argv[1]); non_save_loads(argv[1]); invalidation(argv[1]); save_retries(argv[1]);
+    split_actor_non_save_loads(argv[1]);
+    focus_checks(argv[1]);
 #if defined(_WIN32) && defined(CDAL_HAS_HOOKS)
     bsx::Config config; config.plugin_dir = std::filesystem::path(argv[1]) / "none";
     bsx::Loader loader(config);
     bsx::set_world_ready(false);
     CHECK(bsx::enable_completion(BSX_EVENT_WORLD_READY, loader).find("WorldReady=0") != std::string::npos);
     bsx::set_world_ready(true); // no exact CDAL game build in this fake loader process
+    bsx::set_split_actor_world_ready(false);
     CHECK(!bsx::enable_completion(BSX_EVENT_WORLD_READY, loader).empty());
 #endif
     std::printf("WORLD_READY save/non-save, title, cancellation, stale witnesses, callback reentry and gates: %d failure(s)\n", failures);

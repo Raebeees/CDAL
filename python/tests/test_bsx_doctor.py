@@ -9,6 +9,12 @@ from cdal_tools import bsx_doctor as doctor
 from cdal_tools.cli import main
 
 
+@pytest.mark.parametrize("source", [b"game.focused_player()", b"game.player_position()",
+                                    b'bsx.on("character_changed", function() end)'])
+def test_focused_reads_require_snapshots(source):
+    assert "Lua.SnapshotProvider" in doctor.detect_script_capabilities({}, {"main.lua": source})
+
+
 def install(root):
     (root / "BSX/plugins").mkdir(parents=True)
     (root / "BSX/scripts").mkdir()

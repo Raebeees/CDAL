@@ -21,6 +21,7 @@ constexpr P root_string_pointer=0x108, name_string_pointer=0x88, array_count=8, 
 struct Native {
     Loader* loader{};
     std::atomic<bool> enabled{false};
+    std::atomic<bool> trace{false};
     bool legacy{};
     P vtable{}, root{}, name{}, count{}, slot{}, mode{};
     cdal::hooks::FunctionHook<std::uint32_t*(*)(P,std::uint32_t*,std::uint32_t,P,const void*)> catalogue;
@@ -32,9 +33,13 @@ struct Native {
 Native& native() { static auto* n=new Native; return *n; }
 thread_local CoSave::Write* transaction{};
 thread_local P write_handler{}, write_record{};
-struct Load { std::uint64_t token{},key{}; P self{}; bool local{}; };
+struct Load { std::uint64_t token{},key{}; P self{}; std::uint32_t requested_slot{UINT32_MAX}; bool local{}; };
 thread_local Load* load_context{};
 CoSave& service() { return *native().loader->cosave(); }
+void trace_log(const std::string& message) noexcept {
+    if(!native().trace.load(std::memory_order_relaxed) || !native().loader) return;
+    try { native().loader->log(nullptr,BSX_LOG_INFO,"CoSave trace: "+message); } catch(...) {}
+}
 template<class F> void observe(F&& f) noexcept {
     if(!native().enabled.load(std::memory_order_acquire)) return;
     try { f(); }
@@ -111,25 +116,49 @@ bool erase(P handler,P record) {
     return ok;
 }
 std::uint32_t* load(P self,std::uint32_t* output,const std::uint64_t* key,std::uint32_t slot) {
-    Load context; context.self=self;
+    Load context; context.self=self; context.requested_slot=slot;
     auto* previous=load_context; load_context=&context;
     struct Restore { Load* prior; ~Restore(){load_context=prior;} } restore{previous};
     observe([&] {
         std::uint8_t mode=0;
-        context.local=guarded_member(self,native().mode,mode) && mode!=0 && guarded_read(reinterpret_cast<P>(key),context.key);
+        const bool mode_ok=guarded_member(self,native().mode,mode);
+        const bool key_ok=guarded_read(reinterpret_cast<P>(key),context.key);
+        context.local=mode_ok && mode!=0 && key_ok;
         context.token=service().begin_load(context.local?slot:UINT32_MAX);
+        if(native().trace.load(std::memory_order_relaxed)) trace_log("LoadSlot entry requested_slot="+std::to_string(slot)+
+                  " mode_ok="+std::to_string(mode_ok?1:0)+" mode="+std::to_string(unsigned(mode))+
+                  " key_ok="+std::to_string(key_ok?1:0)+" local="+std::to_string(context.local?1:0)+
+                  " nested="+std::to_string(previous?1:0)+" token="+std::to_string(context.token));
     });
     // Reserve the fifth argument stack slot (entry RSP+0x28) for 1.0.0.3999+ builds (PF-039).
     using Load5 = std::uint32_t* (BSX_MSABI *)(P, std::uint32_t*, const std::uint64_t*, std::uint32_t, std::uint64_t);
     auto* result = reinterpret_cast<Load5>(native().load.original())(self, output, key, slot, 0);
     observe([&] { std::uint32_t code=UINT32_MAX;
-        service().load_return(context.token,context.local && guarded_read(reinterpret_cast<P>(result),code) && code==0); });
+        const bool result_ok=guarded_read(reinterpret_cast<P>(result),code);
+        const bool accepted=context.local && result_ok && code==0;
+        if(native().trace.load(std::memory_order_relaxed)) trace_log("LoadSlot return token="+std::to_string(context.token)+
+                  " local="+std::to_string(context.local?1:0)+" result_ok="+std::to_string(result_ok?1:0)+
+                  " code="+std::to_string(code)+" accepted="+std::to_string(accepted?1:0));
+        service().load_return(context.token,accepted); });
     return result;
 }
 void queued(cdal_context& c) {
     observe([&] {
         auto* ctx=load_context; std::uint32_t slot=UINT32_MAX;
-        if(!ctx || !ctx->local || ctx->self!=c.rbx || !guarded_member(c.rbx,native().slot,slot)) return;
+        const bool self_match=ctx && ctx->self==c.rbx;
+        const bool slot_ok=guarded_member(c.rbx,native().slot,slot);
+        if(!ctx || !ctx->local || !self_match || !slot_ok) {
+            if(native().trace.load(std::memory_order_relaxed)) trace_log("LoadSlot queued rejected ctx="+std::to_string(ctx?1:0)+
+                      " local="+std::to_string(ctx && ctx->local?1:0)+
+                      " self_match="+std::to_string(self_match?1:0)+
+                      " slot_ok="+std::to_string(slot_ok?1:0)+
+                      " requested_slot="+(ctx?std::to_string(ctx->requested_slot):std::string("unknown"))+
+                      " effective_slot="+(slot_ok?std::to_string(slot):std::string("unknown")));
+            return;
+        }
+        if(native().trace.load(std::memory_order_relaxed)) trace_log("LoadSlot queued token="+std::to_string(ctx->token)+
+                  " requested_slot="+std::to_string(ctx->requested_slot)+
+                  " effective_slot="+std::to_string(slot));
         service().queued_load(ctx->token,slot,ctx->key);
     });
 }
@@ -158,8 +187,8 @@ bool read(P handler,P array,const char* directory) {
     return ok;
 }
 }
-std::string enable_cosave(Loader& loader) {
-    auto& n=native(); n.loader=&loader;
+std::string enable_cosave(Loader& loader, bool trace) {
+    auto& n=native(); n.loader=&loader; n.trace.store(trace,std::memory_order_release);
     const char* build=cdal_build_name();
     if(!cdal_build_matched())
         return std::string(build)+": co-save contracts not checked";
@@ -174,19 +203,25 @@ std::string enable_cosave(Loader& loader) {
         !offset(CDAL_ID_SaveGame_LocalMode,n.mode)) return "co-save offset lookup failed";
     std::string error;
     const cdal::hooks::Options owner{"BSX.CoSave",0};
+    const auto* fallback=cosave_body_unavailable();
+    const auto load_id=fallback ? CDAL_ID_SaveGame_LoadSlot : CDAL_ID_SaveLoad_RequestLoadSlot;
     if(!n.catalogue.install(CDAL_ID_SaveCatalogue_WriteSlot,catalogue,owner,&error) ||
        !n.write.install(CDAL_ID_SaveDataFileHandler_WriteSlot,write,owner,&error) ||
        !n.erase.install(CDAL_ID_SaveDataFileHandler_DeleteSlot,erase,owner,&error) ||
        !n.read.install(CDAL_ID_SaveDataFileHandler_ReadFiles,read,owner,&error) ||
-       !n.load.install(CDAL_ID_SaveGame_LoadSlot,load,owner,&error))
+       !n.load.install(load_id,load,owner,&error))
         return std::string(build)+": co-save observer: "+error; // already placed observers remain inert
     n.published=cdal::hooks::MidHook::create(CDAL_ID_SaveDataFileHandler_WriteSlot_AfterPublishMove,published,owner,&error);
     if(!n.published) return std::string(build)+": co-save publish observer: "+error;
     n.queued=cdal::hooks::MidHook::create(CDAL_ID_SaveGame_LoadSlot_AfterQueueCall,queued,owner,&error);
     if(!n.queued) return std::string(build)+": co-save queue observer: "+error;
+    if(fallback)
+        loader.log(nullptr,BSX_LOG_INFO,std::string("CoSave: observing LoadSlot entry only, ")+fallback);
+    else
+        loader.log(nullptr,BSX_LOG_INFO,"CoSave: observing verified LoadSlot body (RequestLoadSlot)");
     n.enabled.store(true,std::memory_order_release); return {};
 }
 }
 #else
-namespace bsx { std::string enable_cosave(Loader&) { return "co-save needs CDAL hooks"; } }
+namespace bsx { std::string enable_cosave(Loader&, bool) { return "co-save needs CDAL hooks"; } }
 #endif

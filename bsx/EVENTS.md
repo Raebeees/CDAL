@@ -30,7 +30,7 @@ includes this addition. API-1/2 plugin layouts and events 6-8 stay unchanged.
    observers during BSX's early phase when an API-2-or-newer plugin is present,
    even with `EarlySaveLoaded=0`; use a FastLoad version compatible with early
    hooks. A late subscription only observes future deliveries.
-2. Save loads emit once at the **first eligible FRAME after SAVE_LOADED was dispatched**
+2. By default, save loads emit once at the **first eligible FRAME after SAVE_LOADED was dispatched**
    for that generation, before FRAME subscribers. The existing save/follow-up
    request correlation is reused. An intermediate save request does not emit
    WORLD_READY before SAVE_LOADED. Retry readiness for at most 120 following
@@ -48,6 +48,11 @@ includes this addition. API-1/2 plugin layouts and events 6-8 stay unchanged.
    do not count. Title requests (such as selector 2), unknown request selectors,
    and attachment to an already loaded world never emit it. No native finish or
    selector alone establishes playability.
+   With `[BSX] SplitActorWorldReady=1` (default off), the primary actor may
+   differ from the controlled actor. BSX must verify local ownership twice
+   and observe field entry for one of the two actors. Fresh input and camera
+   must still belong to the controlled actor. Use `CompletionTrace=1` to
+   inspect the witnesses and reason for a delay.
 4. Check `struct_size` and copy scalars during the callback. The API-2 reserved
    prefix stays at its original offsets; API 3 appends the last two fields:
 
@@ -67,6 +72,29 @@ byte through CDAL rather than hardcoding an offset. A missing ID disables
 6-8 stay independent. Lua accepts `bsx.on('world_ready', fn)` with copied
 `generation`, `requested_stage` and `follows_save` fields; see
 [Lua events](lua/README.md#available-lua-functions).
+
+### Experimental character recovery
+
+A saved character can briefly gain control before the loader restores Kliff.
+`SAVE_LOADED` still reports the native save completion. The following
+experiment changes when subscribers first receive `WORLD_READY`.
+
+1. For a test build, enable `CDAL_BUILD_BSX_FOCUS_RECOVERY=ON` with MSVC
+   x64, CDAL hooks, tools and BSX. The default build omits the plugin.
+2. With the game closed, use the matching `BSX.asi` and place just
+   `FocusLoadTrace.dll` in `BSX/plugins`. Enable `WorldReady=1` and
+   `SplitActorWorldReady=1` in `[BSX]`. Use a spare save. To disable
+   recovery, set `Enabled=0` under `[Recovery]` in `FocusLoadTrace.dll.ini`.
+3. Check for `FirstReady=1` in the startup log. Only a witnessed reset
+   can hold the initial notification. The plugin checks three fresh frames
+   before requesting a single native transfer. A transfer may move the
+   character. It cannot guarantee the original saved coordinates.
+4. The initial hold lasts at most two seconds within the original 120-frame
+   retry window. A matching transfer must then pass normal non-save readiness
+   checks. Its public notification carries the actual actor, final request
+   selector, original save generation and `follows_save=1`. The internal
+   request counter still advances. Another load cancels the association.
+   If a transfer cannot be requested, the game may stay on Kliff.
 
 ## Additional events and player comparison (API 2)
 

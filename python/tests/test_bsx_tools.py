@@ -76,6 +76,18 @@ def test_bsx_event_requirements_match_native():
     assert "CDAL_ID_LoadingManager_QueueRequestOut" in after
     assert "CDAL_ID_LoadingManager_QueueRequestOut" in combat
     optional_completion_ids.add("LoadingManager::QueueRequestOut")
+    # Split ownership and diagnostic reads must remain optional for ordinary readiness.
+    focus_ids = {
+        "pa::ClientActorManager::vftable", "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientNormalInGameActor::vftable", "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor", "Actor::ControlToken", "Actor::Key",
+        "ActorComponents::Status", "CommonStatusActorComponent::CharacterInfoRow",
+        "ActorComponents::TransformSync", "pa::ClientTransformSyncActorComponent::vftable",
+        "ClientTransformSyncActorComponent::Owner", "CommonTransformSyncActorComponent::TransformSnapshot",
+        "TransformSnapshot::RelativeFrame",
+    }
+    assert set(re.findall(r"opt_(?:addr|off)\(ids::([\w:]+)", completion)) == focus_ids
+    optional_completion_ids.update(focus_ids)
     combat_needs = re.search(r"const std::uint32_t needs\[\]\{source,(.*?)\};", combat, re.S).group(1)
     shared = tuple(c_names[c] for c in re.findall(r"CDAL_ID_\w+", combat_needs))
     native["HIT"] = ("ClientAttackActorComponent::HandleTargetResult",) + shared[:8]

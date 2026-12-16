@@ -57,6 +57,23 @@ struct SnapshotActor {
     std::string display_name;
 };
 
+struct FocusedPlayerSnapshot {
+    uint64_t sequence = 0;
+    std::uintptr_t primary_actor = 0; // internal comparison token only; never exposed to Lua
+    std::uintptr_t actor = 0;         // internal comparison token only; never exposed to Lua
+    uint32_t key = 0;
+    uint16_t character_row = 0;
+    bool has_character_name = false;
+    std::string character_name;
+    bool has_display_name = false;
+    std::string display_name;
+    double position[3]{};
+    bool has_yaw = false;
+    double yaw_deg = 0.0;
+    uint8_t kind = 0; // 1 = normal, 2 = child
+    bool split = false;
+};
+
 struct TargetSnapshot {
     uint32_t actor_key = 0;
     uint64_t sequence = 0;
@@ -238,6 +255,7 @@ struct ActionSample {
 };
 
 struct WorldSnapshot {
+    bool focus_split = false;
     uint64_t sequence = 0;
     std::uintptr_t controlled = 0;
     uint32_t controlled_key = 0;
@@ -1095,6 +1113,9 @@ struct Requirements {
     bool (*install_snapshot)(void*, std::string& error) = nullptr;
     bool (*snapshot_world)(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) = nullptr;
     bool (*snapshot_world_actors)(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) = nullptr;
+    // Lua player observations only. Native services and command validation retain the primary actor.
+    bool (*snapshot_lua_world)(void*, uint32_t, bool, WorldSnapshot&, std::string&) = nullptr;
+    bool (*snapshot_focused_player)(void*, FocusedPlayerSnapshot& out, std::string& error) = nullptr;
     bool (*snapshot_stat)(void*, std::uintptr_t actor, uint32_t stat_id, StatSnapshot& out, std::string& error) = nullptr;
     bool (*read_map_marker)(void*, MapMarkerSnapshot& out, std::string& error) = nullptr;
     void (*reset_map_marker)(void*) = nullptr;

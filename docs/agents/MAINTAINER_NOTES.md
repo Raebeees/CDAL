@@ -86,6 +86,8 @@ The two scanners (`cdal.hpp` with `cdal-resolve`, and `python/cdal_tools/pattern
 
 ## BSX events, services and self-test traces
 
+For title loads, observe a single LoadSlot entry. Use the shared implementation only after proving the stored jump and keep every CoSave token, caller, read and fingerprint check. A non-save event cannot repair a missing witness. With split readiness enabled, recheck local ownership and require fresh input and camera on the focused actor. In the optional recovery build, keep the world closed during the initial hold. Only a matching, independently ready transfer may inherit the public save generation. Preserve the native request counter. Run `bsx_world_ready`, `bsx_cosave` and `bsx_focus_recovery` with `CDAL_BUILD_BSX_FOCUS_RECOVERY=ON`.
+
 Keep the deferred queue in accepted order across plugins, including while a plugin loads. A worker removing a subscription or hotkey waits for every callback of that plugin, even callbacks inside `unsubscribe`. Only callback callers can have a circular wait. Exercise both paths with `bsx_dispatch`.
 
 CoSave sends at most one PENDING per registration and load token. Resolve late registration fingerprints on the worker after earlier commits. Only a commit for the active token and target can advance that fingerprint. A new game acquires its first slot on commit. Test with changed native bytes so an old digest would match the previous generation.
@@ -105,6 +107,8 @@ The self-test Request trace (`bsx/examples/bsx_selftest/TRACE.md`) is observatio
 Sleep observation follow-up: the Sleep trace (`bsx/examples/bsx_selftest/TRACE.md`) is opt-in through the self-test plugin INI `[Selftest] SleepTrace=1`, with no sleep hooks or requirements when off. Keep IDs 580-582 observation-only, the mid context unchanged, bounded scalar queues and native fault propagation. Caller/stack samples and lifecycle counters do not establish ordinary-sleep ownership. Run `bsx_selftest_sleep` and the Python checker tests; retain the unavailable policy.
 
 ## BSX Lua host
+
+Use a copy for [focused player reads](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed). Recheck the actor, user, key, character and transform before promotion. Preserve the primary capture for native callers. Test handoffs, stale snapshots and the two-frame event baseline with `bsx_lua_snapshot_provider`.
 
 Safe-tier interaction pipeline observers (`interaction_request`, `interaction_received`, `interaction_result` on `lua_api: 8+`) stay read-only and exact-build gated (`cdal_build_matched()`). `interaction_received` hooks `TrocTrInteractionPreemptionStepReq::Receive` (`662`) and `interaction_result` hooks `TrocTrInteractionPreemptionStepSuccessAck::Receive` (`6585`) plus `TrocTrInteractionPreemptionStepFailAck::Receive` (`6586`) atomically (unhooking `6585` if `6586` fails, and installing `6587`/`6588` opportunistically), checking the exact 16-byte prologue via `try_install_prefix` and decoding framed packets through `bsx/lua/adapter_decode.hpp` under SEH before calling original. Keep `status` (`*out_err`) distinct from gameplay acceptance: only `6585`/`6586`/`6587`/`6588` report server acceptance or rejection, and all three events stamp `GetTickCount64()` as `tick_ms` for correlation.
 

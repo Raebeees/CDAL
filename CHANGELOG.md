@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **BSX and Lua** now check the shared load path for [CoSave](bsx/COSAVE.md#native-pipeline-and-refusals) on manual title loads. [Player reads](bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) follow the controlled character. Added opt-in [split-actor readiness and save recovery](bsx/EVENTS.md#world-readiness-api-3) for character switches and verified resets ([#38](https://github.com/cdal-dev/CDAL/issues/38)).
+
 - **Database (`6585`-`6588`) & BSX Lua interaction observers (`lua_api: 8`, Safe tier)**:
   - Added four offline-verified client interaction Ack receivers across 12 builds (`1.0.0.2976` through `1.0.0.4014`): `TrocTrInteractionPreemptionStepSuccessAck::Receive` (`6585`), `TrocTrInteractionPreemptionStepFailAck::Receive` (`6586`), `TrocTrInteractionDoStepSuccessAck::Receive` (`6587`), and `TrocTrInteractionDoStepDoInteractionSuccessAck::Receive` (`6588`), each with two agreeing independent runs, game-code proofs, and pre-0.8 fallbacks.
   - Added read-only Safe-tier BSX Lua API 8 events `interaction_received` (hooks server-side `TrocTrInteractionPreemptionStepReq::Receive` `662`, reporting `actor_key`, `target_key`, `interaction_key`, `route`, `status`, and `tick_ms`) and `interaction_result` (hooks client-side Ack receivers `6585`-`6588`, reporting `stage` `'preemption'|'do_step'|'do_interaction'`, `accepted`, `actor_key`, `target_key`, `interaction_key`, `reason`, `status`, and `tick_ms`), and added monotonic `tick_ms` timestamps to `interaction_request` so scripts can match outgoing client requests against server receipt and acceptance/rejection on FRAME.

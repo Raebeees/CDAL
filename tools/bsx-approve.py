@@ -41,7 +41,8 @@ _SERVER_COMMAND_MARKERS = (
 )
 _SNAPSHOT_MARKERS = (
     "game.actors", "game.position", "game.stats.read", "game.in_cutscene",
-    "game.player_state", "game.world.raycast_", "game.world.map_marker",
+    "game.player_state", "game.focused_player", "game.player_position", "character_changed",
+    "game.world.raycast_", "game.world.map_marker",
     "game.world.target",
 )
 

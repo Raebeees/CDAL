@@ -60,6 +60,7 @@ HELPERS = {
     "game.time": (3, None, _ids("FieldTime::sClientTime")),
     "game.weather": (3, None, _ids("WorldSystem::sInstance WorldSystem::RenderManager RenderManager::WeatherState WeatherState::Resource WeatherResource::Climate Climate::RainBase Climate::SnowBase")),
     "game.actors": (3, None, SCOPES),
+    "game.focused_player": (3, None, ()),
     "game.position": (3, None, SCOPES),
     "game.stats.read": (3, None, SCOPES),
     "game.in_cutscene": (3, None, _ids("ClientActor::GetCutsceneHandle")),
@@ -906,7 +907,7 @@ def _add(issues: list[dict], severity: str, code: str, message: str, fix: str, l
 # bsx.on events that need Lua API 3 and BSX API 3 (BSX events 16-24).
 _API3_EVENTS = frozenset({"stat_change", "save_load_after", "equip_after", "unequip_after", "load_request_after",
                           "weapon_swap_after", "quick_slot_use_after", "movie_after", "battle_state_after"})
-_API4_EVENTS = frozenset({"zone_changed", "weather_changed", "gamepad", "language_changed"})
+_API4_EVENTS = frozenset({"zone_changed", "weather_changed", "gamepad", "language_changed", "character_changed"})
 _API7_EVENTS = frozenset({
     "fishing_result", "loot_pickup", "skill_learned", "skill_reset",
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record", "boss_rush_event",

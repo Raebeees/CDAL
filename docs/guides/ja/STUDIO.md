@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 36298f75 -->
+<!-- translated from STUDIO.md @ 86d360e2 -->
 # CDAL Studio：1 つのウィンドウで MOD を移植・作成する
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -188,7 +188,7 @@ Studio の役目は、エージェントが起動したところで終わりで�
 
 赤い行は公開の前に直す必要があります。黄色い行は一度見ておく価値があります。それぞれの行には、見つかったファイルと行が書かれます。このステップは、使っている機能から MOD のページ用の **"Requires CDAL x.y"**（例: `func_start` / `find_in_func` は `0.8`、`find_ptr` は `0.9`、`read store32` は `0.9.2`） の行も割り出し、ゲームの `cdal.dll` と比べます。自分のものが古ければ、テストの前にそう伝えます。**チェックリストとしてコピー**でリストを Markdown 形式でコピーできます。
 
-Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バンドル（`"photo"` を含む）、`locales/*.json` カタログ、`game.photo.*` 呼び出し、および欠落または廃止された ID をチェックします。
+Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バンドル（`"photo"` を含む）、`locales/*.json` カタログ、`game.photo.*` 呼び出し、および欠落または廃止された ID をチェックします。`game.focused_player()` または `character_changed` を使うスクリプトでは、Studio に必要な設定として `[Lua] SnapshotProvider=1` が表示されます。
 
 #### ビルドしてゲームに入れる
 

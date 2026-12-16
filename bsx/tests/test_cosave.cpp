@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "../src/cosave.hpp"
+#include "../src/focus_ready.hpp"
 #include <windows.h>
 #include <atomic>
 #include <fstream>
@@ -269,7 +270,144 @@ int main(int argc,char** argv) {
             CHECK(RemoveDirectoryW(mount_dir.c_str()));
             CHECK(mount_refused);
         }
+        // Witnessed vs unwitnessed slot107 with aligned and split-actor non-save WORLD_READY:
+        // a non-save WORLD_READY after an unresolved save load must never turn into an empty
+        // new game, select a slot, or authorize publication.
+        {
+            Target slot107{"999888777", 107, root/"native"/"save"/"999888777"/"slot107"};
+            native_pair(slot107, 'D');
+            Owner traced_owner;
+            std::vector<std::string> trace_logs;
+            CoSave::Options traced_opts = options;
+            traced_opts.owner = [&](bsx_plugin* p){ return p == traced_owner.identity() ? "finn" : ""; };
+            traced_opts.log = [&](const std::string& s){ trace_logs.push_back(s); };
+            traced_opts.trace = true;
+            CoSave traced(traced_opts);
+            auto cb = traced_owner.callbacks();
+            bsx_cosave_handle h = 0;
+            CHECK(traced.add(traced_owner.identity(), "quest", &cb, &h) == BSX_OK);
+            frame(traced);
+            bsx_title_screen_event title{sizeof(title), nullptr};
+            const auto title_ticks = [&](unsigned expected_traces) {
+                const auto before = trace_logs.size();
+                for (unsigned i = 0; i < 600; ++i) traced.event(BSX_EVENT_TITLE_SCREEN, &title);
+                unsigned traces = 0;
+                for (auto i = before; i < trace_logs.size(); ++i)
+                    if (trace_logs[i].find("CoSave trace: event TITLE_SCREEN ") == 0) ++traces;
+                CHECK(traces == expected_traces);
+            };
+            title_ticks(0);
+
+            // 1. Witnessed slot107 save load (Damiane split actor), then non-save switch preserves slot107.
+            constexpr std::uint64_t secret_key = 0x123456789ABCDEF0ULL;
+            const auto tok1 = traced.begin_load(107);
+            traced.queued_load(tok1, 107, secret_key);
+            traced.load_return(tok1, true);
+            // RootTitle ticks can continue during a cold load (PF-068). Travel
+            // must neither select an empty world nor consume the queued token.
+            title_ticks(0);
+            world(traced, 39, false);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            auto w1 = traced.reading(slot107); CHECK(w1.first == tok1);
+            traced.read_result(tok1, 3, true); w1.second.reset();
+            traced.wait_idle(); frame(traced);
+            bsx_save_loaded_event saved1{sizeof(saved1), 107, 40, secret_key, reinterpret_cast<void*>(0x2000)};
+            traced.event(BSX_EVENT_SAVE_LOADED, &saved1);
+            world(traced, 41, false);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            bsx_world_ready_event wr_save{sizeof(wr_save), 40, reinterpret_cast<void*>(0x2000), 3, 1};
+            traced.event(BSX_EVENT_WORLD_READY, &wr_save);
+            CHECK(traced.ready(traced_owner.identity(), h));
+            traced_owner.value = {'q','1'};
+            publish(traced, slot107);
+            CHECK(fs::exists(options.root/"999888777"/"slot107"/"finn--quest.bin"));
+            // Split-actor non-save WORLD_READY (character switch) preserves active slot107.
+            bsx_world_ready_event wr_switch{sizeof(wr_switch), 41, reinterpret_cast<void*>(0x3000), 3, 0};
+            traced.event(BSX_EVENT_WORLD_READY, &wr_switch);
+            CHECK(traced.ready(traced_owner.identity(), h));
+            traced_owner.value = {'q','2'};
+            publish(traced, slot107);
+
+            // 2. Unwitnessed slot107 load (no queued_load, PF-161).
+            bsx_save_load_event req_load{sizeof(req_load), secret_key, 107, 0};
+            traced.event(BSX_EVENT_SAVE_LOAD, &req_load);
+            bsx_save_loaded_event bad_saved{sizeof(bad_saved), 107, 50, secret_key, reinterpret_cast<void*>(0x2000)};
+            traced.event(BSX_EVENT_SAVE_LOADED, &bad_saved);
+            bsx_world_ready_event bad_wr{sizeof(bad_wr), 50, reinterpret_cast<void*>(0x2000), 3, 1};
+            traced.event(BSX_EVENT_WORLD_READY, &bad_wr);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            // Subsequent non-save WORLD_READY (character switch) must NOT convert unresolved load into a new game.
+            bsx_world_ready_event switch_after_bad{sizeof(switch_after_bad), 51, reinterpret_cast<void*>(0x1000), 3, 0};
+            traced.event(BSX_EVENT_WORLD_READY, &switch_after_bad);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            // Publication must stay refused and leave stored 'q2' untouched.
+            traced_owner.value = {'b','a','d'};
+            publish(traced, slot107);
+            // Returning to title clears unresolved_save_ so a genuine New Game still initializes cleanly.
+            title_ticks(1);
+            bsx_world_ready_event new_game{sizeof(new_game), 52, reinterpret_cast<void*>(0x1000), 3, 0};
+            traced.event(BSX_EVENT_WORLD_READY, &new_game);
+            CHECK(traced.ready(traced_owner.identity(), h) && traced_owner.status == BSX_COSAVE_MISSING);
+            // Reload witnessed slot107 and verify 'q2' was never overwritten by the refused write.
+            const auto tok2 = traced.begin_load(107);
+            traced.queued_load(tok2, 107, secret_key);
+            traced.load_return(tok2, true);
+            auto w2 = traced.reading(slot107); CHECK(w2.first == tok2);
+            traced.read_result(tok2, 3, true); w2.second.reset();
+            traced.wait_idle(); frame(traced);
+            bsx_save_loaded_event saved2{sizeof(saved2), 107, 53, secret_key, reinterpret_cast<void*>(0x2000)};
+            traced.event(BSX_EVENT_SAVE_LOADED, &saved2);
+            bsx_world_ready_event wr_save2{sizeof(wr_save2), 53, reinterpret_cast<void*>(0x2000), 3, 1};
+            // Hold the original candidate privately. No owner can read data
+            // until the controlled actor qualifies and the save matches.
+            focus_ready::Signal signal;
+            focus_ready::Gate gate;
+            signal.arm(53,1,3);
+            CHECK(gate.consider(signal,wr_save2,7,0x2000,1,0,10,100,true,true)==focus_ready::Gate::Result::first);
+            CHECK(!traced.ready(traced_owner.identity(),h));
+            bsx_load_request_event transfer{sizeof(transfer),reinterpret_cast<void*>(7),12,3};
+            traced.event(BSX_EVENT_LOAD_REQUEST,&transfer);
+            frame(traced);
+            CHECK(!traced.ready(traced_owner.identity(),h));
+            signal.accepted=53; signal.transfer=53;
+            bsx_world_ready_event controlled{sizeof(controlled),54,reinterpret_cast<void*>(0x3000),12,0};
+            CHECK(gate.consider(signal,controlled,7,0x2000,1,3,44,800,false,true)==focus_ready::Gate::Result::restored);
+            CHECK(controlled.generation==saved2.generation && controlled.actor!=saved2.actor && controlled.follows_save);
+            traced.event(BSX_EVENT_WORLD_READY,&controlled);
+            CHECK(traced.ready(traced_owner.identity(), h) && traced_owner.value == Bytes({'q','2'}));
+            title_ticks(1);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            title_ticks(0);
+
+            // A successful call without the same-call queue witness must stay
+            // unavailable through title ticks, even before SAVE_LOADED.
+            const auto incomplete = traced.begin_load(107);
+            traced.load_return(incomplete, true);
+            title_ticks(0);
+            world(traced, 54, false);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            bsx_save_loaded_event missed{sizeof(missed), 107, 55, secret_key, nullptr};
+            traced.event(BSX_EVENT_SAVE_LOADED, &missed);
+            world(traced, 55);
+            CHECK(!traced.ready(traced_owner.identity(), h));
+            title_ticks(1);
+            world(traced, 56, false);
+            CHECK(traced.ready(traced_owner.identity(), h) && traced_owner.status == BSX_COSAVE_MISSING);
+
+            // CoSaveTrace=1 logged bounded trace lines without publishing raw 64-bit keys or account IDs.
+            bool saw_trace = false;
+            for (const auto& line : trace_logs) {
+                if (line.find("CoSave trace:") != std::string::npos) {
+                    saw_trace = true;
+                    CHECK(line.find("999888777") == std::string::npos);
+                    CHECK(line.find(std::to_string(secret_key)) == std::string::npos);
+                    CHECK(line.find("123456789ABCDEF0") == std::string::npos);
+                }
+            }
+            CHECK(saw_trace);
+        }
         CHECK(!logs.empty());
+        for(const auto& line : logs) CHECK(line.find("CoSave trace:") == std::string::npos);
         std::cout<<"PASS co-save publish, no-op, failure-after-publish, delete/tombstone, mismatch, crash recovery, bounds, thread, off-thread FRAME snapshot, save across a load, late registration\n";
         return 0;
     } catch(const std::exception& e) {std::cerr<<e.what()<<'\n';return 1;}

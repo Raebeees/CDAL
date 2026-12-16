@@ -79,6 +79,8 @@ For full C++ plugin walkthroughs, see [Write your first BSX plugin](../../bsx/FI
 
 ## 3. Integrating with BSX Lua
 
+For location triggers, read [the controlled character and position](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) together after `world_ready`. Check [CoSave](../../bsx/COSAVE.md) independently before using quest data.
+
 Mods built in BSX Lua integrate at the script, hook, overlay, and persistence layers (details in [Interoperability and Load Order](INTEROP.md)):
 
 - **Library exports &amp; load order**: A producer calls `bsx.export("fn", fn)` (`lua_api: 4+`); a consumer adds `"requires": ["my_library"]` in `script.json` and calls `bsx.mods.get("my_library")` (`lua_api: 5+`). Missing dependencies cleanly disable the consumer without crashing.

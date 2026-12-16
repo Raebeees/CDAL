@@ -58,6 +58,10 @@ CoSave::~CoSave() {
     if(instance_==this) instance_=nullptr;
 }
 void CoSave::log(const std::string& message) noexcept { try { options_.log("CoSave: "+message); } catch(...) {} }
+void CoSave::trace_log(const std::string& message) noexcept {
+    if(!options_.trace) return;
+    try { options_.log("CoSave trace: "+message); } catch(...) {}
+}
 bool CoSave::on_thread() const { return game_thread_!=std::thread::id{} && game_thread_==std::this_thread::get_id(); }
 void CoSave::bind_thread() {
     std::lock_guard<std::recursive_mutex> lock(gate_);
@@ -215,43 +219,71 @@ std::uint64_t CoSave::begin_load(std::uint32_t slot) {
     if(queued_ || accepted_)
         log("a new load call ("+(slot==UINT32_MAX?std::string("not a local load"):"slot"+std::to_string(slot))+
             ") replaced the queued load of slot"+std::to_string(slot_));
-    invalidate(); slot_=slot; return token_;
+    invalidate(); unresolved_save_=true; slot_=slot;
+    if(options_.trace) trace_log("begin_load token="+std::to_string(token_)+" requested_slot="+
+              (slot==UINT32_MAX?std::string("none"):std::to_string(slot)));
+    return token_;
 }
 void CoSave::queued_load(std::uint64_t token,std::uint32_t slot,std::uint64_t key) {
     std::lock_guard<std::recursive_mutex> lock(gate_);
-    if(token!=token_ || !cosave::valid_slot(slot) || (slot_!=UINT32_MAX && slot_!=slot)) return;
+    if(token!=token_ || !cosave::valid_slot(slot) || (slot_!=UINT32_MAX && slot_!=slot)) {
+        if(options_.trace) trace_log("queued_load rejected token_match="+std::to_string(token==token_?1:0)+
+                  " valid_slot="+std::to_string(cosave::valid_slot(slot)?1:0)+
+                  " requested_slot="+(slot_==UINT32_MAX?std::string("none"):std::to_string(slot_))+
+                  " effective_slot="+std::to_string(slot));
+        return;
+    }
     queued_=true; slot_=slot; key_=key; queue_load();
+    if(options_.trace) trace_log("queued_load accepted token="+std::to_string(token)+" slot="+std::to_string(slot)+
+              " read_mask="+std::to_string(read_mask_)+" load_job="+std::to_string(load_job_?1:0));
     log("queued local load slot"+std::to_string(slot));
 }
 void CoSave::load_return(std::uint64_t token,bool ok) {
     std::lock_guard<std::recursive_mutex> lock(gate_);
+    if(options_.trace) trace_log("load_return token="+std::to_string(token)+" current_token="+std::to_string(token_)+
+              " ok="+std::to_string(ok?1:0)+" queued="+std::to_string(queued_?1:0)+
+              " slot="+(slot_==UINT32_MAX?std::string("none"):std::to_string(slot_)));
     if(token!=token_) {
         log("load call returned after its load was reset during the call; no slot active");
         return;
     }
-    if(!ok) { invalidate(); log("load call failed or was not a local load; no slot active"); return; }
+    if(!ok) { invalidate(); unresolved_save_=true; log("load call failed or was not a local load; no slot active"); return; }
     accepted_=true; queue_load();
 }
 std::pair<std::uint64_t,std::shared_ptr<cosave::Pair>> CoSave::reading(const cosave::Target& t) {
     std::lock_guard<std::recursive_mutex> lock(gate_);
-    if(active_ || !queued_ || t.slot!=slot_ || load_job_ || saved_generation_) return {};
+    if(active_ || !queued_ || t.slot!=slot_ || load_job_ || saved_generation_) {
+        if(options_.trace) trace_log("reading skipped slot="+std::to_string(t.slot)+
+                  " expected_slot="+(slot_==UINT32_MAX?std::string("none"):std::to_string(slot_))+
+                  " active="+std::to_string(active_?1:0)+" queued="+std::to_string(queued_?1:0)+
+                  " load_job="+std::to_string(load_job_?1:0)+" saved_gen="+std::to_string(saved_generation_));
+        return {};
+    }
     if(!pending_pair_) { pending_target_=t; pending_pair_=cosave::Pair::open(t); }
     if(pending_target_.directory!=t.directory || pending_target_.key()!=t.key()) {
         const auto text=[](const std::filesystem::path& p) {
             const auto u=p.u8string(); return std::string(reinterpret_cast<const char*>(u.c_str()),u.size()); };
         log("native read of slot"+std::to_string(t.slot)+" names another save folder ("+text(pending_target_.directory)+
             " then "+text(t.directory)+"); no slot active");
-        invalidate(); return {};
+        invalidate(); unresolved_save_=true; return {};
     }
+    if(options_.trace) trace_log("reading accepted token="+std::to_string(token_)+" slot="+std::to_string(t.slot));
     return {token_,pending_pair_};
 }
 void CoSave::read_result(std::uint64_t token,unsigned mask,bool ok) {
     std::lock_guard<std::recursive_mutex> lock(gate_);
-    if(!token || token!=token_) return;
-    if(!ok || !pending_pair_ || !pending_pair_->stable(pending_target_)) {
-        invalidate(); log("native read failed or its files changed; no slot active"); return;
+    if(!token || token!=token_) {
+        if(options_.trace) trace_log("read_result ignored token_match="+std::to_string(token && token==token_?1:0)+" mask="+std::to_string(mask));
+        return;
+    }
+    const bool stable = ok && pending_pair_ && pending_pair_->stable(pending_target_);
+    if(!stable) {
+        if(options_.trace) trace_log("read_result failed token="+std::to_string(token)+" mask="+std::to_string(mask)+" ok="+std::to_string(ok?1:0));
+        invalidate(); unresolved_save_=true; log("native read failed or its files changed; no slot active"); return;
     }
     read_mask_|=mask; queue_load();
+    if(options_.trace) trace_log("read_result ok token="+std::to_string(token)+" mask="+std::to_string(mask)+
+              " read_mask="+std::to_string(read_mask_)+" load_job="+std::to_string(load_job_?1:0));
 }
 void CoSave::queue_load() {
     if(!queued_ || !accepted_ || read_mask_!=3 || !pending_pair_ || load_job_) return;
@@ -274,34 +306,56 @@ void CoSave::event(std::uint32_t event,const void* data) {
     else if(event==BSX_EVENT_SAVE_LOAD && data) {
         const auto& e=*static_cast<const bsx_save_load_event*>(data);
         if(e.struct_size>=sizeof(e) && !(e.flags&BSX_EVENT_FLAG_REPLAYED)) {
+            if(options_.trace) trace_log("event SAVE_LOAD slot="+std::to_string(e.argument)+
+                      " queued="+std::to_string(queued_?1:0)+" accepted="+std::to_string(accepted_?1:0));
             if(queued_) log("SAVE_LOAD event after the queued load of slot"+std::to_string(slot_)+"; that load is dropped");
-            invalidate();
+            invalidate(); unresolved_save_=true;
         }
     }
     else if(event==BSX_EVENT_TITLE_SCREEN) {
-        if(active_ || world_ || saved_generation_) {
+        // RootTitle ticks every frame, including after a cold LoadSlot (PF-068).
+        // Leave the pending load and its unresolved flag intact until completion.
+        const bool established = active_ || world_ || saved_generation_;
+        if(!established && (queued_ || accepted_ || !unresolved_save_)) return;
+        if(options_.trace) trace_log("event TITLE_SCREEN active="+std::to_string(active_?1:0)+
+                      " world="+std::to_string(world_?1:0)+" saved_gen="+std::to_string(saved_generation_)+
+                      " unresolved_save="+std::to_string(unresolved_save_?1:0));
+        if(established) {
             log("title screen; no slot active");
             invalidate();
         }
+        unresolved_save_=false;
     }
     else if(event==BSX_EVENT_SAVE_LOADED && data) {
         const auto& e=*static_cast<const bsx_save_loaded_event*>(data);
-        if(e.struct_size>=sizeof(e) && queued_ && accepted_ && e.argument==slot_ && e.key==key_) saved_generation_=e.generation;
+        const bool same_key = (e.struct_size>=sizeof(e)) && (e.key==key_);
+        if(options_.trace && e.struct_size>=sizeof(e))
+            trace_log("event SAVE_LOADED gen="+std::to_string(e.generation)+" slot="+std::to_string(e.argument)+
+                      " expected_slot="+(slot_==UINT32_MAX?std::string("none"):std::to_string(slot_))+
+                      " queued="+std::to_string(queued_?1:0)+" accepted="+std::to_string(accepted_?1:0)+
+                      " same_key="+std::to_string(same_key?1:0)+" read_mask="+std::to_string(read_mask_)+
+                      " load_job="+std::to_string(load_job_?1:0));
+        if(e.struct_size>=sizeof(e) && queued_ && accepted_ && e.argument==slot_ && same_key) saved_generation_=e.generation;
         else {
             if(e.struct_size>=sizeof(e))
                 log("SAVE_LOADED slot"+std::to_string(e.argument)+" does not match the witnessed load ("+
                     (queued_?"queued slot"+std::to_string(slot_):std::string("no queued load"))+
-                    (accepted_?"":", load call not accepted")+(e.key==key_?"":", key differs")+"); no slot active");
-            invalidate();
+                    (accepted_?"":", load call not accepted")+(same_key?"":", key differs")+"); no slot active");
+            invalidate(); unresolved_save_=true;
         }
     } else if(event==BSX_EVENT_WORLD_READY && data) {
         const auto& e=*static_cast<const bsx_world_ready_event*>(data);
         if(e.struct_size<sizeof(e)) return;
+        if(options_.trace) trace_log("event WORLD_READY gen="+std::to_string(e.generation)+" follows_save="+std::to_string(e.follows_save?1:0)+
+                  " saved_gen="+std::to_string(saved_generation_)+" active="+std::to_string(active_?1:0)+
+                  " unresolved_save="+std::to_string(unresolved_save_?1:0)+" queued="+std::to_string(queued_?1:0)+
+                  " load_job="+std::to_string(load_job_?1:0));
         if(e.follows_save) {
             if(!saved_generation_ || saved_generation_!=e.generation) {
                 log("WORLD_READY generation "+std::to_string(e.generation)+" does not follow a witnessed SAVE_LOADED; no slot active");
-                invalidate(); return;
+                invalidate(); unresolved_save_=true; return;
             }
+            unresolved_save_=false;
             world_=true;
             if(!load_job_) { // No witnessed pair: initialize defaults, never expose old data.
                 loaded_=true; active_target_=pending_target_; fingerprint_valid_=false;
@@ -310,10 +364,13 @@ void CoSave::event(std::uint32_t event,const void* data) {
                 pending_pair_.reset();
             }
         } else {
-            // A readiness event for travel preserves an established slot. With
-            // no established slot (new game), initialize empty plugin state.
-            if(active_) return;
-            if(queued_) log("WORLD_READY without a save load while slot"+std::to_string(slot_)+" was queued; that load is dropped, empty data");
+            // Travel and character switches preserve both established slots
+            // and pending save loads, including a worker still preparing delivery.
+            if(active_ || world_ || queued_ || accepted_ || saved_generation_) return;
+            if(unresolved_save_) {
+                log("WORLD_READY without a save load after an unresolved save load; no slot active");
+                invalidate(); unresolved_save_=true; return;
+            }
             invalidate(); world_=loaded_=true;
             for(const auto& [id,r]:registrations_) { r->requested=token_; deliveries_.push_back({r,{BSX_COSAVE_MISSING,{}}}); }
         }
@@ -325,7 +382,7 @@ void CoSave::frame() {
     in_callback_=true;
     struct Reset { bool& flag; ~Reset(){flag=false;} } reset{in_callback_};
     if(pending_pair_ && std::chrono::steady_clock::now()-load_started_>std::chrono::seconds(30)) {
-        invalidate(); log("native read witness expired");
+        invalidate(); unresolved_save_=true; log("native read witness expired");
     }
     if(reset_pending_) {
         reset_pending_=false;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "cdal_adapter.hpp"
+#include "focus_view.hpp"
 #include "adapter_decode.hpp"
 #include "audio_banks.hpp"
 #include "server_commands.hpp"
@@ -652,33 +653,8 @@ struct ActorCandidate {
     double dist2 = 0.0;
 };
 
-struct CapturedActor {
-    std::uintptr_t address = 0;
-    uint32_t key = 0;
-    uint8_t controlled = 0;
-    uint8_t has_dead = 0;
-    uint8_t dead = 0;
-    uint8_t has_position = 0;
-    double position[3]{};
-    uint8_t has_yaw = 0;
-    double yaw_deg = 0.0;
-    uint8_t has_char_row = 0;
-    uint16_t char_row = 0;
-    uint8_t has_faction = 0;
-    uint16_t faction = 0;
-    uint8_t kind = 0;
-};
-
-struct CaptureBuffer {
-    uint64_t sequence = 0;
-    uint64_t tick_ms = 0;
-    std::uintptr_t manager = 0;
-    std::uintptr_t controlled = 0;
-    uint32_t controlled_key = 0;
-    uint32_t total_count = 0;
-    uint32_t copied_count = 0;
-    CapturedActor actors[max_captured_actors]{};
-};
+using namespace ::bsx::lua::focus_view;
+static_assert(max_captured_actors == std::size(CaptureBuffer{}.actors));
 
 struct State {
     bool initialized = false;
@@ -701,6 +677,15 @@ struct State {
     std::uintptr_t vt_client_child = 0;
     std::uintptr_t vt_client_equip = 0;
     std::uintptr_t vt_client_inv = 0;
+    std::uintptr_t vt_actor_mgr = 0;
+    std::uintptr_t vt_client_user = 0;
+    std::uintptr_t vt_client_tsync = 0;
+    std::uintptr_t off_user_controlled = 0;
+    std::uintptr_t off_tsync_owner = 0;
+    std::uintptr_t off_equip_storage = 0;
+    std::uintptr_t off_actor_control_token = 0;
+    bool has_actor_control_token = false;
+    bool has_focused_ids = false;
     std::uintptr_t addr_is_safe_zone = 0;
     std::uintptr_t addr_is_town = 0;
     std::uintptr_t addr_is_in_battle = 0;
@@ -1117,6 +1102,156 @@ bool try_read_actor_world_pos(std::uintptr_t a, double (&pos)[3]) noexcept {
            compute_world_position(xf, state.off_snapshot_relative, pos, err);
 }
 
+bool valid_canonical_ptr(std::uintptr_t p) noexcept {
+    return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL && (p & 7ULL) == 0ULL;
+}
+
+void capture_focused_player(std::uintptr_t mgr, CapturedFocusedPlayer& dst) noexcept {
+    dst = {};
+    if (!state.has_focused_ids) { dst.fail_code = 1; return; }
+    std::uintptr_t mgr_vt = 0;
+    if (!valid_canonical_ptr(mgr) ||
+        !seh_copy(&mgr_vt, reinterpret_cast<const void*>(mgr), sizeof mgr_vt) ||
+        mgr_vt != state.vt_actor_mgr) {
+        dst.fail_code = 2;
+        return;
+    }
+    constexpr std::uintptr_t kOffMgrUser = 0x58u;
+    constexpr std::uintptr_t kOffUserPrimaryChild = 0xD0u; // documented on pa::ClientUserActor::vftable (ID 62)
+    std::uintptr_t primary = 0, user = 0, primary_vt = 0, user_vt = 0, user_d0 = 0, primary_tok = 0, focused = 0;
+    if (!seh_copy(&primary, reinterpret_cast<const void*>(mgr + state.off_mgr_controlled), sizeof primary) ||
+        !valid_canonical_ptr(primary) ||
+        !seh_copy(&primary_vt, reinterpret_cast<const void*>(primary), sizeof primary_vt) ||
+        primary_vt != state.vt_client_child ||
+        !seh_copy(&user, reinterpret_cast<const void*>(mgr + kOffMgrUser), sizeof user) ||
+        !valid_canonical_ptr(user) ||
+        !seh_copy(&user_vt, reinterpret_cast<const void*>(user), sizeof user_vt) ||
+        user_vt != state.vt_client_user ||
+        !seh_copy(&user_d0, reinterpret_cast<const void*>(user + kOffUserPrimaryChild), sizeof user_d0) ||
+        user_d0 != primary ||
+        (state.has_actor_control_token &&
+         (!seh_copy(&primary_tok, reinterpret_cast<const void*>(primary + state.off_actor_control_token), sizeof primary_tok) ||
+          primary_tok != user)) ||
+        !seh_copy(&focused, reinterpret_cast<const void*>(user + state.off_user_controlled), sizeof focused) ||
+        !valid_canonical_ptr(focused)) {
+        dst.fail_code = 3;
+        return;
+    }
+    std::uintptr_t focused_vt = 0;
+    if (!seh_copy(&focused_vt, reinterpret_cast<const void*>(focused), sizeof focused_vt)) {
+        dst.fail_code = 4;
+        return;
+    }
+    uint8_t kind = 0;
+    if (focused_vt == state.vt_client_normal) kind = 1;
+    else if (focused_vt == state.vt_client_child) kind = 2;
+    else { dst.fail_code = 4; return; }
+
+    std::uintptr_t comp = 0, equip = 0, equip_vt = 0, equip_owner = 0, equip_storage = 0;
+    if (!seh_copy(&comp, reinterpret_cast<const void*>(focused + state.off_actor_components), sizeof comp) ||
+        !valid_canonical_ptr(comp) ||
+        !seh_copy(&equip, reinterpret_cast<const void*>(comp + state.off_comp_equip), sizeof equip) ||
+        !valid_canonical_ptr(equip) ||
+        !seh_copy(&equip_vt, reinterpret_cast<const void*>(equip), sizeof equip_vt) ||
+        equip_vt != state.vt_client_equip ||
+        !seh_copy(&equip_owner, reinterpret_cast<const void*>(equip + 8u), sizeof equip_owner) ||
+        equip_owner != focused ||
+        !seh_copy(&equip_storage, reinterpret_cast<const void*>(equip + state.off_equip_storage), sizeof equip_storage) ||
+        !valid_canonical_ptr(equip_storage)) {
+        dst.fail_code = 5;
+        return;
+    }
+    uint32_t key = 0;
+    if (!seh_copy(&key, reinterpret_cast<const void*>(focused + state.off_actor_key), sizeof key) ||
+        key == 0u || key == UINT32_MAX) {
+        dst.fail_code = 6;
+        return;
+    }
+    std::uintptr_t status = 0, status_owner = 0;
+    uint16_t char_row = 0xFFFFu;
+    if (!seh_copy(&status, reinterpret_cast<const void*>(comp + state.off_comp_status), sizeof status) ||
+        !valid_canonical_ptr(status) ||
+        !seh_copy(&status_owner, reinterpret_cast<const void*>(status + 8u), sizeof status_owner) ||
+        status_owner != focused ||
+        !seh_copy(&char_row, reinterpret_cast<const void*>(status + state.off_status_char_row), sizeof char_row) ||
+        char_row == 0xFFFFu) {
+        dst.fail_code = 7;
+        return;
+    }
+    std::uintptr_t tsync = 0, tsync_vt = 0, tsync_owner = 0;
+    unsigned char xf1[0x78]{};
+    double pos[3]{};
+    bool has_yaw = false;
+    double yaw_deg = 0.0;
+    const char* pos_err = nullptr;
+    if (!seh_copy(&tsync, reinterpret_cast<const void*>(comp + state.off_comp_tsync), sizeof tsync) ||
+        !valid_canonical_ptr(tsync) ||
+        !seh_copy(&tsync_vt, reinterpret_cast<const void*>(tsync), sizeof tsync_vt) ||
+        tsync_vt != state.vt_client_tsync ||
+        !seh_copy(&tsync_owner, reinterpret_cast<const void*>(tsync + state.off_tsync_owner), sizeof tsync_owner) ||
+        tsync_owner != focused ||
+        !seh_copy(xf1, reinterpret_cast<const void*>(tsync + state.off_tsync_snapshot), sizeof xf1) ||
+        !compute_world_transform(xf1, state.off_snapshot_relative, pos, has_yaw, yaw_deg, pos_err)) {
+        dst.fail_code = 8;
+        return;
+    }
+    fill_captured_actor(focused, key, true, dst.detail);
+    // Second-pass stability recheck: never mix identity and position across a live handoff.
+    std::uintptr_t primary2 = 0, user2 = 0, user_d0_2 = 0, primary_tok_2 = 0, focused2 = 0;
+    std::uintptr_t comp2 = 0, status2 = 0, tsync2 = 0;
+    uint32_t key2 = 0;
+    uint16_t row2 = 0xFFFFu;
+    unsigned char xf2[0x78]{};
+    if (!seh_copy(&primary2, reinterpret_cast<const void*>(mgr + state.off_mgr_controlled), sizeof primary2) ||
+        primary2 != primary ||
+        !seh_copy(&user2, reinterpret_cast<const void*>(mgr + kOffMgrUser), sizeof user2) ||
+        user2 != user ||
+        !seh_copy(&user_d0_2, reinterpret_cast<const void*>(user2 + kOffUserPrimaryChild), sizeof user_d0_2) ||
+        user_d0_2 != primary ||
+        (state.has_actor_control_token &&
+         (!seh_copy(&primary_tok_2, reinterpret_cast<const void*>(primary2 + state.off_actor_control_token), sizeof primary_tok_2) ||
+          primary_tok_2 != user)) ||
+        !seh_copy(&focused2, reinterpret_cast<const void*>(user2 + state.off_user_controlled), sizeof focused2) ||
+        focused2 != focused ||
+        !seh_copy(&key2, reinterpret_cast<const void*>(focused2 + state.off_actor_key), sizeof key2) ||
+        key2 != key ||
+        !seh_copy(&comp2, reinterpret_cast<const void*>(focused2 + state.off_actor_components), sizeof comp2) ||
+        comp2 != comp ||
+        !seh_copy(&status2, reinterpret_cast<const void*>(comp2 + state.off_comp_status), sizeof status2) ||
+        status2 != status ||
+        !seh_copy(&row2, reinterpret_cast<const void*>(status2 + state.off_status_char_row), sizeof row2) ||
+        row2 != char_row ||
+        !seh_copy(&tsync2, reinterpret_cast<const void*>(comp2 + state.off_comp_tsync), sizeof tsync2) ||
+        tsync2 != tsync ||
+        !seh_copy(xf2, reinterpret_cast<const void*>(tsync2 + state.off_tsync_snapshot), sizeof xf2) ||
+        std::memcmp(xf1, xf2, sizeof xf1) != 0) {
+        dst.fail_code = 9;
+        return;
+    }
+    std::uintptr_t focus_token = 0;
+    if (!dst.detail.has_char_row || dst.detail.char_row != char_row || dst.detail.kind != kind ||
+        (focused != primary && (!state.has_actor_control_token ||
+         !seh_copy(&focus_token, reinterpret_cast<const void*>(focused + state.off_actor_control_token), sizeof focus_token) ||
+         focus_token != user))) {
+        dst.fail_code = 9;
+        return;
+    }
+    dst.valid = 1;
+    dst.fail_code = 0;
+    dst.kind = kind;
+    dst.split = (focused != primary) ? 1 : 0;
+    dst.char_row = char_row;
+    dst.key = key;
+    dst.primary = primary;
+    dst.user = user;
+    dst.actor = focused;
+    dst.position[0] = pos[0];
+    dst.position[1] = pos[1];
+    dst.position[2] = pos[2];
+    dst.has_yaw = has_yaw ? 1 : 0;
+    dst.yaw_deg = yaw_deg;
+}
+
 void capture_actors(std::uintptr_t mgr) noexcept {
     std::uintptr_t reg = 0, arr = 0, controlled = 0;
     uint32_t count = 0, ctrl_key = 0, copied = 0;
@@ -1254,6 +1389,7 @@ void capture_actors(std::uintptr_t mgr) noexcept {
         fill_captured_actor(state.candidates[k].address, 0, false, state.staging.actors[copied++]);
     }
 
+    capture_focused_player(mgr, state.staging.focused);
     state.staging.sequence = state.sequence.fetch_add(1, std::memory_order_relaxed) + 1;
     state.staging.tick_ms = GetTickCount64();
     state.staging.manager = mgr;
@@ -1832,6 +1968,20 @@ bool install_snapshot(void*, std::string& error) {
         opt_off_of(cdal::ids::ActorComponents::Equipment, state.off_comp_equip) &&
         opt_off_of(cdal::ids::CommonEquipSlotActorComponent::ActiveSlotNameKey, state.off_equip_active_key) &&
         opt_off_of(cdal::ids::CommonEquipSlotActorComponent::ActiveSlotOccurrence, state.off_equip_active_occ);
+    (void)opt_addr_of(cdal::ids::pa::ClientEquipSlotActorComponent::vftable, state.vt_client_equip);
+    (void)opt_off_of(cdal::ids::ActorComponents::Equipment, state.off_comp_equip);
+    state.has_actor_control_token =
+        opt_off_of(cdal::ids::Actor::ControlToken, state.off_actor_control_token);
+    state.has_focused_ids =
+        opt_addr_of(cdal::ids::pa::ClientActorManager::vftable, state.vt_actor_mgr) &&
+        opt_addr_of(cdal::ids::pa::ClientUserActor::vftable, state.vt_client_user) &&
+        opt_addr_of(cdal::ids::pa::ClientTransformSyncActorComponent::vftable, state.vt_client_tsync) &&
+        opt_off_of(cdal::ids::ClientUserActor::ControlledActorOffset, state.off_user_controlled) &&
+        opt_off_of(cdal::ids::ClientTransformSyncActorComponent::Owner, state.off_tsync_owner) &&
+        opt_off_of(cdal::ids::CommonEquipSlotActorComponent::StorageOffset, state.off_equip_storage) &&
+        state.vt_client_child != 0 && state.vt_client_normal != 0 &&
+        state.vt_client_equip != 0 && state.off_comp_equip != 0 &&
+        state.has_char_row_off;
     if (state.def_name_in_entry) {
         state.off_def_name = static_cast<std::uintptr_t>(entry_name_val);
     }
@@ -1921,7 +2071,59 @@ void seh_read_weather_ctrl(WorldSnapshot& out) noexcept {
     out.weather_wind_speed = v[4];
 }
 
-bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& out, std::string& error) {
+bool verify_focus(std::uintptr_t mgr, const CapturedFocusedPlayer& focused, std::string& error) {
+    if (!focused.valid) {
+        switch (focused.fail_code) {
+        case 1: error = "focused player IDs unavailable on this build"; break;
+        case 2: error = "actor manager vtable differs"; break;
+        case 3: error = "focused character ownership not verified"; break;
+        case 4: error = "focused character class is not verified"; break;
+        case 5: error = "focused character equipment component unavailable"; break;
+        case 6: error = "focused character key unavailable"; break;
+        case 7: error = "focused character identity row unavailable"; break;
+        case 8: error = "focused character position unavailable"; break;
+        case 9: error = "focused character changed while reading"; break;
+        default: error = "focused character unavailable"; break;
+        }
+        return false;
+    }
+    // Live game-thread recheck: reject if a switch or teardown occurred since the snapshot capture.
+    constexpr std::uintptr_t kOffMgrUser = 0x58u;
+    constexpr std::uintptr_t kOffUserPrimaryChild = 0xD0u;
+    std::uintptr_t live_primary = 0, live_user = 0, live_d0 = 0, live_tok = 0, live_focused = 0;
+    std::uintptr_t live_comp = 0, live_status = 0;
+    uint32_t live_key = 0;
+    uint16_t live_row = 0xFFFFu;
+    if (!seh_copy(&live_primary, reinterpret_cast<const void*>(mgr + state.off_mgr_controlled), sizeof live_primary) ||
+        live_primary != focused.primary ||
+        !seh_copy(&live_user, reinterpret_cast<const void*>(mgr + kOffMgrUser), sizeof live_user) ||
+        live_user != focused.user ||
+        !seh_copy(&live_d0, reinterpret_cast<const void*>(live_user + kOffUserPrimaryChild), sizeof live_d0) ||
+        live_d0 != live_primary ||
+        (state.has_actor_control_token &&
+         (!seh_copy(&live_tok, reinterpret_cast<const void*>(live_primary + state.off_actor_control_token), sizeof live_tok) ||
+          live_tok != live_user)) ||
+        !seh_copy(&live_focused, reinterpret_cast<const void*>(live_user + state.off_user_controlled), sizeof live_focused) ||
+        live_focused != focused.actor ||
+        (focused.split && (!state.has_actor_control_token ||
+         !seh_copy(&live_tok, reinterpret_cast<const void*>(live_focused + state.off_actor_control_token), sizeof live_tok) ||
+         live_tok != live_user)) ||
+        !seh_copy(&live_key, reinterpret_cast<const void*>(live_focused + state.off_actor_key), sizeof live_key) ||
+        live_key != focused.key ||
+        !seh_copy(&live_comp, reinterpret_cast<const void*>(live_focused + state.off_actor_components), sizeof live_comp) ||
+        !valid_canonical_ptr(live_comp) ||
+        !seh_copy(&live_status, reinterpret_cast<const void*>(live_comp + state.off_comp_status), sizeof live_status) ||
+        !valid_canonical_ptr(live_status) ||
+        !seh_copy(&live_row, reinterpret_cast<const void*>(live_status + state.off_status_char_row), sizeof live_row) ||
+        live_row != focused.char_row) {
+        error = "focused character changed during read";
+        return false;
+    }
+    return true;
+}
+
+bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& out, std::string& error,
+                         bool follow_input = false) {
     out = {};
     if (!state.initialized) { error = "snapshot provider not installed"; return false; }
     CaptureBuffer copy{};
@@ -1933,6 +2135,14 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
     if (GetTickCount64() - copy.tick_ms > stale_snapshot_ms || !live_manager_matches(copy.manager)) {
         error = "actor snapshot is stale";
         return false;
+    }
+    if (follow_input) {
+        if (!verify_focus(copy.manager, copy.focused, error)) return false;
+        if (!focus_view::select(copy)) {
+            error = "unstable controlled character identity";
+            return false;
+        }
+        out.focus_split = copy.focused.split != 0;
     }
     const uint32_t cap = (std::min)(copy.copied_count, (std::min)(max_actors, max_captured_actors));
     out.sequence = copy.sequence;
@@ -2074,7 +2284,10 @@ bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& o
         }
         seh_read_weather_ctrl(out);
     }
-    return true;
+    return !follow_input || (live_manager_matches(copy.manager) && verify_focus(copy.manager, copy.focused, error));
+}
+bool snapshot_lua_world(void*, uint32_t limit, bool env, WorldSnapshot& out, std::string& error) {
+    return snapshot_world_impl(limit, env, out, error, true);
 }
 
 bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) {
@@ -2083,6 +2296,105 @@ bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string&
 
 bool snapshot_world_actors(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) {
     return snapshot_world_impl(max_actors, false, out, error);
+}
+
+bool snapshot_focused_player(void*, FocusedPlayerSnapshot& out, std::string& error) {
+    out = {};
+    if (!state.initialized) { error = "snapshot provider not installed"; return false; }
+    if (!state.has_focused_ids) { error = "focused player IDs unavailable on this build"; return false; }
+    uint64_t seq = 0, tick_ms = 0;
+    std::uintptr_t mgr = 0;
+    CapturedFocusedPlayer focused{};
+    {
+        SrwSharedGuard guard(state.lock);
+        seq = state.latest.sequence;
+        tick_ms = state.latest.tick_ms;
+        mgr = state.latest.manager;
+        focused = state.latest.focused;
+    }
+    if (!seq || !mgr) { error = "actor snapshot not captured yet"; return false; }
+    if (GetTickCount64() - tick_ms > stale_snapshot_ms || !live_manager_matches(mgr)) {
+        error = "focused character snapshot is stale";
+        return false;
+    }
+    if (!verify_focus(mgr, focused, error)) return false;
+    out.sequence = seq;
+    out.primary_actor = focused.primary;
+    out.actor = focused.actor;
+    out.key = focused.key;
+    out.character_row = focused.char_row;
+    out.position[0] = focused.position[0];
+    out.position[1] = focused.position[1];
+    out.position[2] = focused.position[2];
+    out.has_yaw = focused.has_yaw != 0;
+    out.yaw_deg = focused.yaw_deg;
+    out.kind = focused.kind;
+    out.split = focused.split != 0;
+
+    std::uintptr_t live_char_table = 0, live_text_pool = 0;
+    if (state.has_char_name_lookup && state.addr_char_table)
+        (void)seh_copy(&live_char_table, reinterpret_cast<const void*>(state.addr_char_table), sizeof live_char_table);
+    if (state.has_char_display_lookup && state.addr_text_pool)
+        (void)seh_copy(&live_text_pool, reinterpret_cast<const void*>(state.addr_text_pool), sizeof live_text_pool);
+    {
+        SrwExclusiveGuard guard(state.name_cache_lock);
+        if (state.cached_name_manager != mgr ||
+            state.cached_char_table != live_char_table ||
+            state.cached_text_pool != live_text_pool) {
+            state.char_name_cache.clear();
+            state.char_disp_cache.clear();
+            state.cached_name_manager = mgr;
+            state.cached_char_table = live_char_table;
+            state.cached_text_pool = live_text_pool;
+        }
+    }
+    if (state.has_char_name_lookup) {
+        std::string cname;
+        bool cached = false;
+        if (live_char_table) {
+            SrwSharedGuard guard(state.name_cache_lock);
+            auto it = state.char_name_cache.find(focused.char_row);
+            if (it != state.char_name_cache.end()) { cname = it->second; cached = true; }
+        }
+        if (!cached) {
+            (void)seh_read_character_name(focused.char_row, cname);
+            if (live_char_table) {
+                SrwExclusiveGuard guard(state.name_cache_lock);
+                if (state.cached_name_manager == mgr && state.cached_char_table == live_char_table &&
+                    state.char_name_cache.size() < 4096) {
+                    state.char_name_cache.emplace(focused.char_row, cname);
+                }
+            }
+        }
+        if (!cname.empty()) {
+            out.has_character_name = true;
+            out.character_name = std::move(cname);
+        }
+    }
+    if (state.has_char_display_lookup) {
+        std::string dname;
+        bool cached = false;
+        if (live_char_table && live_text_pool) {
+            SrwSharedGuard guard(state.name_cache_lock);
+            auto it = state.char_disp_cache.find(focused.char_row);
+            if (it != state.char_disp_cache.end()) { dname = it->second; cached = true; }
+        }
+        if (!cached) {
+            (void)seh_read_character_display_name(focused.char_row, dname);
+            if (live_char_table && live_text_pool) {
+                SrwExclusiveGuard guard(state.name_cache_lock);
+                if (state.cached_name_manager == mgr && state.cached_char_table == live_char_table &&
+                    state.cached_text_pool == live_text_pool && state.char_disp_cache.size() < 4096) {
+                    state.char_disp_cache.emplace(focused.char_row, dname);
+                }
+            }
+        }
+        if (!dname.empty()) {
+            out.has_display_name = true;
+            out.display_name = std::move(dname);
+        }
+    }
+    return true;
 }
 
 bool snapshot_stat(void*, std::uintptr_t actor, uint32_t stat_id, StatSnapshot& out, std::string& error) {
@@ -2147,6 +2459,10 @@ bool read_map_marker(void*, MapMarkerSnapshot& out, std::string& error) {
 }
 
 void reset_map_marker(void*) {
+    {
+        SrwExclusiveGuard guard(state.lock);
+        state.latest.focused = {};
+    }
     {
         SrwExclusiveGuard guard(state.marker_lock);
         state.marker_valid = false;
@@ -19392,6 +19708,8 @@ Requirements cdal_requirements() {
     out.install_snapshot = snapshot_provider::install_snapshot;
     out.snapshot_world = snapshot_provider::snapshot_world;
     out.snapshot_world_actors = snapshot_provider::snapshot_world_actors;
+    out.snapshot_lua_world = snapshot_provider::snapshot_lua_world;
+    out.snapshot_focused_player = snapshot_provider::snapshot_focused_player;
     out.snapshot_stat = snapshot_provider::snapshot_stat;
     out.read_map_marker = snapshot_provider::read_map_marker;
     out.reset_map_marker = snapshot_provider::reset_map_marker;

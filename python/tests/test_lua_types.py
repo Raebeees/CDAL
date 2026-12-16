@@ -93,6 +93,7 @@ MODULE_FIELDS = {
     "player_position": ["function game.player_position("],
     "camera_position": ["function game.camera_position("],
     "player_state": ["function game.player_state("],
+    "focused_player": ["function game.focused_player("],
     "item_name": ["function game.item_name("],
     "item_display_name": ["function game.item_display_name("],
     "item_info": ["function game.item_info("],
@@ -834,6 +835,7 @@ EVENT_CLASSES = {
     "movie_after": "BsxMovieAfterEvent", "battle_state_after": "BsxBattleStateEvent",
     "hit": "BsxHitEvent", "death": "BsxDeathEvent", "revive": "BsxReviveEvent",
     "zone_changed": "BsxZoneChangedEvent", "weather_changed": "BsxWeatherChangedEvent",
+    "character_changed": "BsxCharacterChangedEvent",
     "fishing_result": "BsxFishingResultEvent", "loot_pickup": "BsxLootPickupEvent",
     "skill_learned": "BsxSkillLearnedEvent", "skill_reset": "BsxSkillResetEvent",
     "pet_summoned": "BsxPetSummonedEvent", "quest_dialogue": "BsxQuestDialogueEvent",
@@ -915,6 +917,7 @@ def test_snapshot_fields_match_source():
         section(reads, "int game_position(", "\nint stats_read("),
         section(reads, "int stats_read(", "\nint game_in_cutscene("),
         section(reads, "int game_player_state(", "\n    return 1;\n}"),
+        section(reads, "int game_focused_player(", "\n    return 1;\n}"),
     ]
     assert payload_counts(reads) == sum((payload_counts(part) for part in read_sections), start=payload_counts(""))
     for cls, start, end in [
@@ -930,6 +933,11 @@ def test_snapshot_fields_match_source():
         assert class_fields(meta, cls) == literal_fields(section(reads, start, end))
     actors_fields = class_fields(meta, "BsxActorSnapshot") | (class_fields(meta, "BsxActorList") - {"[integer]"})
     assert actors_fields == literal_fields(section(reads, "int game_actors(", "\nint actors_screen_bounds("))
+    focused = section(reads, "int game_focused_player(", "\n    return 1;\n}")
+    outer, position_builder = focused.split("lua_createtable(L, 0, (fp.has_yaw")
+    nested, position_key = position_builder.split('lua_setfield(L, -2, "position");')
+    assert class_fields(meta, "BsxPosition") == literal_fields(nested)
+    assert class_fields(meta, "BsxFocusedPlayer") == literal_fields(outer + position_key) | {"position"}
     position = section(source("position_helpers.inc"), "int position_result(", "\nint game_player_position(")
     assert class_fields(meta, "BsxPosition") == literal_fields(position)
     assert payload_counts(source("position_helpers.inc")) == payload_counts(position)

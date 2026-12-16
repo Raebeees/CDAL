@@ -56,6 +56,25 @@ int position_result(lua_State* L, const double (&position)[3], const double* yaw
 int game_player_position(lua_State* L) {
     auto& s = script(L);
     Walk w(s);
+    if (s.owner.requirements.snapshot_lua_world) {
+        uint32_t build = 0;
+        if (!w.build(build)) return w.result(L, 0);
+        std::string reason;
+        if (!snapshot_ready(s, false, "controlled position requires SnapshotProvider=1", reason))
+            return failure(L, reason.c_str());
+        WorldSnapshot view;
+        bool ok = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            ok = lua_view(s, 1, false, view, reason);
+        }
+        if (!ok) return failure(L, reason.c_str());
+        if (view.actors.empty() || !view.actors[0].controlled || !view.actors[0].has_position ||
+            view.actors[0].address != view.controlled || view.actors[0].key != view.controlled_key)
+            return failure(L, "focused position unavailable");
+        const auto& actor = view.actors.front();
+        return position_result(L, actor.position, actor.has_yaw ? &actor.yaw_deg : nullptr);
+    }
     double position[3]{}, yaw_deg = 0.0;
     bool has_yaw = false;
     const char* fail_msg = nullptr;

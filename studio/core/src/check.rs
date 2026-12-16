@@ -1360,6 +1360,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let uses_action_snapshot = action_helpers.iter().any(|name| lua_text.contains(name));
     let uses_snap = uses_action_snapshot || lua_text.contains("game.actors")
         || lua_text.contains("game.player_state")
+        || lua_text.contains("game.focused_player")
+        || lua_text.contains("character_changed")
         || lua_text.contains("game.stats.read")
         || lua_text.contains("game.position")
         || lua_text.contains("game.player_position")

@@ -20,6 +20,7 @@ public:
         std::function<bool(bsx_plugin*)> alive;
         std::function<bool(bsx_plugin*)> loading;      // still initializing (!ready && !callbacks_off)
         std::function<bool(bsx_plugin*, void (*)(void*), void*)> invoke;
+        bool trace{false};                             // [BSX] CoSaveTrace=1 opt-in diagnostics
     };
     explicit CoSave(Options);
     ~CoSave();
@@ -73,6 +74,7 @@ private:
     void worker();
     void run(Job&);
     void log(const std::string&) noexcept;
+    void trace_log(const std::string&) noexcept;
     bool on_thread() const;
     static CoSave* instance_;
     Options options_;
@@ -89,6 +91,7 @@ private:
     std::uint64_t next_handle_{}, token_{1}, saved_generation_{}, key_{};
     std::uint32_t slot_{UINT32_MAX};
     bool queued_{}, accepted_{}, load_job_{}, loaded_{}, world_{}, active_{}, reset_pending_{};
+    bool unresolved_save_{};
     unsigned read_mask_{};
     cosave::Target pending_target_, active_target_;
     std::shared_ptr<cosave::Pair> pending_pair_;

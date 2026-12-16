@@ -1,4 +1,5 @@
 #include "host_internal.hpp"
+#include "focus_view.hpp"
 #include "adapter_decode.hpp"
 #include "action_reader.hpp"
 #include "audio_banks.hpp"
@@ -112,6 +113,23 @@ struct HostTestAccess {
                 lua_getglobal(state, "game"); lua_getfield(state, -1, "stats"); lua_getfield(state, -1, "add");
                 lua_pushinteger(state, 0); lua_pushinteger(state, 1000); lua_call(state, 2, 2);
                 *result = lua_isnil(state, -2) && std::string(lua_tostring(state, -1)) == "changes require the game thread";
+                return 0;
+            };
+            if (lua_cpcall(L, probe, &refused) != 0) refused = false;
+            lua_settop(L, 0);
+        });
+        worker.join(); return refused;
+    }
+    static bool wrong_focused_thread(Host& host) {
+        auto* L = host.impl_->scripts.front()->L;
+        bool refused = false;
+        std::thread worker([&] {
+            const auto probe = [](lua_State* state) -> int {
+                auto* result = static_cast<bool*>(lua_touserdata(state, 1));
+                lua_settop(state, 0);
+                lua_getglobal(state, "game"); lua_getfield(state, -1, "focused_player");
+                lua_call(state, 0, 2);
+                *result = lua_isnil(state, -2) && std::string(lua_tostring(state, -1)) == "snapshot reads require the game thread";
                 return 0;
             };
             if (lua_cpcall(L, probe, &refused) != 0) refused = false;
@@ -1875,6 +1893,8 @@ int main(int argc, char** argv) {
         else if (which == "definition_browse") definition_browse(root);
         else if (which == "scope_reads") scope_reads(root);
         else if (which == "snapshot_provider") snapshot_provider_test(root);
+        else if (which == "focused_player") focused_player_test(root);
+        else if (which == "character_changed") character_changed_test(root);
         else if (which == "server_commands") server_commands_test(root);
         else if (which == "world_service") world_service_test(root);
         else if (which == "api4") api4_test(root);
