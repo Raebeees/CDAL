@@ -954,3 +954,5 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `-UninstallCdal -Yes` | Removing CDAL and BSX; `-DeleteUserFiles` also deletes BSX scripts and settings |
 
 `-UninstallCdal` removes files by name, from the list in `Get-InstalledFiles`. **A file that CDAL, BSX or a release zip newly writes has to be added there**, or an uninstall leaves it behind. `-Uninstall` is something else: it only turns the automatic update off. `CDAL\bsx-release.json` records the SHA-256 of the BSX files this tool installed or confirmed, so a run that has nothing to do doesn't download the BSX zip. `tests/powershell/updater.Tests.ps1` covers all of this offline.
+
+`studio/core/src/installer.rs` runs this script and reads these lines, for `cdal-studio install` and `uninstall`. It uses the game's own `update-data.ps1` when that has every option Studio needs, and otherwise the copy built into Studio, so **rebuild Studio after changing the script**. Studio never installs over an ASI loader: `studio/core/src/loader.rs` adds the official Ultimate ASI Loader as `winmm.dll` only when the game has none and that name is free, after checking its SHA-256.

@@ -20,7 +20,7 @@ LIMITS = {
     "REQUEST_IDS.md": 1750,
     "QUICKSTART.md": 2900,
     "PACKS.md": 4000,
-    "STUDIO.md": 6000,  # raised from 5900 (+100) for Last game run view and cdal-studio last-run
+    "STUDIO.md": 6080,  # raised from 6000 (+80) for the status, install and uninstall commands and the loader check
     "MOD_AUTHORS.md": 5500,  # raised from 5200 (+300) for gradual MinHook migration, rollback, and read_original guidance
 }
 

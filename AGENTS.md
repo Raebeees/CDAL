@@ -40,7 +40,7 @@ For quests, read [the focused character](bsx/lua/GAME_READS.md#focused-character
 | [docs/guides/ENROLL.md](docs/guides/ENROLL.md) | Enrolling the finished mod, so its status after each game patch is tracked. |
 | [docs/guides/GAME_UPDATES.md](docs/guides/GAME_UPDATES.md) | What to tell the author about game updates and staged Patch Day updates (quarantined `none` IDs): players run `Update CDAL.cmd`, and the author does nothing unless the mod has a site pack or uses a retired ID ([helping on Patch Day](CONTRIBUTING.md#helping-on-patch-day)). |
 | [docs/pitfalls/README.md](docs/pitfalls/README.md) | What has gone wrong before, and the fix: an address right while the layout behind it moved, wrong matches after a patch, clashes with other mods. Check the IDs the mod uses against it. |
-| [docs/guides/STUDIO.md](docs/guides/STUDIO.md) | CDAL Studio (Public Beta): desktop workbench for `.asi` porting, BSX Lua / `tweaks.json` v6 / Visual Flow authoring, and Live Game Inspector, plus the `cdal-studio` CLI (`scan`, `plan`, `setup`, `todo`, `check`, `build`, `enroll`, `ids`, `doctor`, `inspect`, `fetch`, `mcp`, with `--json`). |
+| [docs/guides/STUDIO.md](docs/guides/STUDIO.md) | CDAL Studio (Public Beta): desktop workbench for `.asi` porting, BSX Lua / `tweaks.json` v6 / Visual Flow authoring, and Live Game Inspector, plus the `cdal-studio` CLI (`scan`, `plan`, `setup`, `todo`, `check`, `build`, `enroll`, `ids`, `doctor`, `inspect`, `fetch`, `mcp`, `status`, `install`, `uninstall`, with `--json`). |
 
 The SDK zip (`CDAL-SDK-<version>.zip` on the releases page) contains all of these, plus `lib/cdal.lib` and `lib/cdal.dll`. If you only have the SDK, paths are the same relative to its root.
 

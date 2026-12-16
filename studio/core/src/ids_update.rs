@@ -292,6 +292,26 @@ fn get(url: &str, accept: &str, token: Option<&str>, out: &Path) -> Result<(), F
     }))
 }
 
+/// One public file or GitHub API answer, downloaded into memory through a file in the temp folder. Uses the
+/// author's GitHub sign-in for the API when there is one, and goes on without it when GitHub refuses it.
+pub(crate) fn fetch_bytes(url: &str, accept: &str) -> Result<Vec<u8>, String> {
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = std::env::temp_dir().join(format!("cdal-studio-{}-{n}.part", std::process::id()));
+    let auth = if url.starts_with("https://api.github.com/") { sign_in() } else { SignIn::NoCli };
+    let mut r = get(url, accept, auth.token(), &tmp);
+    if auth.token().is_some() && matches!(r, Err(Fail::Http(401 | 403 | 404, _))) {
+        r = get(url, accept, None, &tmp);
+    }
+    let body = match r {
+        Ok(()) => std::fs::read(&tmp).map_err(|e| e.to_string()),
+        Err(Fail::Said(why)) => Err(why),
+        Err(Fail::Http(_, why)) => Err(tr("GitHub didn't answer ({why}). Try again later.", &[("why", why)])),
+    };
+    let _ = std::fs::remove_file(&tmp);
+    body
+}
+
 /// The GitHub account a token belongs to, to name it when GitHub refuses it.
 fn account(token: &str, dir: &Path) -> Option<String> {
     let tmp = dir.join("user.json.part");
@@ -333,7 +353,7 @@ fn explain(code: u16, why: String, auth: &SignIn, account: Option<String>) -> St
     }
 }
 
-fn sha256_hex(bytes: &[u8]) -> String {
+pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 

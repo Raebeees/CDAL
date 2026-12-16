@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 86d360e2 -->
+<!-- translated from STUDIO.md @ eef89ca1 -->
 # CDAL Studio: 창 하나에서 모드 포팅하거나 시작하기
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -71,7 +71,7 @@ Studio는 아무것도 묻지 않고 컴퓨터를 검사해요:
 
 - **게임.** Steam으로 `CrimsonDesert.exe`를 찾고, 파일 자체에서 게임 빌드(예: `1.0.0.3576`)와 읽은 폴더를 알려 줘요. 이건 디스크에 있는 빌드예요: Steam이 게임 업데이트를 아직 설치하지 않았다면 이전 빌드이고, Studio는 자기가 아는 더 새 빌드를 알려 줘요. 내 Studio가 만들어진 뒤에 나온 빌드는 게임 안의 CDAL 데이터로 이름을 알려 줘요. 그 데이터는 `Update CDAL.cmd`가 최신으로 유지해요. Steam에서 게임이 여러 폴더에 있으면 Studio는 첫 번째를 읽고 전부 보여 줘요. 실제로 플레이하는 `bin64`를 고르세요.
 - **CDAL.** `cdal.dll`이 설치되어 있고 `CDAL/` 데이터가 이 게임 빌드를 정확히 다루는지 검사해요. `cdal.dll` 버전을 Studio가 만들어질 때의 CDAL 릴리스와 비교해요: 더 오래됐으면 경고와 업데이트 방법을 보여 주고(`bin64\CDAL`에서 `Update CDAL.cmd`를 실행하고 `Y`로 답하거나, 최신 `CDAL-<version>.zip`을 직접 `bin64`에 압축 해제하세요. 0.7.0 이전의 `Update CDAL.cmd`라면 직접 해야 해요), 더 새로우면 그렇다고 적어 줘요.
-- **ASI 로더와 BSX.** 설치되어 있는지 확인해요(BSX는 BSX 플러그인과 Lua 스크립트에 필요하며, BSX 플러그인이 없거나 게임 빌드에 검증된 BSX 훅이 없으면 경고해요). 이 페이지의 **BSX 설정**에서 `[BSX]` / `[Lua]` / `[Overlay]` INI 옵션(`Delay` 0-3600초, `Gamepad`, `UncheckedBuild` 포함, 툴팁 제공)을 바꿀 수 있으며, 대부분은 게임 재시작이 필요해요.
+- **ASI 로더와 BSX.** 설치되어 있는지 확인해요. 로더는 파일 안의 이름으로 알아보고, `bin64`의 모드를 로드하지 못하게 하는 설정이 있으면 알려 줘요(BSX는 BSX 플러그인과 Lua 스크립트에 필요하며, BSX 플러그인이 없거나 게임 빌드에 검증된 BSX 훅이 없으면 경고해요). 이 페이지의 **BSX 설정**에서 `[BSX]` / `[Lua]` / `[Overlay]` INI 옵션(`Delay` 0-3600초, `Gamepad`, `UncheckedBuild` 포함, 툴팁 제공)을 바꿀 수 있으며, 대부분은 게임 재시작이 필요해요.
 - **CDAL SDK.** 압축을 푼 `CDAL-SDK-<version>.zip`이에요. 새 C++ 프로젝트와 BSX 프로젝트는 헤더와 `cdal.lib` 때문에 SDK가 필요해요. Studio는 SDK 버전을 읽고, Studio가 아는 CDAL보다 오래됐거나 게임의 `cdal.dll`보다 새로우면 경고해요(새로우면 테스트할 수 없는 기능에 맞춰 빌드하게 돼요).
 - **어디에 무엇이 있는지.** SDK의 파일이 `bin64`에 있거나, 고른 SDK 폴더가 게임 폴더 안에 있거나, Studio 자체가 거기 설치되어 있으면 경고해요. 홈에도 **보여 주세요**와 함께 나와요.
 - **Studio의 ID 목록.** Studio는 빌드될 때의 CDAL ID 목록을 갖고 있고, 하루에 한 번 GitHub에 있는 CDAL 데이터 릴리스에서 최신 목록을 알아서 받아 와요(**설정 > ID 카탈로그 > GitHub에서 업데이트**를 누르면 바로 받아 와요). GitHub가 익명 요청을 제한하면 Studio가 이유를 알려 주며, [GitHub CLI](https://cli.github.com)로 로그인할 수 있어요. CDAL 데이터가 그 목록이 모르는 게임 빌드를 다루면 Studio가 그렇게 알려 줘요. 최신 SDK를 골라도 돼요: Studio가 다시 시작하지 않아도 SDK의 더 새 목록을 알아서 써요.
@@ -266,6 +266,9 @@ Studio는 문제가 생긴 화면에서 무엇이 실패했고 다음에 무엇�
 
 ```
 cdal-studio doctor                         게임을 찾고 CDAL, 그 데이터, ASI 로더, BSX를 검사
+cdal-studio status                         설치된 것, 나온 것, 다음에 할 일
+cdal-studio install --bsx --loader         CDAL, BSX, ASI 로더를 설치하거나 업데이트(--bsx, --loader는 선택)
+cdal-studio uninstall --yes                CDAL과 BSX 제거(스크립트, 설정, 다른 모드, 로더는 유지)
 cdal-studio ids apply stat delta           ID 검색. ID 번호를 넣으면 그 ID 전체를 보여 줌
 cdal-studio scan <mod source> -o scan.md   포트 스캔 (port-scan과 같은 보고서)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

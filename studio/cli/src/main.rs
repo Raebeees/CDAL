@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use studio_core::catalog::{Catalog, Filter};
 use studio_core::doctor::State;
-use studio_core::{autoport, bsx_config, build, check, doctor, enroll, features, hookslog, lastrun, mcp, plan, scaffold, scan};
+use studio_core::{autoport, bsx_config, build, check, doctor, enroll, features, hookslog, installer, lastrun, loader, mcp, plan, scaffold, scan, status};
 
 const HELP: &str = "cdal-studio: onboarding and checks for CDAL mod authors
 
@@ -15,6 +15,18 @@ Commands:
   doctor                 Find the game and check CDAL, its data, the ASI loader and BSX
       --game <bin64>       the game folder, if Steam doesn't know it
       --sdk <folder>       the unzipped CDAL SDK
+  status                 What a player has installed, what is out, and the one thing to do next
+      --game <bin64>       the game folder, if Steam doesn't know it
+      --offline            ask neither the CDAL Hub nor GitHub
+  install                Install or update CDAL and its data, and BSX when it is installed (as Update CDAL.cmd does)
+      --bsx                install BSX too
+      --loader             also install Ultimate ASI Loader as winmm.dll, when the game has no ASI loader
+      --repair             download the data again and put back missing or changed files
+      --game <bin64>       the game folder, if Steam doesn't know it
+  uninstall              Remove CDAL and BSX; the ASI loader, other mods, and your scripts and settings stay
+      --yes                required: go ahead
+      --delete-user-files  also delete BSX scripts and settings
+      --game <bin64>       the game folder, if Steam doesn't know it
   ids [words...]         Search the CDAL IDs (an ID number shows that ID in full)
       --kind <k>           function, code, data, vtable or offset
       --area <a>           an area such as items or stats
@@ -131,7 +143,9 @@ impl Args {
                 "--install" => a.install = true,
                 "--allow-deploy" => a.allow_deploy = true,
                 "--code" => a.flags.push(("--code".into(), String::new())),
-                "--public-ids" => a.flags.push(("--public-ids".into(), String::new())),
+                f @ ("--public-ids" | "--offline" | "--bsx" | "--loader" | "--repair" | "--yes" | "--delete-user-files") => {
+                    a.flags.push((f.into(), String::new()))
+                }
                 "-h" | "--help" => a.cmd = "help".into(),
                 f if takes_value.contains(&f) => {
                     let v = it.next().ok_or_else(|| format!("{f} needs a value"))?;
@@ -177,6 +191,67 @@ fn print_json<T: serde::Serialize>(v: &T) {
     println!("{}", serde_json::to_string_pretty(v).unwrap());
 }
 
+/// The one game to change. With several copies, the player has to say which.
+fn game_to_change(a: &Args) -> Result<PathBuf, String> {
+    if let Some(g) = a.get("--game") {
+        return Ok(doctor::normalize_game_path(Path::new(g)));
+    }
+    let found = doctor::find_games();
+    match &found[..] {
+        [one] => Ok(one.clone()),
+        [] => Err("didn't find the game; pass --game <bin64>".into()),
+        _ => {
+            let list: Vec<String> = found.iter().map(|f| f.display().to_string()).collect();
+            Err(format!("Steam has the game in more than one folder; pass --game with one of: {}", list.join("; ")))
+        }
+    }
+}
+
+/// Runs the updater and prints its steps to stderr and how it ended to stdout.
+fn run_updater(a: &Args, bin: &Path, action: installer::Action) -> Result<ExitCode, String> {
+    let o = installer::run(bin, action, |s| eprintln!("{} {}", s.step, s.detail))?;
+    if a.json {
+        print_json(&o);
+    } else {
+        let why = if o.reason.is_empty() { String::new() } else { format!(" ({})", o.reason) };
+        println!("{}{why}", o.status);
+        if !o.changed.is_empty() {
+            println!("changed: {}", o.changed.join(", "));
+        }
+        if !o.message.is_empty() {
+            println!("{}", o.message);
+        }
+        for k in &o.kept {
+            println!("kept: {k}");
+        }
+    }
+    Ok(ExitCode::from(o.code.clamp(0, 255) as u8))
+}
+
+fn print_status(s: &status::Status) {
+    let yes = |b: bool| if b { "yes" } else { "no" };
+    if let Some(l) = &s.local {
+        println!("Game       {} ({})", l.game_build.as_deref().unwrap_or("unknown build"), l.bin64);
+        println!("Running    {}", yes(l.game_running));
+        println!("CDAL       {}", if l.cdal_installed { l.cdal.as_deref().unwrap_or("installed") } else { "not installed" });
+        println!("Data       {}", if l.data_matches { "for this game build" } else { "none for this game build" });
+        let on = |b: bool, n: &str| if b { format!(" + {n}") } else { String::new() };
+        let bsx = format!("installed{}{}", on(l.bsx_lua, "Lua"), on(l.bsx_overlay, "Overlay"));
+        println!("BSX        {}", if l.bsx { bsx.as_str() } else { "not installed" });
+        println!("Auto data  {}", if l.auto_update { "on" } else { "off" });
+    }
+    if let Some(l) = &s.loader {
+        println!("ASI loader {}{}{}", l.detail, if l.fix.is_empty() { "" } else { " " }, l.fix);
+    }
+    if let Some(o) = &s.online {
+        println!("Online     newest CDAL {}; data for this game build: {}", o.newest.as_deref().unwrap_or("unknown"), o.data);
+        if let Some(e) = &o.error {
+            println!("           {e}");
+        }
+    }
+    println!("Next       {}", serde_json::to_value(s.next).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default());
+}
+
 fn write(path: &Path, text: &str) -> Result<(), String> {
     std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))?;
     eprintln!("wrote {}", path.display());
@@ -213,6 +288,33 @@ fn run(a: &Args) -> Result<ExitCode, String> {
             }
             let bad = r.checks.iter().any(|c| c.state == State::Fail);
             Ok(if bad { ExitCode::from(1) } else { ExitCode::SUCCESS })
+        }
+        "status" => {
+            let s = status::read(a.get("--game").map(Path::new), a.get("--offline").is_none());
+            if a.json {
+                print_json(&s);
+            } else {
+                print_status(&s);
+            }
+            Ok(if s.next == status::Next::ChooseGame { ExitCode::from(1) } else { ExitCode::SUCCESS })
+        }
+        "install" => {
+            let bin = game_to_change(a)?;
+            let bsx = a.get("--bsx").is_some();
+            if a.get("--loader").is_some() {
+                eprintln!("{}", loader::install(&bin)?.detail);
+            }
+            let repair = a.get("--repair").is_some();
+            run_updater(a, &bin, if repair { installer::Action::Repair { bsx } } else { installer::Action::Install { bsx } })
+        }
+        "uninstall" => {
+            let bin = game_to_change(a)?;
+            let delete_user_files = a.get("--delete-user-files").is_some();
+            if a.get("--yes").is_none() {
+                let also = if delete_user_files { ", and your BSX scripts and settings" } else { "" };
+                return Err(format!("this removes CDAL and BSX from {}{also}. Add --yes to go ahead", bin.display()));
+            }
+            run_updater(a, &bin, installer::Action::Uninstall { delete_user_files })
         }
         "ids" => {
             let q = a.pos.join(" ");

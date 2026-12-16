@@ -1959,7 +1959,7 @@ fn sanitize_zip_parts(raw_name: &str) -> Result<Option<Vec<String>>> {
     }
 }
 
-fn read_zip_entries(raw: &[u8]) -> Result<Vec<(Vec<String>, Vec<u8>)>> {
+pub(crate) fn read_zip_entries(raw: &[u8]) -> Result<Vec<(Vec<String>, Vec<u8>)>> {
     use std::io::Read;
     const MAX_ENTRIES: usize = 256;
     const MAX_TOTAL_BYTES: usize = 32 * 1024 * 1024;
