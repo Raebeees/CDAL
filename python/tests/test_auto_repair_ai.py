@@ -272,7 +272,8 @@ def repo(tmp_path, monkeypatch, pack_images):
     monkeypatch.setenv("TEMP", str(tmp_path / "temp"))
     (tmp_path / "temp").mkdir()
     for k in ("CDAL_BUILD", "CDAL_REPAIR_QUEUE", "CDAL_PREVIOUS_BUILD", "CDAL_REPAIR_BRANCH", "CDAL_REPAIR_PR",
-              "CDAL_NEW_IMAGE", "CDAL_PREVIOUS_IMAGE", "CDAL_REPO", "CDAL_NATIVE_RESOLVER", "CDAL_PREVIEW_DIR"):
+              "CDAL_NEW_IMAGE", "CDAL_PREVIOUS_IMAGE", "CDAL_REPO", "CDAL_NATIVE_RESOLVER", "CDAL_PREVIEW_DIR",
+              "CDAL_REPAIR_ENGINE", "CDAL_REPAIR_MODEL", "CDAL_REPAIR_EFFORT", "CDAL_AGY_BIN", "CDAL_CLAUDE_BIN"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", GUARD], ".")])
     monkeypatch.setattr(ar, "native_resolver", lambda repo: None)
@@ -518,17 +519,63 @@ def test_the_gate_tests_run_in_a_python_with_pytest(monkeypatch):
 
 # --- Defaults, the tier summary, --min-mods and the cost of a resumed call ---------------------------------
 
-def test_defaults_are_tier_0_one_worker_and_sonnet_only_with_workers():
+def test_defaults_are_tier_0_one_worker_and_agy_default_models(monkeypatch):
+    for k in ("CDAL_REPAIR_ENGINE", "CDAL_REPAIR_MODEL", "CDAL_REPAIR_EFFORT"):
+        monkeypatch.delenv(k, raising=False)
     a = ar.parse(["--build", NEW, "--repo", "/tmp"])
-    assert (a.max_tier, a.enrolled_only, a.workers, a.min_mods, a.model) == (0, False, 1, 0, None)
+    assert (a.engine, a.max_tier, a.enrolled_only, a.workers, a.min_mods, a.model) == (
+        "agy", 0, False, 1, 0, "gemini-4-neon-xhigh")
     assert ar.parse(["--build", NEW, "--repo", "/tmp", "--enrolled-only"]).enrolled_only is True
     b = ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3"])
-    assert (b.workers, b.model) == (3, "sonnet")
-    assert ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3", "--model", "opus"]).model == "opus"
+    assert (b.engine, b.workers, b.model) == ("agy", 3, "gemini-4-neon-high")
+    assert ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3", "--model", "gemini-4-carbon-high"]).model == "gemini-4-carbon-high"
+    c = ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude"])
+    assert (c.engine, c.workers, c.model) == ("claude", 1, None)
+    d = ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude", "--workers", "3"])
+    assert (d.engine, d.workers, d.model) == ("claude", 3, "sonnet")
+    assert ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude", "--workers", "3", "--model", "opus"]).model == "opus"
+    # Passing --claude-bin explicitly selects claude when --engine and CDAL_REPAIR_ENGINE are unset.
+    e = ar.parse(["--build", NEW, "--repo", "/tmp", "--claude-bin", "/tmp/claude.py"])
+    assert (e.engine, e.model) == ("claude", None)
+    monkeypatch.setenv("CDAL_REPAIR_ENGINE", "claude")
+    assert ar.parse(["--build", NEW, "--repo", "/tmp"]).engine == "claude"
     with pytest.raises(SystemExit):
         ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "11"])
     assert "Bash(" + sys.executable + " *)" in ar.CLAUDE_TOOLS
     assert not {"Edit", "Write"} & set(ar.RESEARCH_TOOLS)
+
+
+def test_agy_output_is_read_for_limits_and_tokens():
+    p = ar.Agy._parse
+    stream = "\n".join([
+        json.dumps({"event": "init", "conversation_id": "conv-1", "init": {"cwd": "/tmp"}}),
+        json.dumps({"event": "result", "result": {
+            "conversation_id": "conv-1", "status": "SUCCESS", "response": "done",
+            "usage": {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120}}}),
+    ])
+    ok = p(0, stream, "")
+    assert ok.limit is None and ok.session == "conv-1" and ok.tokens == 120 and ok.text == "done"
+    err = json.dumps({"event": "result", "result": {
+        "conversation_id": "conv-2", "status": "ERROR", "response": "", "error": "RESOURCE_EXHAUSTED: quota hit"}})
+    assert p(1, err, "").limit.startswith("usage or rate limit")
+    assert p(1, "", "429 too many requests").limit.startswith("usage or rate limit")
+    assert p(2, "", "something else broke").limit.startswith("agy failed")
+
+
+def test_agy_is_found_where_the_installer_keeps_it(tmp_path, monkeypatch):
+    monkeypatch.delenv("CDAL_AGY_BIN", raising=False)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setattr(ar.Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    assert ar.find_bundled_agy() is None
+    d = tmp_path / "agy" / "bin"
+    d.mkdir(parents=True)
+    exe = d / "agy.exe"
+    exe.write_text("")
+    assert ar.find_bundled_agy() == str(exe)
+    custom = tmp_path / "custom-agy.exe"
+    custom.write_text("")
+    monkeypatch.setenv("CDAL_AGY_BIN", str(custom))
+    assert ar.find_bundled_agy() == str(custom)
 
 
 def test_min_mods_leaves_out_rarely_used_ids_but_never_tier_0(tmp_path):
@@ -869,3 +916,113 @@ def test_ci_research_rejects_stale_tree_or_data_and_cancellation(repo, monkeypat
     with pytest.raises(RuntimeError, match="cancelled"):
         patch_preview.load_result(folder, request, "tree-a", [], 1)
     assert not research_calls(repo) and not remote_log(repo)
+
+
+FAKE_AGY = textwrap.dedent('''
+    import json, os, re, sys
+    from pathlib import Path
+    if "--help" in sys.argv:
+        print("Usage of agy.exe:\\n  --add-dir\\n  --conversation\\n  --disable-slash-commands\\n  --effort\\n"
+              "  --input-format\\n  --model\\n  --output-format\\n  --print-timeout\\n  --settings\\n\\n"
+              "Available subcommands:\\n  login   Sign in\\n")
+        sys.exit(0)
+    if sys.argv[1:3] == ["login", "--status"]:
+        if os.environ.get("FAKE_AGY_LOGGED_OUT"):
+            print("Not signed in.", file=sys.stderr)
+            sys.exit(1)
+        print("Signed in as test@example.invalid (Google OAuth).")
+        sys.exit(0)
+    raw = sys.stdin.read().strip()
+    msg = json.loads(raw)
+    assert msg["event"] == "user"
+    prompt = msg["message"]["content"]
+    settings = None
+    if "--settings" in sys.argv:
+        settings = json.loads(Path(sys.argv[sys.argv.index("--settings") + 1]).read_text(encoding="utf-8"))
+    state = Path(os.environ["FAKE_STATE"])
+    calls = json.loads(state.read_text()) if state.exists() else []
+    calls.append({"argv": sys.argv[1:], "cwd": os.getcwd(), "settings": settings, "prompt": prompt[:200]})
+    state.write_text(json.dumps(calls))
+    mode = os.environ["FAKE_MODE"].split(",")[min(len(calls) - 1, len(os.environ["FAKE_MODE"].split(",")) - 1)]
+    resumed = "--conversation" in sys.argv
+    if mode == "research":
+        m = re.search(r"is (\\S+manifest\\.json)", prompt)
+        o = re.search(r"proposal file is (\\S+proposals\\.json)", prompt) or re.search(r"Write (\\S+proposals\\.json) again", prompt)
+        plan = {int(k): v for k, v in json.loads(os.environ["FAKE_PLAN"]).items()}
+        ids = [q["id"] for q in json.loads(Path(m.group(1)).read_text())] if m else []
+        rows = [dict(plan.get(i, {"action": "leave"}), id=i) for i in ids]
+        Path(o.group(1)).write_text(json.dumps(rows))
+    else:
+        m = re.search(r"is (\\S+manifest\\.json)", prompt)
+        if m:
+            state.with_suffix(".manifest").write_text(m.group(1))
+        man = json.loads(Path(state.with_suffix(".manifest").read_text()).read_text())
+        bf = Path("db") / "builds" / "1.0.0.2.json"
+        doc = json.loads(bf.read_text())
+        truth = json.loads(os.environ["FAKE_TRUTH"])
+        for q in man:
+            sid = str(q["id"])
+            if mode == "good" and truth.get(sid):
+                doc["values"][sid] = {"value": truth[sid], "status": "resolved"}
+                doc["quarantined"].pop(sid, None)
+            elif mode == "wrong" and truth.get(sid):
+                doc["values"][sid] = {"value": "0x1234", "status": "resolved"}
+                doc["quarantined"].pop(sid, None)
+            elif mode == "good" and sid in truth:
+                doc["quarantined"][sid] = "removed on 1.0.0.2: the function is gone"
+        bf.write_text(json.dumps(doc, indent=2))
+    conv = "conv-%d" % (1 if resumed else len(calls))
+    tokens = 2000 if resumed else 1000
+    print(json.dumps({"event": "init", "conversation_id": conv, "init": {"cwd": os.getcwd()}}))
+    print(json.dumps({"event": "result", "result": {
+        "conversation_id": conv, "status": "SUCCESS", "response": "ok",
+        "usage": {"input_tokens": tokens - 100, "output_tokens": 100, "total_tokens": tokens}}}))
+''')
+
+
+def run_agy(repo, mode, *extra):
+    os.environ["FAKE_MODE"] = mode
+    (repo["tmp"] / "agy.py").write_text(FAKE_AGY)
+    return ar.main(["--build", NEW, "--repo", str(repo["work"]), "--new-image", str(repo["new_image"]),
+                    "--previous-image", str(repo["old_image"]), "--agy-bin", str(repo["tmp"] / "agy.py"),
+                    "--max-tier", "2", *extra])
+
+
+def test_agy_serial_batch_commits_and_retries_with_conversation(repo):
+    assert run_agy(repo, "wrong,good") == 0
+    assert remote_log(repo)[0] == "Repair 1.0.0.2 Tier 2 batch 1 (+3 repaired, 1 classified)"
+    c = calls(repo)
+    assert len(c) == 2
+    assert "--input-format" in c[0]["argv"] and "--output-format" in c[0]["argv"]
+    assert c[0]["argv"][c[0]["argv"].index("--model") + 1] == "gemini-4-neon-xhigh"
+    assert "--conversation" not in c[0]["argv"]
+    assert c[1]["argv"][c[1]["argv"].index("--conversation") + 1] == "conv-1"
+    s0 = c[0]["settings"]
+    assert s0["toolPermission"] == "always-proceed" and s0["enableTerminalSandbox"] is False
+    assert r"command(regex:.*\bgit\b.*)" in s0["permissions"]["deny"]
+    assert not any(rule.startswith("write_file(") for rule in s0["permissions"]["deny"])
+    log = log_text(repo)
+    assert "Tokens reported (agy): 2,000" in log    # cumulative 2000 - prior 1000 + first 1000 = 2000 (not 3000)
+    assert "per worker: batch 1 2,000 tok" in log
+
+
+def test_agy_parallel_workers_enforce_read_only_worktree_and_neon_high(repo, monkeypatch):
+    monkeypatch.setenv("FAKE_PLAN", json.dumps(good_plan()))
+    assert run_agy(repo, "research", "--workers", "3", "--batch-size", "4") == 0
+    doc = remote_build(repo)
+    assert {k: doc["values"][k]["value"] for k in ("1", "6")} == {"1": "0x1180", "6": "0x2080"}
+    assert "2" not in doc["values"]
+    c = calls(repo)
+    assert len(c) == 1
+    assert c[0]["argv"][c[0]["argv"].index("--model") + 1] == "gemini-4-neon-high"
+    s0 = c[0]["settings"]
+    assert any(rule.startswith("write_file(") and "research" in rule for rule in s0["permissions"]["deny"])
+    assert any(rule.startswith("write_file(") for rule in s0["permissions"]["allow"])
+
+
+def test_agy_preflight_checks_binary_and_login_status(repo, monkeypatch):
+    assert run_agy(repo, "good", "--agy-bin", "/no/such/agy") == ar.EXIT_FAILED
+    assert "agy (/no/such/agy) doesn't run" in log_text(repo)
+    monkeypatch.setenv("FAKE_AGY_LOGGED_OUT", "1")
+    assert run_agy(repo, "good") == ar.EXIT_FAILED
+    assert "is not signed in" in log_text(repo) and calls(repo) == []
