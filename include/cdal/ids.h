@@ -5435,5 +5435,19 @@
 #define CDAL_ID_AnimationInfo_ResolveRecordClip 6568u /* function */
 #define CDAL_ID_ActorAction_JumpGate 6569u /* function */
 #define CDAL_ID_ActorAction_JumpVector 6570u /* function */
+#define CDAL_ID_ActionChartPackage_DecodeActionMetadata 6571u /* function */
+#define CDAL_ID_ActorComponents_RemoteCatch 6572u /* offset */
+#define CDAL_ID_ClientRemoteCatchActorComponent_Owner 6573u /* offset */
+#define CDAL_ID_ClientCharacterControlActorComponent_Movement 6574u /* offset */
+#define CDAL_ID_ActorMovement_Physics 6575u /* offset */
+#define CDAL_ID_ClientActorManager_ControlRoster 6576u /* offset */
+#define CDAL_ID_ClientActorManager_ControlRosterCount 6577u /* offset */
+#define CDAL_ID_ClientActorManager_ControlRosterCapacity 6578u /* offset */
+#define CDAL_ID_SystemPointerBlock_UiPhaseManager 6579u /* offset */
+#define CDAL_ID_UiPhaseManager_ActiveMode 6580u /* offset */
+#define CDAL_ID_UiPhaseManager_PendingModes 6581u /* offset */
+#define CDAL_ID_UiPhaseManager_PendingSubmodes 6582u /* offset */
+#define CDAL_ID_UiPhaseManager_DirtyFlag 6583u /* offset */
+#define CDAL_ID_UiPhaseManager_QueueCount 6584u /* offset */
 
 #endif /* CDAL_IDS_H */

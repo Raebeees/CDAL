@@ -160,6 +160,42 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6571,
+      "name": "ActionChartPackage::DecodeActionMetadata",
+      "kind": "function",
+      "description": "True function root for decoding action-chart metadata from a package stream buffer during binary load. Sole direct caller on 1.0.0.4014 is ActionChartPackage::LoadBinary (1184) at +0x5EC (0x229372C: call 0x2293AC0). Loops 10 times decoding sub-records into [rdi + (i*3 + 2)*8] and reads packed stream fields via [rbx+0x08]/[rbx+0x10]/[rbx+0x14]; the chained .pdata shrink-wrap block at +0x122 (0x2293BE2..0x22941FF, 1,565 bytes) is an interior continuation chunk of this routine, not a separate function. Read-only validation/identification site; complete callable prototype, stream ownership and thread safety are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "4C 89 44 24 18 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 08 F7 FF FF 48 81 EC F8 09 00 00",
+          "ops": [
+            "find_in_func 4C 8D 4D D0 4D 8B C5 49 8B D6 49 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 33 D2 8B DA BE FF FF 00 00",
+            "add 0xD",
+            "rip 1 5",
+            "expect 4C 89 4C 24 20 53 56 57 41 55 48 83 EC"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: direct call from ActionChartPackage::LoadBinary (1184) to DecodeActionMetadata"
+        },
+        {
+          "pattern": "4C 89 4C 24 20 53 56 57 41 55 48 83 EC 78 48 8B 9C 24 C8 00 00 00 45 33 ED 41 8B F5 48 8B F9 90 8B C6 48 8D 50 02 48 8D 14 50 48 8D 0C D7 48 8B D3 E8 ?? ?? ?? ?? 84 C0",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct prologue signature for ActionChartPackage::DecodeActionMetadata"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Direct call at ActionChartPackage::LoadBinary (1184) +0x5EC (0x229372C) lands on function root 0x2293AC0, whose chained .pdata continuation begins at +0x122 (0x2293BE2).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

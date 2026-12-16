@@ -2987,6 +2987,168 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6572,
+      "name": "ActorComponents::RemoteCatch",
+      "kind": "offset",
+      "description": "Byte offset (+0x78) of the ClientRemoteCatchActorComponent pointer inside the actor component table reached through Actor::Components (195). Read by ConditionData_CheckRemoteCatched::Evaluate (4761) via mov rbx, qword ptr [rax+0x78] after loading [actor+0x68]. Pointer can be null for actors without a remote-catch component; read-only observation, and lifetime/thread safety outside the actor read lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+          "ops": [
+            "func_start",
+            "find_in_func BA B9 00 00 00 48 8B C8 E8",
+            "add 0x8",
+            "rip 1 5",
+            "add 0x30",
+            "rip 2 6",
+            "ptr 0xA8",
+            "expect E9",
+            "rip 1 5",
+            "add 0x11",
+            "expect 48 8B 58 ?? 48 85 DB 74 ?? 48 8D 51 08",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData factory case 0xB9 -> ConditionData_CheckRemoteCatched::Evaluate (4761) reading [ActorComponents+0x78]"
+        },
+        {
+          "pattern": "48 8B 8A 28 08 00 00 48 8B 41 68 48 8B 58 ?? 48 85 DB 74 ?? 48 8D 51 08 31 C0 48 85 C9 48 0F 44 D0 48 8B 12 48 8D 4C 24 38 E8 ?? ?? ?? ?? 90 83 7B 18 00",
+          "ops": [
+            "add 11",
+            "expect 48 8B 58 ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in ConditionData_CheckRemoteCatched::Evaluate reading [ActorComponents+0x78]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ConditionData factory case 0xB9 resolves ConditionData_CheckRemoteCatched::Evaluate (4761), which follows [actor+0x68] (Actor::Components, 195) and loads ClientRemoteCatchActorComponent from +0x78.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6576,
+      "name": "ClientActorManager::ControlRoster",
+      "kind": "offset",
+      "description": "Byte offset (+0x148) of the Actor** data buffer pointer for the control-roster dynamic array inside pa::ClientActorManager (reached via ClientActorManager::sInstance, 162). Paired with uint32_t element count ClientActorManager::ControlRosterCount (+0x150, 6577) and uint32_t capacity ClientActorManager::ControlRosterCapacity (+0x154, 6578). Read by pa::ClientActorManager::UpdateActorPhase (5983) to index controlled actor entries and allocated/copied in ClientActorManager initialization (0xA19B10). Read-only observation; lock ownership, slot validity and lifetime are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 4C 89 40 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC 90 00 00 00 C5 F8 29 70 B8",
+          "ops": [
+            "find_in_func C5 FA 10 B7 08 01 00 00 48 8B 86 ?? ?? ?? ?? 48 8B 0C D8 48 8B 41 68 48 8B 48 40",
+            "read u32 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ControlRoster pointer load inside pa::ClientActorManager::UpdateActorPhase (5983)"
+        },
+        {
+          "pattern": "41 8B D0 48 8B 87 ?? ?? ?? ?? 48 8B 0C D0 49 89 0C D6 41 FF C0 44 3B 87 50 01 00 00 72 E2 4C 8B BF ?? ?? ?? ?? 4D 85 FF 74 1A",
+          "ops": [
+            "add 3",
+            "expect 48 8B 87 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in ClientActorManager control-roster reserve path reading +0x148"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "pa::ClientActorManager::UpdateActorPhase (5983) loads [rsi+0x148] and indexes [rax+rbx*8] to fetch Actor* before reading Actor::Components (+0x68) and CharacterControl (+0x40); initializer 0xA19B10 reserves and copies the same buffer.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6577,
+      "name": "ClientActorManager::ControlRosterCount",
+      "kind": "offset",
+      "description": "Byte offset (+0x150) of the uint32_t element count for the control-roster dynamic array inside pa::ClientActorManager, immediately following ClientActorManager::ControlRoster (+0x148, 6576) and preceding ClientActorManager::ControlRosterCapacity (+0x154, 6578). Used as the copy loop upper bound in ClientActorManager initialization (0xA19B10) and read by ClientActorManager helper 0xA25840. Read-only observation; concurrency and synchronization requirements are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 58 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 33 F6 48 89 71 08 48 8D 59 10",
+          "ops": [
+            "find_in_func 48 8B 87 48 01 00 00 48 8B 0C D0 49 89 0C D6 41 FF C0 44 3B 87 ?? ?? ?? ?? 72 E2",
+            "read u32 21"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ControlRosterCount loop bound inside ClientActorManager initializer"
+        },
+        {
+          "pattern": "48 89 7D 38 44 8B 96 ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 74 04 41 83 C2 04 48 8D 55 30 48 8D 4C 24 40",
+          "ops": [
+            "add 4",
+            "expect 44 8B 96 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in ClientActorManager helper 0xA25840 reading ControlRosterCount (+0x150)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientActorManager initializer 0xA19B10 copies qword pointers from [rdi+0x148] (ControlRoster, 6576) while index < dword [rdi+0x150]; helper 0xA25840 independently reads the same count field.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6578,
+      "name": "ClientActorManager::ControlRosterCapacity",
+      "kind": "offset",
+      "description": "Byte offset (+0x154) of the uint32_t allocated element capacity for the control-roster dynamic array inside pa::ClientActorManager, immediately following ClientActorManager::ControlRosterCount (+0x150, 6577). Verified in ClientActorManager initializer 0xA19B10: compares dword [rdi+0x154] against 0x7D0 (2000), allocates 0x3E80 bytes (2000 * 8), copies ControlRosterCount (+0x150) entries from [rdi+0x148], commits the new buffer at +0x148 and stores 0x7D0 to +0x154. Read-only observation; do not mutate capacity outside the native allocator. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 58 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 33 F6 48 89 71 08 48 8D 59 10",
+          "ops": [
+            "find_in_func 4C 89 B7 48 01 00 00 C7 87 ?? ?? ?? ?? D0 07 00 00 81 BF 64 01 00 00 D0 07 00 00",
+            "read u32 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ControlRosterCapacity 0x7D0 store inside ClientActorManager initializer"
+        },
+        {
+          "pattern": "4C 89 B7 58 02 00 00 C7 87 64 02 00 00 B8 0B 00 00 81 BF ?? ?? ?? ?? D0 07 00 00 0F 83 ?? ?? ?? ?? E8 ?? ?? ?? ?? BA 08 00 00 00 B9 80 3E 00 00",
+          "ops": [
+            "add 17",
+            "expect 81 BF ?? ?? ?? ?? D0 07 00 00",
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern for ControlRosterCapacity (+0x154) 0x7D0 comparison before 0x3E80 reserve"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientActorManager initializer 0xA19B10 checks dword [rdi+0x154] < 0x7D0, allocates 0x3E80 bytes (2000 * 8), copies [rdi+0x150] pointers from [rdi+0x148], commits [rdi+0x148], and writes 0x7D0 to [rdi+0x154].",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

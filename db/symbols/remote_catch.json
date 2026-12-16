@@ -2197,6 +2197,44 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6573,
+      "name": "ClientRemoteCatchActorComponent::Owner",
+      "kind": "offset",
+      "description": "Byte offset (+0x08) of the owning Actor* back-pointer inside ClientRemoteCatchActorComponent (reached via Actor::Components 195 and ActorComponents::RemoteCatch 6572). Read in ClientRemoteCatchActorComponent::ClearTraversalLane (6559) via mov rcx, qword ptr [rsi+0x08] immediately before reading Actor::Key (306) at [rcx+0x60], and in UpdateSpatialState (1112) / UpdateTimedStates (1113) before taking the actor read lock. Read-only observation; lifetime and thread safety outside the component's owning actor lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 88 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 40 01 00 00 C5 F8 29 B4 24 30 01 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B F8 48 8B 4E ?? 8B 51 60 8B 0D ?? ?? ?? ?? 89 4C 24 40 44 89 64 24 44",
+            "read u8 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: owner back-pointer load inside ClientRemoteCatchActorComponent::ClearTraversalLane (6559)"
+        },
+        {
+          "pattern": "44 38 A4 29 61 0B 00 00 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B F8 48 8B 4E ?? 8B 51 60 8B 0D ?? ?? ?? ?? 89 4C 24 40 44 89 64 24 44 89 54 24 50 89 54 24 54",
+          "ops": [
+            "add 21",
+            "expect 48 8B 4E ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in ClientRemoteCatchActorComponent::ClearTraversalLane (6559) reading Owner (+0x08)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientRemoteCatchActorComponent::ClearTraversalLane (6559) loads [rsi+0x08] into RCX and immediately reads Actor::Key (306) at [rcx+0x60]; UpdateSpatialState (1112) reads the same back-pointer before dereferencing Actor::Components (+0x68).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

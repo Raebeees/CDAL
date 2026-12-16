@@ -558,6 +558,235 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6579,
+      "name": "SystemPointerBlock::UiPhaseManager",
+      "kind": "offset",
+      "description": "Byte offset (+0x98) of the borrowed UiPhaseManager* pointer inside the system pointer block reached through Unclassified::SystemPointerBlock_E8 (6068). Static disassembly of the adjacent game-systems builders (0xC89F30 and 0xC8A5A0) confirms that *[6068]+0x98 and *[UiPhaseManager::OwnerRoot (626)] + UiPhaseManager::OwnerMember (627, +0x20) both copy the exact same builder-context pointer ([ctx+0x11E0]). Read by pa::uiCommonScript::UIGamePlayControl_Root_FullScreenGuide::Slot30 (vtable +0xF0) before checking UiPhaseManager::ActiveMode (+0x30, 6580). Borrowed pointer; do not write or cache across callbacks, and no thread-safety guarantee is supplied. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControl_Root_FullScreenGuide@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0xF0",
+            "expect 48 8B 05 ?? ?? ?? ?? 48 8B 90 ?? ?? ?? ?? 80 7A 30 04 75 07 C6 81 0C 02 00 00 01 C3",
+            "read u32 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: RTTI vtable slot 30 of UIGamePlayControl_Root_FullScreenGuide reading [SystemPointerBlock_E8+0x98]"
+        },
+        {
+          "pattern": "48 89 B3 90 00 00 00 48 8B 44 24 68 48 89 83 ?? ?? ?? ?? 48 8B 44 24 70 48 89 83 A0 00 00 00",
+          "ops": [
+            "add 12",
+            "expect 48 89 83 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in SystemPointerBlock_E8 builder storing UiPhaseManager at +0x98"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI vtable slot 30 (+0xF0) of UIGamePlayControl_Root_FullScreenGuide loads Unclassified::SystemPointerBlock_E8 (6068), reads [rax+0x98], and tests byte [rdx+0x30] (UiPhaseManager::ActiveMode, 6580); builder 0xC8A5A0 populates +0x98 from the same [ctx+0x11E0] pointer stored into *[626]+0x20.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6580,
+      "name": "UiPhaseManager::ActiveMode",
+      "kind": "offset",
+      "description": "Byte offset (+0x30) of the uint8_t active UI phase/mode value inside UiPhaseManager (paired with UiPhaseManager::CurrentScreen 1901 at +0x32). Read next to CurrentScreen at UiPhaseManager::CurrentPhaseScreenRead (1239) inside UiPhaseManager::ProcessTransitions (621), tested against mode 4 in UIGamePlayControl_Root_FullScreenGuide::Slot30, and initialized to 7 (along with previous mode at +0x31) in reset routine 0x782880. Read-only observation; complete enum semantics and thread safety are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "44 0F B6 43 32 0F B6 53 ?? 48 8B 89 ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8D 45 E8 48 8B 5D D8",
+          "ops": [
+            "add 5",
+            "expect 0F B6 53 ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ActiveMode read next to CurrentScreen (1901) at ID 1239 inside UiPhaseManager::ProcessTransitions (621)"
+        },
+        {
+          "pattern": "33 F6 66 C7 41 ?? 07 07 48 8B D9 C6 41 32 12 48 83 C1 33 BF 07 00 00 00 44 8B C7",
+          "ops": [
+            "add 2",
+            "expect 66 C7 41 ?? 07 07",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: UiPhaseManager reset routine (0x782880) initializing ActiveMode (+0x30) and previous mode (+0x31) to 7"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UiPhaseManager::ProcessTransitions (621) at ID 1239, movzx edx, byte ptr [rbx+0x30] directly follows movzx r8d, byte ptr [rbx+0x32] (CurrentScreen, 1901); reset routine 0x782880 initializes word [rcx+0x30] to 0x0707.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6581,
+      "name": "UiPhaseManager::PendingModes",
+      "kind": "offset",
+      "description": "Byte offset (+0x3A) of the 7-byte uint8_t[7] pending-mode flag array (+0x3A..+0x40) inside UiPhaseManager. Scanned for indices 0..6 at UiPhaseManager::ProcessTransitions_PhaseSlotScan (2235) inside UiPhaseManager::ProcessTransitions (621) and zeroed as a 7-byte span by UiPhaseManager reset routine 0x782880. Read-only observation; synchronization and write ownership outside UiPhaseManager methods are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 FE FF FF 48 81 EC 10 02 00 00 48 8B D9 48 8B 41 08",
+          "ops": [
+            "find_in_func 40 B6 07 40 88 B5 50 01 00 00 33 C9 80 7C 19 ?? 00 75 09 FF C1 83 F9 07 72 F2",
+            "read u8 15"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: 7-slot PendingModes scan inside UiPhaseManager::ProcessTransitions (621)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8D 4B ?? 48 8D 41 07 48 3B C8 48 0F 47 FE 77 0A 4C 8B C7 33 D2 E8 ?? ?? ?? ?? 48 8D 4B 41 BF 12 00 00 00",
+          "ops": [
+            "add 5",
+            "expect 48 8D 4B ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in UiPhaseManager reset routine (0x782880) zeroing PendingModes (+0x3A, length 7)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "UiPhaseManager::ProcessTransitions (621) scans 7 bytes at [rcx+rbx+0x3A] (ID 2235) before checking PendingSubmodes (+0x41, 6582); reset routine 0x782880 clears the same 7-byte array at [rbx+0x3A].",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6582,
+      "name": "UiPhaseManager::PendingSubmodes",
+      "kind": "offset",
+      "description": "Byte offset (+0x41) of the 18-byte (0x12) uint8_t[18] pending-submode flag array (+0x41..+0x52) inside UiPhaseManager; byte +0x52 is element index 0x11 (the last entry of this span). Scanned for indices 0..0x11 inside UiPhaseManager::ProcessTransitions (621) when mode 4 is selected, updated while draining queued requests, and zeroed as a 0x12-byte span by UiPhaseManager reset routine 0x782880. Read-only observation; synchronization and write ownership outside UiPhaseManager methods are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 FE FF FF 48 81 EC 10 02 00 00 48 8B D9 48 8B 41 08",
+          "ops": [
+            "find_in_func 41 B7 12 80 F9 04 75 20 45 33 FF 88 8D 50 01 00 00 0F 1F 00 41 80 7C 1F ?? 00 75 0C 41 FF C7 41 83 FF 12 72 EF",
+            "read u8 24"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: 0x12-slot PendingSubmodes scan inside UiPhaseManager::ProcessTransitions (621)"
+        },
+        {
+          "pattern": "48 8D 4B ?? BF 12 00 00 00 48 8D 41 12 44 8B C7 48 3B C8 4C 0F 47 C6 77 07 33 D2 E8 ?? ?? ?? ?? 48 8D 4B 53",
+          "ops": [
+            "expect 48 8D 4B ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in UiPhaseManager reset routine (0x782880) zeroing PendingSubmodes (+0x41, length 0x12)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "UiPhaseManager::ProcessTransitions (621) scans 0x12 bytes at [r15+rbx+0x41] (+0x41..+0x52) when mode 4 is active; reset routine 0x782880 zeros 0x12 bytes at [rbx+0x41] right before clearing the 0x12-byte active/previous span at +0x53.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6583,
+      "name": "UiPhaseManager::DirtyFlag",
+      "kind": "offset",
+      "description": "Byte offset (+0x66) of the uint8_t dirty flag inside UiPhaseManager. Set to 1 when a queued request modifies PendingSubmodes (+0x41, 6582), tested in UiPhaseManager::ProcessTransitions (621) before rebuilding transitions and cleared to 0 after processing, and set to 1 in UiPhaseManager reset routine 0x782880. Read-only observation; do not mutate outside native UI transition processing. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 FE FF FF 48 81 EC 10 02 00 00 48 8B D9 48 8B 41 08",
+          "ops": [
+            "find_in_func 45 38 44 19 41 74 04 C6 43 ?? 01 45 88 44 19 41 48 83 C2 08 49 3B D2",
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: DirtyFlag set on submode update inside UiPhaseManager::ProcessTransitions (621)"
+        },
+        {
+          "pattern": "48 8D 4B 53 48 8D 41 12 48 3B C8 48 0F 47 FE 77 0A 4C 8B C7 33 D2 E8 ?? ?? ?? ?? 48 8B 74 24 38 C6 43 ?? 01 48 8B 5C 24 30",
+          "ops": [
+            "add 32",
+            "expect C6 43 ?? 01",
+            "read u8 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in UiPhaseManager reset routine (0x782880) setting DirtyFlag (+0x66) to 1"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "UiPhaseManager::ProcessTransitions (621) writes 1 to byte [rbx+0x66] whenever PendingSubmodes (+0x41) changes, tests [rbx+0x66] before dispatching transitions, and reset routine 0x782880 sets [rbx+0x66] = 1 at epilogue.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6584,
+      "name": "UiPhaseManager::QueueCount",
+      "kind": "offset",
+      "description": "Byte offset (+0x80) of the uint32_t pending-request queue element count inside UiPhaseManager, paired with the queued-request pointer array at +0x78. Read at entry and in the drain loop of UiPhaseManager::ProcessTransitions (621) to compute the queue end pointer [data + count*8] and reserve transfer capacity. Read-only observation; queue lock and lifetime outside ProcessTransitions are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 FE FF FF 48 81 EC 10 02 00 00 48 8B D9 48 8B 41 08",
+          "ops": [
+            "find_in_func 41 80 BD FF 13 03 00 00 0F 84 ?? ?? ?? ?? 8B 93 ?? ?? ?? ?? 03 57 08 48 8B CF E8 ?? ?? ?? ?? 48 8B 73 78",
+            "read u32 16"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: QueueCount drain load inside UiPhaseManager::ProcessTransitions (621)"
+        },
+        {
+          "pattern": "41 80 BD F9 13 03 00 00 0F 84 ?? ?? ?? ?? 48 8B 51 78 8B 81 ?? ?? ?? ?? 4C 8D 14 C2 49 3B D2 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "expect 8B 81 ?? ?? ?? ??",
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern at entry queue scan of UiPhaseManager::ProcessTransitions (621) reading QueueCount (+0x80)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "UiPhaseManager::ProcessTransitions (621) loads qword [rcx+0x78] and dword [rcx+0x80] to walk the queued-request span [rdx, rdx + rax*8) at entry and again during queue drain.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

@@ -804,6 +804,84 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6574,
+      "name": "ClientCharacterControlActorComponent::Movement",
+      "kind": "offset",
+      "description": "Byte offset (+0xC8) of the movement sub-object pointer inside ClientCharacterControlActorComponent (reached via Actor::Components 195 and ActorComponents::CharacterControl 604; distinct from ClientCharacterControlActorComponent::MovementController 632 at +0x140). Read by Actor::IsGrounded (6345) via mov rax, qword ptr [rcx+0xC8] immediately before ActorMovement::Physics (+0x60, 6575) and by helper 0x6328C0. Read-only observation; pointer lifetime, nullability and thread safety outside native character-control paths are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 ?? ?? ?? ?? 48 8B 48 60 48 8B 81 D8 00 00 00 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 40 01 00 00",
+          "ops": [
+            "add 8",
+            "expect 48 8B 81 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: Movement displacement inside Actor::IsGrounded (6345)"
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B 48 40 48 8B 99 ?? ?? ?? ?? 48 8B 43 60 48 8B 48 08 48 8D 51 08 33 C0 48 85 C9 48 0F 44 D0 48 8B 12",
+          "ops": [
+            "add 14",
+            "expect 48 8B 99 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: secondary helper 0x6328C0 reading [CharacterControl+0xC8]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Actor::IsGrounded (6345) walks [actor+0x68] (195) -> [parts+0x40] (604) -> [controller+0xC8] -> [movement+0x60] (6575) -> GroundedPhysics::SupportObject (+0xD8, 6470); helper 0x6328C0 walks the same +0xC8 member.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6575,
+      "name": "ActorMovement::Physics",
+      "kind": "offset",
+      "description": "Byte offset (+0x60) of the physics motion-owner pointer (GroundedPhysics) inside the movement object reached through ClientCharacterControlActorComponent::Movement (+0xC8, 6574). Read by Actor::IsGrounded (6345) via mov rcx, qword ptr [rax+0x60] immediately before GroundedPhysics::SupportObject (+0xD8, 6470) and GroundedPhysics::ContactObject (+0x140, 6471), and by helper 0x6328C0. Read-only observation; object lifetime, ownership and thread safety outside Actor::IsGrounded are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 ?? 48 8B 81 D8 00 00 00 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 40 01 00 00",
+          "ops": [
+            "add 15",
+            "expect 48 8B 48 ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: Physics displacement inside Actor::IsGrounded (6345)"
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B 48 40 48 8B 99 C8 00 00 00 48 8B 43 ?? 48 8B 48 08 48 8D 51 08 33 C0 48 85 C9 48 0F 44 D0 48 8B 12",
+          "ops": [
+            "add 21",
+            "expect 48 8B 43 ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: secondary helper 0x6328C0 reading [ActorMovement+0x60]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Actor::IsGrounded (6345) dereferences [movement+0x60] into RCX to obtain the GroundedPhysics motion owner holding SupportObject (+0xD8, 6470) and ContactObject (+0x140, 6471); helper 0x6328C0 reads the same +0x60 member.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

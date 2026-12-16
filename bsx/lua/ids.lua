@@ -90,6 +90,7 @@
 ---| '"AK::SoundEngine::UnloadBankByName"'
 ---| '"AbyssGearDurability::ApplyDelta_Hook"'
 ---| '"ActionCameraShakeDesc::ReadBinary"'
+---| '"ActionChartPackage::DecodeActionMetadata"'
 ---| '"ActionChartPackage::LoadBinary"'
 ---| '"ActionChartPackage::LoadBinary_PathBufferCall"'
 ---| '"ActionChartPackage::LoadBinary_PathFormat"'
@@ -160,6 +161,7 @@
 ---| '"ActorComponents::Inventory"'
 ---| '"ActorComponents::Knowledge"'
 ---| '"ActorComponents::MercenaryClan"'
+---| '"ActorComponents::RemoteCatch"'
 ---| '"ActorComponents::Status"'
 ---| '"ActorComponents::TransformSync"'
 ---| '"ActorEquipment::RequestEquipItem"'
@@ -177,6 +179,7 @@
 ---| '"ActorGarbageCollection::Run"'
 ---| '"ActorGarbageCollection::Run_ActorExclusionTest"'
 ---| '"ActorHierarchy::IsChildVisible"'
+---| '"ActorMovement::Physics"'
 ---| '"ActorPossessionData::ReadBinary"'
 ---| '"ActorProperty::RollScaledValue"'
 ---| '"ActorRecordState::RecordActorObservation"'
@@ -523,6 +526,9 @@
 ---| '"ClientActor::TestFishingLineTight"'
 ---| '"ClientActorManager::ActorListRead"'
 ---| '"ClientActorManager::ActorRegistry"'
+---| '"ClientActorManager::ControlRoster"'
+---| '"ClientActorManager::ControlRosterCapacity"'
+---| '"ClientActorManager::ControlRosterCount"'
 ---| '"ClientActorManager::ControlledActor"'
 ---| '"ClientActorManager::FindActorScope"'
 ---| '"ClientActorManager::MaxDeadActorCount"'
@@ -552,6 +558,7 @@
 ---| '"ClientCharacterControlActorComponent::ConditionExtend505"'
 ---| '"ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch"'
 ---| '"ClientCharacterControlActorComponent::GetEffectiveAnimSpeed"'
+---| '"ClientCharacterControlActorComponent::Movement"'
 ---| '"ClientCharacterControlActorComponent::MovementController"'
 ---| '"ClientCharacterControlActorComponent::PartVisibility"'
 ---| '"ClientControlContext::ControlToken"'
@@ -662,6 +669,7 @@
 ---| '"ClientRemoteCatchActorComponent::IndexedCatchStateStride"'
 ---| '"ClientRemoteCatchActorComponent::IndexedFadeClock"'
 ---| '"ClientRemoteCatchActorComponent::NativePathFlag"'
+---| '"ClientRemoteCatchActorComponent::Owner"'
 ---| '"ClientRemoteCatchActorComponent::ResetCatchState"'
 ---| '"ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner"'
 ---| '"ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner_BodyBlock"'
@@ -3193,6 +3201,7 @@
 ---| '"SummonContainer::sAlternateInstance"'
 ---| '"SummonContainer::sInstance"'
 ---| '"SummonGimmickData::ReadBinary"'
+---| '"SystemPointerBlock::UiPhaseManager"'
 ---| '"Targeting::PropagateTargetRecords"'
 ---| '"Targeting::UpdateKeyBuckets"'
 ---| '"Targeting::UpdateKeyBuckets_Callee"'
@@ -3422,18 +3431,23 @@
 ---| '"UiNameList::AddAndRefresh"'
 ---| '"UiPanelManager::OpenNamedPanel"'
 ---| '"UiPhase::QueryA"'
+---| '"UiPhaseManager::ActiveMode"'
 ---| '"UiPhaseManager::CurrentPhaseScreenRead"'
 ---| '"UiPhaseManager::CurrentScreen"'
+---| '"UiPhaseManager::DirtyFlag"'
 ---| '"UiPhaseManager::EnqueueMenuAction"'
 ---| '"UiPhaseManager::EnqueueMenuAction_Call"'
 ---| '"UiPhaseManager::OwnerMember"'
 ---| '"UiPhaseManager::OwnerRoot"'
+---| '"UiPhaseManager::PendingModes"'
+---| '"UiPhaseManager::PendingSubmodes"'
 ---| '"UiPhaseManager::ProcessTransitions"'
 ---| '"UiPhaseManager::ProcessTransitions_AfterPrologue"'
 ---| '"UiPhaseManager::ProcessTransitions_Callee_Call"'
 ---| '"UiPhaseManager::ProcessTransitions_Callee_Store"'
 ---| '"UiPhaseManager::ProcessTransitions_Callee_Store2"'
 ---| '"UiPhaseManager::ProcessTransitions_PhaseSlotScan"'
+---| '"UiPhaseManager::QueueCount"'
 ---| '"UiPhaseManager::RequestMenu"'
 ---| '"UiStage::PostControlCommand"'
 ---| '"UiStage::RequestClose"'
@@ -5479,6 +5493,7 @@ local ids = {
     ["AK::SoundEngine::UnloadBankByName"] = "AK::SoundEngine::UnloadBankByName",
     ["AbyssGearDurability::ApplyDelta_Hook"] = "AbyssGearDurability::ApplyDelta_Hook",
     ["ActionCameraShakeDesc::ReadBinary"] = "ActionCameraShakeDesc::ReadBinary",
+    ["ActionChartPackage::DecodeActionMetadata"] = "ActionChartPackage::DecodeActionMetadata",
     ["ActionChartPackage::LoadBinary"] = "ActionChartPackage::LoadBinary",
     ["ActionChartPackage::LoadBinary_PathBufferCall"] = "ActionChartPackage::LoadBinary_PathBufferCall",
     ["ActionChartPackage::LoadBinary_PathFormat"] = "ActionChartPackage::LoadBinary_PathFormat",
@@ -5549,6 +5564,7 @@ local ids = {
     ["ActorComponents::Inventory"] = "ActorComponents::Inventory",
     ["ActorComponents::Knowledge"] = "ActorComponents::Knowledge",
     ["ActorComponents::MercenaryClan"] = "ActorComponents::MercenaryClan",
+    ["ActorComponents::RemoteCatch"] = "ActorComponents::RemoteCatch",
     ["ActorComponents::Status"] = "ActorComponents::Status",
     ["ActorComponents::TransformSync"] = "ActorComponents::TransformSync",
     ["ActorEquipment::RequestEquipItem"] = "ActorEquipment::RequestEquipItem",
@@ -5566,6 +5582,7 @@ local ids = {
     ["ActorGarbageCollection::Run"] = "ActorGarbageCollection::Run",
     ["ActorGarbageCollection::Run_ActorExclusionTest"] = "ActorGarbageCollection::Run_ActorExclusionTest",
     ["ActorHierarchy::IsChildVisible"] = "ActorHierarchy::IsChildVisible",
+    ["ActorMovement::Physics"] = "ActorMovement::Physics",
     ["ActorPossessionData::ReadBinary"] = "ActorPossessionData::ReadBinary",
     ["ActorProperty::RollScaledValue"] = "ActorProperty::RollScaledValue",
     ["ActorRecordState::RecordActorObservation"] = "ActorRecordState::RecordActorObservation",
@@ -5912,6 +5929,9 @@ local ids = {
     ["ClientActor::TestFishingLineTight"] = "ClientActor::TestFishingLineTight",
     ["ClientActorManager::ActorListRead"] = "ClientActorManager::ActorListRead",
     ["ClientActorManager::ActorRegistry"] = "ClientActorManager::ActorRegistry",
+    ["ClientActorManager::ControlRoster"] = "ClientActorManager::ControlRoster",
+    ["ClientActorManager::ControlRosterCapacity"] = "ClientActorManager::ControlRosterCapacity",
+    ["ClientActorManager::ControlRosterCount"] = "ClientActorManager::ControlRosterCount",
     ["ClientActorManager::ControlledActor"] = "ClientActorManager::ControlledActor",
     ["ClientActorManager::FindActorScope"] = "ClientActorManager::FindActorScope",
     ["ClientActorManager::MaxDeadActorCount"] = "ClientActorManager::MaxDeadActorCount",
@@ -5941,6 +5961,7 @@ local ids = {
     ["ClientCharacterControlActorComponent::ConditionExtend505"] = "ClientCharacterControlActorComponent::ConditionExtend505",
     ["ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch"] = "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
     ["ClientCharacterControlActorComponent::GetEffectiveAnimSpeed"] = "ClientCharacterControlActorComponent::GetEffectiveAnimSpeed",
+    ["ClientCharacterControlActorComponent::Movement"] = "ClientCharacterControlActorComponent::Movement",
     ["ClientCharacterControlActorComponent::MovementController"] = "ClientCharacterControlActorComponent::MovementController",
     ["ClientCharacterControlActorComponent::PartVisibility"] = "ClientCharacterControlActorComponent::PartVisibility",
     ["ClientControlContext::ControlToken"] = "ClientControlContext::ControlToken",
@@ -6051,6 +6072,7 @@ local ids = {
     ["ClientRemoteCatchActorComponent::IndexedCatchStateStride"] = "ClientRemoteCatchActorComponent::IndexedCatchStateStride",
     ["ClientRemoteCatchActorComponent::IndexedFadeClock"] = "ClientRemoteCatchActorComponent::IndexedFadeClock",
     ["ClientRemoteCatchActorComponent::NativePathFlag"] = "ClientRemoteCatchActorComponent::NativePathFlag",
+    ["ClientRemoteCatchActorComponent::Owner"] = "ClientRemoteCatchActorComponent::Owner",
     ["ClientRemoteCatchActorComponent::ResetCatchState"] = "ClientRemoteCatchActorComponent::ResetCatchState",
     ["ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner"] = "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
     ["ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner_BodyBlock"] = "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner_BodyBlock",
@@ -8582,6 +8604,7 @@ local ids = {
     ["SummonContainer::sAlternateInstance"] = "SummonContainer::sAlternateInstance",
     ["SummonContainer::sInstance"] = "SummonContainer::sInstance",
     ["SummonGimmickData::ReadBinary"] = "SummonGimmickData::ReadBinary",
+    ["SystemPointerBlock::UiPhaseManager"] = "SystemPointerBlock::UiPhaseManager",
     ["Targeting::PropagateTargetRecords"] = "Targeting::PropagateTargetRecords",
     ["Targeting::UpdateKeyBuckets"] = "Targeting::UpdateKeyBuckets",
     ["Targeting::UpdateKeyBuckets_Callee"] = "Targeting::UpdateKeyBuckets_Callee",
@@ -8811,18 +8834,23 @@ local ids = {
     ["UiNameList::AddAndRefresh"] = "UiNameList::AddAndRefresh",
     ["UiPanelManager::OpenNamedPanel"] = "UiPanelManager::OpenNamedPanel",
     ["UiPhase::QueryA"] = "UiPhase::QueryA",
+    ["UiPhaseManager::ActiveMode"] = "UiPhaseManager::ActiveMode",
     ["UiPhaseManager::CurrentPhaseScreenRead"] = "UiPhaseManager::CurrentPhaseScreenRead",
     ["UiPhaseManager::CurrentScreen"] = "UiPhaseManager::CurrentScreen",
+    ["UiPhaseManager::DirtyFlag"] = "UiPhaseManager::DirtyFlag",
     ["UiPhaseManager::EnqueueMenuAction"] = "UiPhaseManager::EnqueueMenuAction",
     ["UiPhaseManager::EnqueueMenuAction_Call"] = "UiPhaseManager::EnqueueMenuAction_Call",
     ["UiPhaseManager::OwnerMember"] = "UiPhaseManager::OwnerMember",
     ["UiPhaseManager::OwnerRoot"] = "UiPhaseManager::OwnerRoot",
+    ["UiPhaseManager::PendingModes"] = "UiPhaseManager::PendingModes",
+    ["UiPhaseManager::PendingSubmodes"] = "UiPhaseManager::PendingSubmodes",
     ["UiPhaseManager::ProcessTransitions"] = "UiPhaseManager::ProcessTransitions",
     ["UiPhaseManager::ProcessTransitions_AfterPrologue"] = "UiPhaseManager::ProcessTransitions_AfterPrologue",
     ["UiPhaseManager::ProcessTransitions_Callee_Call"] = "UiPhaseManager::ProcessTransitions_Callee_Call",
     ["UiPhaseManager::ProcessTransitions_Callee_Store"] = "UiPhaseManager::ProcessTransitions_Callee_Store",
     ["UiPhaseManager::ProcessTransitions_Callee_Store2"] = "UiPhaseManager::ProcessTransitions_Callee_Store2",
     ["UiPhaseManager::ProcessTransitions_PhaseSlotScan"] = "UiPhaseManager::ProcessTransitions_PhaseSlotScan",
+    ["UiPhaseManager::QueueCount"] = "UiPhaseManager::QueueCount",
     ["UiPhaseManager::RequestMenu"] = "UiPhaseManager::RequestMenu",
     ["UiStage::PostControlCommand"] = "UiStage::PostControlCommand",
     ["UiStage::RequestClose"] = "UiStage::RequestClose",

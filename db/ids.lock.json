@@ -21732,6 +21732,62 @@
     "6570": {
       "name": "ActorAction::JumpVector",
       "kind": "function"
+    },
+    "6571": {
+      "name": "ActionChartPackage::DecodeActionMetadata",
+      "kind": "function"
+    },
+    "6572": {
+      "name": "ActorComponents::RemoteCatch",
+      "kind": "offset"
+    },
+    "6573": {
+      "name": "ClientRemoteCatchActorComponent::Owner",
+      "kind": "offset"
+    },
+    "6574": {
+      "name": "ClientCharacterControlActorComponent::Movement",
+      "kind": "offset"
+    },
+    "6575": {
+      "name": "ActorMovement::Physics",
+      "kind": "offset"
+    },
+    "6576": {
+      "name": "ClientActorManager::ControlRoster",
+      "kind": "offset"
+    },
+    "6577": {
+      "name": "ClientActorManager::ControlRosterCount",
+      "kind": "offset"
+    },
+    "6578": {
+      "name": "ClientActorManager::ControlRosterCapacity",
+      "kind": "offset"
+    },
+    "6579": {
+      "name": "SystemPointerBlock::UiPhaseManager",
+      "kind": "offset"
+    },
+    "6580": {
+      "name": "UiPhaseManager::ActiveMode",
+      "kind": "offset"
+    },
+    "6581": {
+      "name": "UiPhaseManager::PendingModes",
+      "kind": "offset"
+    },
+    "6582": {
+      "name": "UiPhaseManager::PendingSubmodes",
+      "kind": "offset"
+    },
+    "6583": {
+      "name": "UiPhaseManager::DirtyFlag",
+      "kind": "offset"
+    },
+    "6584": {
+      "name": "UiPhaseManager::QueueCount",
+      "kind": "offset"
     }
   }
 }
