@@ -940,10 +940,11 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `event` | `step`, or `result`: one `result` per run, the last progress line |
 | `step`, `detail` | `check` (the game build), `download` (the file), `install` (`data`, `cdal`, `cdal+bsx` or `bsx`), `remove` |
 | `code` | The exit code: 0 done, 1 an error, 3 stopped or, with `-Check`, data is waiting |
-| `status` | `done`, `up-to-date`, `update-waiting` (`reason` is `data` or `release`), `waiting` (the data isn't out yet, or the game runs), `cancelled`, `stopped`, `failed` |
+| `status` | `done`, `up-to-date`, `update-waiting` (`reason` is `data`, `release`, or `needs-yes`: BSX wasn't checked or installed without `-Yes`), `waiting` (the data isn't out yet, or the game runs), `cancelled` (a question answered with no; `reason` is `bsx` for BSX), `stopped`, `failed` |
 | `reason`, `message` | Why it stopped: `game-running`, `bad-download`, `needs-yes`, `bad-options`, `linked-folder`, `remove-failed`, `data-<state>`, `error` or `stopped`; `message` is the English text |
 | `changed` | What this run changed: `data`, `cdal`, `bsx`, `uninstall` |
 | `installed`, `newest` | The CDAL release in `bin64` after the run and the newest one, when known |
+| `data_pending` | The delivery state (`checking`, `publishing`, `failed`, `unknown`) when the data was skipped, otherwise empty. CDAL and BSX can still be installed then: `status` is `done`, with `data-<state>` as `reason` |
 | `kept` | After `-UninstallCdal`: what stayed in `bin64\CDAL` and `bin64\BSX` |
 
 | Run it with | For |

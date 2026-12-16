@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 349504fc -->
+<!-- translated from QUICKSTART.md#players @ 5a35fef4 -->
 # クイックスタート：プレイヤー
 
 > このページは自動翻訳です。[英語版](../QUICKSTART.md#players)が正となります。誤りは CDAL の Discord の #help でお知らせください。翻訳しているのはプレイヤー向けの部分だけで、プラグイン作者向けの部分は[英語](../QUICKSTART.md#plugin-authors)です。
@@ -22,7 +22,7 @@ CDAL は手作業で、すべての MOD のために一度だけインストー�
 
 動作を確かめるには、CDAL 経由で hook する MOD を入れてゲームを起動してください（**hook** はゲームの関数を MOD のコードへ向け直します）。`bin64\CDAL\hooks.log` に、CDAL 経由で置かれたすべての hook、その所有者の MOD、同じアドレスで見つかったほかの hook が載ります。
 
-CDAL と BSX を外すには、ゲームを閉じて `bin64\CDAL` を開き、アドレスバーに `powershell` と入力して Enter を押し、`& '.\Update CDAL.cmd' -UninstallCdal` を実行してください。これらが必要な MOD は読み込まれなくなります。ASI ローダー、ほかの MOD、あなたの BSX スクリプトと設定は残ります。スクリプトと設定も削除するには `-DeleteUserFiles` を付けてください。フォルダーを手作業で削除しないでください。ほかの MOD のファイルが入っていることがあります。
+CDAL と BSX を外すには、ゲームを閉じて `bin64` を開き、アドレスバーに `powershell` と入力して Enter を押し、`& '.\CDAL\Update CDAL.cmd' -UninstallCdal` を実行してください。これらが必要な MOD は読み込まれなくなります。ASI ローダー、ほかの MOD、あなたの BSX スクリプトと設定は残ります。スクリプトと設定も削除するには `-DeleteUserFiles` を付けてください。フォルダーを手作業で削除しないでください。ほかの MOD のファイルが入っていることがあります。
 
 ## ゲームのアップデート後
 

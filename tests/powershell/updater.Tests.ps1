@@ -34,11 +34,12 @@ function New-Game([string]$name, [switch]$NoVersionBsx) {
         'BSX.asi' = $asi; 'BSX/bsx.ini' = (Bytes 'from the release'); 'BSX/bsx-approve.ps1' = (Bytes 'approve')
         'BSX/plugins/BSX.Lua.dll' = (Bytes 'new lua'); 'BSX/plugins/BSX.Overlay.dll' = (Bytes 'new overlay')
         'BSX/plugins/BSX.Overlay.dll.ini' = (Bytes "[Overlay]`r`nEnabled=0"); 'BSX/scripts/README.txt' = (Bytes 'readme') })
+    New-Zip "$g\CDAL-$tag.zip" ([ordered]@{ 'cdal.dll' = [IO.File]::ReadAllBytes("$env:WINDIR\System32\notepad.exe"); 'CDAL/release.txt' = (Bytes $tag) })
     New-Zip "$g\CDAL-data-1.0.0.1.zip" ([ordered]@{ 'CDAL/cdal-signatures.cdal' = (Bytes 'data') })
     $mocks = {
         if ($env:CDAL_TEST_RUNNING) { function Get-Process([string]$Name) { [pscustomobject]@{ Path = $null } } }
         function Get-Token { return }
-        function Get-DeliveryStatus { return }
+        function Get-DeliveryStatus { if ($env:CDAL_TEST_PENDING) { [pscustomobject]@{ build = $build; state = $env:CDAL_TEST_PENDING } } }
         function Get-Asset([string]$n) {
             $digest = (Get-FileHash -LiteralPath "$GameDir\$n" -Algorithm SHA256).Hash.ToLower()
             if ($env:CDAL_TEST_BADHASH) { $digest = '0' * 64 }
@@ -48,7 +49,7 @@ function New-Game([string]$name, [switch]$NoVersionBsx) {
             [pscustomobject]@{ tag_name = 'data-1.0.0.1'; published_at = '2026-01-01'; body = ''; draft = $false; prerelease = $false
                                assets = @(Get-Asset 'CDAL-data-1.0.0.1.zip') }
             [pscustomobject]@{ tag_name = 'TAG'; published_at = '2026-01-01'; body = ''; draft = $false; prerelease = $false
-                               html_url = 'release page'; assets = @(Get-Asset 'CDAL-BSX-TAG.zip') }
+                               html_url = 'release page'; assets = @((Get-Asset 'CDAL-TAG.zip'), (Get-Asset 'CDAL-BSX-TAG.zip')) }
         }
         function Save-Asset([string]$url, [string]$out) { Copy-Item -LiteralPath "$GameDir\$url" $out }
     }
@@ -62,8 +63,11 @@ function New-Game([string]$name, [switch]$NoVersionBsx) {
 }
 
 # Runs the updater; sets $script:text, $script:code and $script:events (the progress lines, parsed).
-function Run([string]$g, [string[]]$more) {
-    $script:text = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$g\bin64\CDAL\update-data.ps1" -GameDir $g -NoPause -Progress @more | Out-String -Width 4000)
+function Run([string]$g, [string[]]$more, [string]$Answer) {
+    $file = "$g\bin64\CDAL\update-data.ps1"
+    # With an answer it asks its questions as in a window; the empty line is for "Press Enter to close".
+    $script:text = if ($Answer) { $Answer, '' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -GameDir $g -Progress @more | Out-String -Width 4000 }
+                   else { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $file -GameDir $g -NoPause -Progress @more | Out-String -Width 4000 }
     $script:code = $LASTEXITCODE
     $script:events = @([regex]::Matches($script:text, '(?m)^CDAL-PROGRESS (.+?)\r?$') | ForEach-Object { $_.Groups[1].Value | ConvertFrom-Json })
     $results = @($script:events | Where-Object { $_.event -eq 'result' })
@@ -87,10 +91,14 @@ try {
     Assert (-not (Test-Path "$b\BSX.asi") -and $result.status -eq 'up-to-date') '-Yes without -AddBsx must not add BSX'
     Run $g @('-AddBsx')
     Assert (-not (Test-Path "$b\BSX.asi") -and $text -match 'Add -Yes') '-AddBsx without a window or -Yes must not install'
+    Assert ($code -eq 0 -and $result.status -eq 'update-waiting' -and $result.reason -eq 'needs-yes') 'a BSX that needs -Yes must not be reported as up to date'
+    Run $g @('-AddBsx') -Answer 'n'
+    Assert (-not (Test-Path "$b\BSX.asi") -and $result.status -eq 'cancelled' -and $result.reason -eq 'bsx') 'a declined BSX must be reported as cancelled'
     $env:CDAL_TEST_RUNNING = '1'
     Run $g @('-Yes', '-AddBsx')
     $env:CDAL_TEST_RUNNING = $null
     Assert ($code -eq 3 -and $result.reason -eq 'game-running' -and -not (Test-Path "$b\BSX.asi")) 'a running game must stop the BSX install'
+    Assert ($events.step -notcontains 'download') 'a running game must stop the BSX install before the download'
     Run $g @('-Yes', '-AddBsx')
     Assert ($code -eq 0 -and "$($result.changed)" -eq 'bsx' -and $result.installed -eq $tag -and $result.newest -eq $tag) '-Yes -AddBsx installs BSX'
     Assert ((Get-Content "$b\BSX\plugins\BSX.Overlay.dll.ini" -Raw) -match 'Enabled=0') 'the overlay must stay off'
@@ -127,12 +135,60 @@ try {
     Assert (Test-Path "$b\BSX\plugins\BSX.Overlay.dll") '-AddBsx brings back a missing plugin'
     Write-Host 'PASS: BSX updates with a backup and keeps the player''s settings'
 
-    $g2 = New-Game 'newer' -NoVersionBsx
-    Copy-Item "$env:WINDIR\System32\notepad.exe" "$g2\bin64\BSX.asi"
+    $g2 = New-Game 'newer'
+    Add-Type -TypeDefinition '[assembly: System.Reflection.AssemblyFileVersion("99.1.0.0")] public class CdalNewerBsx { }' -OutputAssembly "$g2\newer.dll" -OutputType Library
+    Copy-Item "$g2\newer.dll" "$g2\bin64\BSX.asi"
     $mine = (Get-FileHash "$g2\bin64\BSX.asi").Hash
     Run $g2 @('-Yes', '-AddBsx')
-    Assert ((Get-FileHash "$g2\bin64\BSX.asi").Hash -eq $mine -and $text -match 'so it stays') 'a newer BSX must not be replaced'
-    Write-Host 'PASS: a BSX newer than the release stays'
+    Assert ((Get-FileHash "$g2\bin64\BSX.asi").Hash -eq $mine -and $text -match '99\.1\.0 is newer' -and $text -match 'so it stays') 'a newer BSX must not be replaced'
+    # A BSX without a version is not "0.0.0": it can't be newer or older, only different.
+    Put "$g2\bin64\BSX.asi" 'a BSX without a version'
+    Run $g2 @() -Answer 'n'
+    Assert ($text -notmatch '0\.0\.0' -and $text -match 'different from the ones' -and $result.status -eq 'cancelled') 'an unversioned BSX must not be shown as 0.0.0'
+    Run $g2 @('-Yes')
+    Assert ("$($result.changed)" -match 'bsx' -and (Get-Item "$g2\bin64\BSX.asi").Length -gt 1000) 'an unversioned BSX is updated'
+    $g3 = New-Game 'unversioned release' -NoVersionBsx
+    Copy-Item "$g2\newer.dll" "$g3\bin64\BSX.asi"
+    Run $g3 @('-Yes')
+    Assert ($text -notmatch 'is newer' -and (Get-Content "$g3\bin64\BSX.asi" -Raw) -eq 'BSX without a version') 'a version must not count as newer than no version'
+    Write-Host 'PASS: a BSX newer than the release stays, and a missing version is not 0.0.0'
+
+    # --- cdal.dll is gone (an antivirus took it), release.txt is not
+    $g = New-Game 'missing dll'
+    $b = "$g\bin64"
+    Run $g @('-Yes', '-AddBsx')
+    Remove-Item "$b\cdal.dll"
+    Put "$b\CDAL\release.txt" $tag
+    Put "$b\BSX\bsx.ini" 'mine'
+    Run $g
+    Assert ($result.status -eq 'update-waiting' -and $result.reason -eq 'release' -and -not $result.installed) 'a missing cdal.dll must not be reported as installed'
+    Run $g @('-Yes')
+    Assert ((Test-Path "$b\cdal.dll") -and $result.changed -contains 'cdal' -and $result.installed -eq $tag) 'a missing cdal.dll is restored'
+    Assert ((Get-Content "$b\BSX\bsx.ini" -Raw) -eq 'mine') 'restoring cdal.dll must keep bsx.ini'
+    Write-Host 'PASS: a missing cdal.dll is restored'
+
+    # --- patch day: the data isn't out, CDAL and BSX still install
+    foreach ($state in 'checking', 'publishing') {
+        $g = New-Game "pending $state"
+        $b = "$g\bin64"
+        Remove-Item "$b\cdal.dll"
+        $env:CDAL_TEST_PENDING = $state
+        try {
+            foreach ($only in '-Check', '-Quiet') {
+                Run $g @($only, '-Yes', '-AddBsx')
+                Assert ($code -eq 0 -and $result.status -eq 'waiting' -and -not (Test-Path "$b\cdal.dll")) "$only must install nothing while the data is $state"
+            }
+            Run $g @('-Yes', '-AddBsx')
+            Assert ($code -eq 0 -and $result.status -eq 'done' -and $result.reason -eq "data-$state" -and $result.data_pending -eq $state) "a fresh install while the data is $state"
+            Assert ((Test-Path "$b\cdal.dll") -and (Test-Path "$b\BSX.asi")) "CDAL and BSX must install while the data is $state"
+            Assert (-not (Test-Path "$b\CDAL\data-release.json") -and $events.detail -notcontains 'CDAL-data-1.0.0.1.zip') "unverified data must be skipped while it is $state"
+            Run $g @('-Yes', '-AddBsx')
+            Assert ($result.status -eq 'waiting' -and $result.reason -eq "data-$state" -and -not $result.changed) "nothing left to do but wait while the data is $state"
+        } finally { $env:CDAL_TEST_PENDING = $null }
+        Run $g
+        Assert ("$($result.changed)" -eq 'data') 'the data installs once it is out'
+    }
+    Write-Host 'PASS: CDAL and BSX install on patch day, and unverified data does not'
 
     # --- uninstalling
     $others = [ordered]@{
@@ -144,7 +200,7 @@ try {
     $mineToo = [ordered]@{
         'BSX\bsx.ini' = 'mine'; 'BSX\plugins\BSX.Lua.dll.ini' = 'approvals'; 'BSX\plugins\BSX.Overlay.dll.ini' = 'x'
         'BSX\plugins\BSX.Overlay.hud.ini' = 'x'; 'BSX\scripts\my_mod\main.lua' = 'x'; 'BSX\scripts\my_mod\data\save.json' = 'x'
-        'CDAL\crash-notes.off' = ''
+        'BSX\lua_overrides.ini' = 'x'; 'BSX\scripts_disabled\off_mod\main.lua' = 'x'; 'CDAL\crash-notes.off' = ''
     }
     $logs = 'CDAL\hooks.log', 'CDAL\hooks.old.log', 'CDAL\session.json', 'CDAL\crash-20260101-000000-1.txt', 'CDAL\runs\a\run.json',
             'CDAL\cache\scan-1.txt', 'CDAL\backup\v0.9.1\cdal.dll', 'CDAL\Update CDAL.cmd', 'BSX\bsx.log', 'BSX\cdal-report.json'
@@ -174,10 +230,21 @@ try {
     Run $g @('-UninstallCdal', '-Yes')
     Assert ($code -eq 3 -and $result.reason -eq 'linked-folder' -and (Test-Path "$g\elsewhere\keep.txt") -and (Test-Path "$b\cdal.dll")) 'a linked folder must stop the uninstall'
     [IO.Directory]::Delete("$b\CDAL\runs\link")
+    # Links in folders the uninstall leaves alone don't stop it, and nothing behind them is touched, not even empty folders.
+    New-Item -ItemType Directory -Force "$g\elsewhere\empty" | Out-Null
+    $links = 'CDAL\packs\link', 'BSX\cosave\link', 'BSX\plugins\SomeMod\link', 'BSX\scripts\link', 'CDAL\backup\mods\link'
+    foreach ($l in $links) { New-Item -ItemType Junction -Path "$b\$l" -Value "$g\elsewhere" | Out-Null }
+    Run $g @('-UninstallCdal', '-Yes', '-DeleteUserFiles')
+    Assert ($code -eq 3 -and $result.reason -eq 'linked-folder' -and $text -match 'scripts\\link' -and (Test-Path "$b\cdal.dll")) 'a link in the scripts stops only an uninstall that deletes them'
     Write-Host 'PASS: a refused or failed uninstall changes nothing'
 
     Run $g @('-UninstallCdal', '-Yes')
     Assert ($code -eq 0 -and $result.status -eq 'done' -and "$($result.changed)" -eq 'uninstall') 'uninstall'
+    foreach ($l in $links) {
+        Assert ((Get-Item "$b\$l" -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) "the uninstall removed the link $l"
+        [IO.Directory]::Delete("$b\$l")
+    }
+    Assert ((Test-Path "$g\elsewhere\keep.txt") -and (Test-Path "$g\elsewhere\empty")) 'the uninstall changed a folder behind a link'
     $want = @($others.Keys) + @($mineToo.Keys) + $gameExe | Sort-Object
     $diff = Compare-Object $want (Files $g)
     Assert (-not $diff) "wrong files after the uninstall: $($diff | Out-String)"
@@ -193,12 +260,46 @@ try {
     $b = "$g\bin64"
     Run $g @('-Yes', '-AddBsx')
     Copy-Item "$PSScriptRoot\..\..\tools\Update CDAL.cmd" "$b\CDAL\"
-    Push-Location "$b\CDAL"
-    try { $script:text = (& ".\Update CDAL.cmd" -GameDir $g -UninstallCdal -DeleteUserFiles -Yes -NoPause | Out-String); $rc = $LASTEXITCODE } finally { Pop-Location }
+    Push-Location $b   # as QUICKSTART.md says
+    try { $script:text = (& ".\CDAL\Update CDAL.cmd" -GameDir $g -UninstallCdal -DeleteUserFiles -Yes -NoPause | Out-String); $rc = $LASTEXITCODE } finally { Pop-Location }
     Assert ($rc -eq 0 -and $text -match 'removed\.' -and $text -notmatch 'cannot find') "uninstalling from Update CDAL.cmd exited with $rc"
     foreach ($i in 1..60) { if (-not (Test-Path "$b\CDAL")) { break }; Start-Sleep -Milliseconds 500 }
     Assert (-not (Test-Path "$b\CDAL") -and -not (Test-Path "$b\BSX") -and (Test-Path "$b\winmm.dll")) "left behind: $((Files $g) -join ', ')"
     Write-Host 'PASS: nothing of CDAL is left when nothing else used its folders'
+
+    # The automatic update's task: a real one, under the fixture's own name. The folder is short, because a task's
+    # command is limited. One game folder's path starts with the other's, and has a space, as "Crimson Desert" does.
+    $short = Join-Path ([IO.Path]::GetTempPath()) ('ct' + [guid]::NewGuid().ToString('N').Substring(0, 6))
+    $long = $root
+    $task = $null
+    try {
+        $root = $short
+        $g = New-Game 'a b'
+        $other = New-Game 'a'
+        $file = "$g\bin64\CDAL\update-data.ps1"
+        $pattern = '\$taskName = "(CDALTest[0-9a-f]+)"'
+        $task = [regex]::Match((Get-Content $file -Raw), $pattern).Groups[1].Value
+        Assert ([bool]$task) 'the fixture must use its own task name'
+        $file2 = "$other\bin64\CDAL\update-data.ps1"
+        [regex]::Replace((Get-Content $file2 -Raw), $pattern, "`$`$taskName = `"$task`"") | Set-Content $file2 -Encoding UTF8
+        $there = { $ErrorActionPreference = 'Continue'; & schtasks.exe /Query /TN $task 2>$null | Out-Null; $LASTEXITCODE -eq 0 }
+        Run $g @('-Install')
+        Assert ($result.reason -eq 'auto-update-on' -and (& $there)) 'turning the automatic update on in a folder with a space'
+        $xml = [Net.WebUtility]::HtmlDecode((& schtasks.exe /Query /TN $task /XML | Out-String))
+        Assert ($xml.Contains("-File `"$file`" -Quiet -GameDir `"$g`"")) "the task must keep the quotes around its paths: $xml"
+        Run $other @('-UninstallCdal', '-Yes')
+        Assert ($result.status -eq 'done' -and (& $there)) 'uninstalling must leave another game folder''s task'
+        # The folder given with a backslash at its end still names the same task.
+        $cwd = [Environment]::CurrentDirectory
+        Push-Location
+        try { $script:text = (& $file -GameDir "$g\" -NoPause -UninstallCdal -Yes 6>&1 | Out-String) } finally { Pop-Location; [Environment]::CurrentDirectory = $cwd }
+        Assert ($LASTEXITCODE -eq 0 -and -not (& $there)) 'uninstalling must remove its own task'
+    } finally {
+        $root = $long
+        if ($task) { & { $ErrorActionPreference = 'Continue'; & schtasks.exe /Delete /TN $task /F 2>$null | Out-Null } }
+        Remove-Item -LiteralPath $short -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host 'PASS: automatic updates turn on in a folder with a space, and uninstalling removes only its own task'
 
     # A path with letters outside ASCII survives the progress lines.
     $g = New-Game ('J' + [char]0xE4 + 'ger ' + [char]0x30B2)
@@ -210,7 +311,7 @@ try {
     Assert (-not [regex]::IsMatch(($text -split "`n" | Where-Object { $_ -like 'CDAL-PROGRESS*' }) -join '', '[^\x20-\x7e\r]')) 'progress lines must be ASCII'
     Write-Host 'PASS: progress lines'
 } finally {
-    foreach ($n in 'CDAL_TEST_RUNNING', 'CDAL_TEST_BADHASH', 'CDAL_NO_NOTIFICATIONS') { [Environment]::SetEnvironmentVariable($n, $null) }
+    foreach ($n in 'CDAL_TEST_RUNNING', 'CDAL_TEST_BADHASH', 'CDAL_TEST_PENDING', 'CDAL_NO_NOTIFICATIONS') { [Environment]::SetEnvironmentVariable($n, $null) }
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
 exit 0   # the last run above ends with an expected 3
