@@ -2437,6 +2437,247 @@
    }
   },
   {
+   "key": "gamepad-zoom-remake",
+   "name": "Gamepad Zoom Remake",
+   "author": "Flenyx",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4927",
+   "features": [
+    {
+     "name": "Back + RS dolly zoom",
+     "core": true,
+     "ids": [
+      "Camera::BuildParameterSnapshot"
+     ]
+    },
+    {
+     "name": "Menu unpause",
+     "ids": [
+      "UiControlManager::GetMenuTimeScale"
+     ]
+    },
+    {
+     "name": "Back combos",
+     "ids": [
+      "PlatformInput::PollXInput"
+     ]
+    },
+    {
+     "name": "Character mode",
+     "core": true,
+     "ids": [
+      "InputContext::AcceptEvents",
+      "ClientInputActorComponent::RefreshBlockFlags",
+      "ClientInputActorComponent::ControlGateBranch",
+      "ClientInputActorComponent::MoveBlocked",
+      "WorldSystem::sInstance",
+      "InputMapContext::AttachLayer",
+      "InputMapContext::DetachLayer",
+      "InputMapContext::BlockLowLayerCheck",
+      "ClientInputActorComponent::MoveVectorAfterRead"
+     ]
+    },
+    {
+     "name": "Device event trace",
+     "ids": [
+      "InputContext::ApplyDeviceEvent",
+      "InputContext::AcceptEvents"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3732": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3840": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3850": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Character mode",
+       "missing": [
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    }
+   }
+  },
+  {
    "key": "havok-physics-ragdoll-blood",
    "name": "Havok Physics - Ragdoll - Destruction and Blood Control",
    "author": "Ratrider",

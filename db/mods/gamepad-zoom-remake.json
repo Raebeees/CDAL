@@ -1,0 +1,48 @@
+{
+  "name": "Gamepad Zoom Remake",
+  "author": "Flenyx",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/4927",
+  "features": [
+    {
+      "name": "Back + RS dolly zoom",
+      "core": true,
+      "ids": [
+        "Camera::BuildParameterSnapshot"
+      ]
+    },
+    {
+      "name": "Menu unpause",
+      "ids": [
+        "UiControlManager::GetMenuTimeScale"
+      ]
+    },
+    {
+      "name": "Back combos",
+      "ids": [
+        "PlatformInput::PollXInput"
+      ]
+    },
+    {
+      "name": "Character mode",
+      "core": true,
+      "ids": [
+        "InputContext::AcceptEvents",
+        "ClientInputActorComponent::RefreshBlockFlags",
+        "ClientInputActorComponent::ControlGateBranch",
+        "ClientInputActorComponent::MoveBlocked",
+        "WorldSystem::sInstance",
+        "InputMapContext::AttachLayer",
+        "InputMapContext::DetachLayer",
+        "InputMapContext::BlockLowLayerCheck",
+        "ClientInputActorComponent::MoveVectorAfterRead"
+      ]
+    },
+    {
+      "name": "Device event trace",
+      "ids": [
+        "InputContext::ApplyDeviceEvent",
+        "InputContext::AcceptEvents"
+      ]
+    }
+  ]
+}
