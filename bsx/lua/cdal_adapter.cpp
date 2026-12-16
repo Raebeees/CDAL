@@ -16569,6 +16569,7 @@ using MinigameRecordHook = cdal::hooks::FunctionHook<uint8_t (*)(void*, const vo
 using BossRushEventHook = cdal::hooks::FunctionHook<void (*)(void*, const void*)>;
 using JustWindowHook = cdal::hooks::FunctionHook<uint8_t (*)(void*, const void*, float, uint8_t, bool*)>;
 using BuffAckHook = cdal::hooks::FunctionHook<int32_t* (*)(void*, int32_t*, const void*)>;
+using TrocInteractionRecvHook = cdal::hooks::FunctionHook<int32_t* (*)(void*, int32_t*, void*)>;
 
 struct ObservedPetPod {
     uint64_t merc_no = 0;
@@ -16599,9 +16600,9 @@ struct Wave21State {
     SRWLOCK ring_lock = SRWLOCK_INIT;
     SRWLOCK obs_lock = SRWLOCK_INIT;
     SRWLOCK dlg_lock = SRWLOCK_INIT;
-    bool attempted[18]{};
-    bool ready[18]{};
-    std::string err_cache[18]{};
+    bool attempted[20]{};
+    bool ready[20]{};
+    std::string err_cache[20]{};
     std::atomic<bool> interaction_obs{false};
     std::atomic<uint16_t> interaction_packet_kind{0};
     Wave21EventRecord ring[kRingCap]{};
@@ -16633,6 +16634,11 @@ struct Wave21State {
     JustWindowHook* just_window_hook = nullptr;
     BuffAckHook* buff_apply_ack_hook = nullptr;
     BuffAckHook* buff_unapply_ack_hook = nullptr;
+    TrocInteractionRecvHook* interaction_recv_hook = nullptr;
+    TrocInteractionRecvHook* interaction_pre_ok_hook = nullptr;
+    TrocInteractionRecvHook* interaction_pre_fail_hook = nullptr;
+    TrocInteractionRecvHook* interaction_dostep_ok_hook = nullptr;
+    TrocInteractionRecvHook* interaction_doint_ok_hook = nullptr;
 } g_w21;
 
 void push_event(const Wave21EventRecord& rec) noexcept {
@@ -17152,7 +17158,103 @@ void on_send_packet_interaction(const std::uint8_t* packet, std::uint16_t bytes)
     rec.u32_b = pod.target_key;
     rec.u32_c = pod.interaction_key;
     rec.b0 = pod.route;
+    rec.u64_a = GetTickCount64();
     push_event(rec);
+}
+
+using InteractionPacketDecoderFn = bool (*)(const std::uint8_t*, std::uint16_t, InteractionPacketFields&) noexcept;
+
+bool seh_parse_troc_packet(const void* exec_ctx, InteractionPacketDecoderFn decoder,
+                           InteractionPacketFields& out) noexcept {
+    if (!exec_ctx || !decoder) return false;
+    __try {
+        const auto* ctx = static_cast<const std::uint8_t*>(exec_ctx);
+        std::uint16_t bytes = 0;
+        const std::uint8_t* packet = nullptr;
+        std::memcpy(&bytes, ctx + 0x10, sizeof bytes);
+        std::memcpy(&packet, ctx + 0x18, sizeof packet);
+        return decoder(packet, bytes, out);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+bool seh_read_i32_ptr(const int32_t* ptr, int32_t& out) noexcept {
+    if (!ptr) return false;
+    __try {
+        out = *ptr;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+int32_t* __cdecl interaction_preemption_recv_detour(void* desc, int32_t* out_status, void* exec_ctx) {
+    InteractionPacketFields pod{};
+    const bool parsed = seh_parse_troc_packet(exec_ctx, &decode_interaction_preemption_req_packet, pod);
+    int32_t* ret = (g_w21.interaction_recv_hook && g_w21.interaction_recv_hook->original())
+        ? g_w21.interaction_recv_hook->original()(desc, out_status, exec_ctx)
+        : out_status;
+    if (parsed) {
+        int32_t status = 0;
+        (void)seh_read_i32_ptr(ret ? ret : out_status, status);
+        Wave21EventRecord rec{};
+        rec.kind = Wave21EventKind::InteractionReceived;
+        rec.u32_a = pod.actor_key;
+        rec.u32_b = pod.target_key;
+        rec.u32_c = pod.interaction_key;
+        rec.b0 = pod.route;
+        rec.i32_a = status;
+        rec.u64_a = GetTickCount64();
+        push_event(rec);
+    }
+    return ret;
+}
+
+int32_t* handle_interaction_ack_detour(void* desc, int32_t* out_status, void* exec_ctx,
+                                       TrocInteractionRecvHook* hook, InteractionPacketDecoderFn decoder,
+                                       const char* stage, bool accepted) {
+    InteractionPacketFields pod{};
+    const bool parsed = seh_parse_troc_packet(exec_ctx, decoder, pod);
+    int32_t* ret = (hook && hook->original()) ? hook->original()(desc, out_status, exec_ctx) : out_status;
+    if (parsed) {
+        int32_t status = 0;
+        (void)seh_read_i32_ptr(ret ? ret : out_status, status);
+        Wave21EventRecord rec{};
+        rec.kind = Wave21EventKind::InteractionResult;
+        rec.u32_a = pod.actor_key;
+        rec.u32_b = pod.target_key;
+        rec.u32_c = pod.interaction_key;
+        rec.b0 = accepted ? 1u : 0u;
+        rec.i32_a = status;
+        rec.i32_b = static_cast<int32_t>(pod.reason);
+        rec.u64_a = GetTickCount64();
+        std::size_t n = 0;
+        while (n + 1 < sizeof rec.text0 && stage && stage[n]) { rec.text0[n] = stage[n]; ++n; }
+        rec.text0[n] = 0;
+        push_event(rec);
+    }
+    return ret;
+}
+
+int32_t* __cdecl interaction_pre_ok_detour(void* desc, int32_t* out_status, void* exec_ctx) {
+    return handle_interaction_ack_detour(desc, out_status, exec_ctx, g_w21.interaction_pre_ok_hook,
+                                         &decode_interaction_ack_success_packet, "preemption", true);
+}
+
+int32_t* __cdecl interaction_pre_fail_detour(void* desc, int32_t* out_status, void* exec_ctx) {
+    return handle_interaction_ack_detour(desc, out_status, exec_ctx, g_w21.interaction_pre_fail_hook,
+                                         &decode_interaction_ack_fail_packet, "preemption", false);
+}
+
+int32_t* __cdecl interaction_dostep_ok_detour(void* desc, int32_t* out_status, void* exec_ctx) {
+    return handle_interaction_ack_detour(desc, out_status, exec_ctx, g_w21.interaction_dostep_ok_hook,
+                                         &decode_interaction_ack_success_packet, "do_step", true);
+}
+
+int32_t* __cdecl interaction_doint_ok_detour(void* desc, int32_t* out_status, void* exec_ctx) {
+    return handle_interaction_ack_detour(desc, out_status, exec_ctx, g_w21.interaction_doint_ok_hook,
+                                         &decode_interaction_ack_success_packet, "do_interaction", true);
 }
 
 template <typename HookT, typename FnT>
@@ -17192,7 +17294,7 @@ bool try_install_prefix(uint32_t id, HookT*& slot, FnT detour,
 
 bool enable_wave21_event(void*, Wave21EventKind kind, std::string& error) {
     const auto idx = static_cast<std::size_t>(kind);
-    if (idx < 1 || idx > 17) { error = "unknown Wave 21 event kind"; return false; }
+    if (idx < 1 || idx > 19) { error = "unknown Wave 21 event kind"; return false; }
     SrwExclusiveGuard guard(g_w21.install_lock);
     if (g_w21.attempted[idx]) {
         error = g_w21.err_cache[idx];
@@ -17317,6 +17419,58 @@ bool enable_wave21_event(void*, Wave21EventKind kind, std::string& error) {
             break;
         }
         g_w21.interaction_obs.store(true, std::memory_order_release);
+        ok = true;
+        break;
+    }
+    case Wave21EventKind::InteractionReceived: {
+        if (!cdal_build_matched()) {
+            error = "interaction_received requires an exact checked game build";
+            break;
+        }
+        static constexpr unsigned char p[] = {
+            0x48, 0x89, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x57,
+            0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
+        ok = try_install_prefix(cdal::ids::TrocTrInteractionPreemptionStepReq::Receive,
+                                g_w21.interaction_recv_hook, &interaction_preemption_recv_detour,
+                                p, sizeof p, error);
+        break;
+    }
+    case Wave21EventKind::InteractionResult: {
+        if (!cdal_build_matched()) {
+            error = "interaction_result requires an exact checked game build";
+            break;
+        }
+        if (!cdal_build_supports(cdal::ids::TrocTrInteractionPreemptionStepSuccessAck::Receive, 0) ||
+            !cdal_build_supports(cdal::ids::TrocTrInteractionPreemptionStepFailAck::Receive, 0)) {
+            error = "interaction_result ID unavailable on this build";
+            break;
+        }
+        static constexpr unsigned char p[] = {
+            0x48, 0x89, 0x5C, 0x24, 0x08, 0x55, 0x56, 0x57,
+            0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57};
+        std::string e_ok, e_fail, e_step, e_do;
+        const bool ok_pre = try_install_prefix(
+            cdal::ids::TrocTrInteractionPreemptionStepSuccessAck::Receive,
+            g_w21.interaction_pre_ok_hook, &interaction_pre_ok_detour, p, sizeof p, e_ok);
+        if (!ok_pre) {
+            error = e_ok;
+            break;
+        }
+        const bool ok_fail = try_install_prefix(
+            cdal::ids::TrocTrInteractionPreemptionStepFailAck::Receive,
+            g_w21.interaction_pre_fail_hook, &interaction_pre_fail_detour, p, sizeof p, e_fail);
+        if (!ok_fail) {
+            delete g_w21.interaction_pre_ok_hook;
+            g_w21.interaction_pre_ok_hook = nullptr;
+            error = e_fail;
+            break;
+        }
+        (void)try_install_prefix(
+            cdal::ids::TrocTrInteractionDoStepSuccessAck::Receive,
+            g_w21.interaction_dostep_ok_hook, &interaction_dostep_ok_detour, p, sizeof p, e_step);
+        (void)try_install_prefix(
+            cdal::ids::TrocTrInteractionDoStepDoInteractionSuccessAck::Receive,
+            g_w21.interaction_doint_ok_hook, &interaction_doint_ok_detour, p, sizeof p, e_do);
         ok = true;
         break;
     }

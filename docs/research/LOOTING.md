@@ -110,6 +110,12 @@ ownership contracts are not all established.
 | 668 `InteractionOwnership::CheckTakeOrSteal` | `25D8570` | `27FBCD0` | `27FCF80` | `27FE130` | `2801700` |
 | 669 `ClientRequest::BuildInteractionPreemption` | `BB3AB0` | `CD55F0` | `CD5DF0` | `CD5EB0` | `CD72F0` |
 
+**Client acknowledgement receivers (`6585`-`6588`, offline checked across `1.0.0.2976` through `1.0.0.4014`):** four client-side `pa::Troc` slot-2 (`+0x10`) receivers mirror the server request handlers `662` and `663` with identical `ErrorCode* Receive(pa::Troc*, ErrorCode* out_err, PacketContext* ctx)` ABI (`ctx+0x18` packet pointer, `ctx+0x10` byte length, `payload_len` at `packet+3` == `total_len - 5`):
+- `6585` `TrocTrInteractionPreemptionStepSuccessAck::Receive` (`0xD6B0B0` on `3850`, `0xD8B710` on `3999`, `0xD8B7E0` on `4014`): 29-byte payload (`4,4,4,4,4,4,1,4`); `packet+9` interactor key, `packet+13` target key, `packet+17` interaction key.
+- `6586` `TrocTrInteractionPreemptionStepFailAck::Receive` (`0xD6B6C0` on `3850`, `0xD8BD20` on `3999`, `0xD8BDF0` on `4014`): 23-byte payload (`4 + [4,4,4,4,1,1,1]`); `packet+5` routing/owner actor key, `packet+9` target key, `packet+13` interaction key, `packet+17` server error code (`reason`).
+- `6587` `TrocTrInteractionDoStepSuccessAck::Receive` (`0xD6BB80` on `3850`, `0xD8C1E0` on `3999`, `0xD8C2B0` on `4014`): 20-byte payload (`4,4,4,4,4`); `packet+9` interactor key, `packet+13` target key, `packet+17` interaction key.
+- `6588` `TrocTrInteractionDoStepDoInteractionSuccessAck::Receive` (`0xD6C030` on `3850`, `0xD8C690` on `3999`, `0xD8C760` on `4014`): 16-byte payload (`4,4,4,4`); `packet+9` interactor key, `packet+13` target key, `packet+17` interaction key.
+
 **Checked resolution:** 660/661 use primary RTTI slots `+180/+188`; 662-666
 use their named Troc primary slot `+10`; 667 uses primary slot `+A8`. 668 uses
 the common checked body pattern; 669 uses a unique call-site recipe from 660,

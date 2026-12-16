@@ -496,9 +496,23 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "interaction_request",
       "payload": "BsxInteractionRequestEvent",
-      "doc": "Payload BsxInteractionRequestEvent (Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, route }",
-      "status": "verified",
-      "statusNote": ""
+      "doc": "Payload BsxInteractionRequestEvent (Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, route, tick_ms }",
+      "status": "preview",
+      "statusNote": "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier)."
+    },
+    {
+      "name": "interaction_received",
+      "payload": "BsxInteractionReceivedEvent",
+      "doc": "Payload BsxInteractionReceivedEvent (Passive server receipt of TrocTrInteractionPreemptionStepReq::Receive (ID 662) delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, route, status, tick_ms }",
+      "status": "preview",
+      "statusNote": "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier)."
+    },
+    {
+      "name": "interaction_result",
+      "payload": "BsxInteractionResultEvent",
+      "doc": "Payload BsxInteractionResultEvent (Passive client receipt of server interaction Ack packets (IDs 6585-6588) delivered on FRAME (Lua API 8+; Safe tier).): { stage, accepted, actor_key, target_key, interaction_key, reason, status, tick_ms }",
+      "status": "preview",
+      "statusNote": "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier)."
     }
   ],
   "panels": [
@@ -26502,6 +26516,93 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "route",
           "type": "integer",
           "doc": "Packet route byte."
+        },
+        {
+          "name": "tick_ms",
+          "type": "integer",
+          "doc": "Monotonic GetTickCount64() millisecond timestamp when the outgoing packet was observed."
+        }
+      ]
+    },
+    "BsxInteractionReceivedEvent": {
+      "base": "",
+      "doc": "Passive server receipt of TrocTrInteractionPreemptionStepReq::Receive (ID 662) delivered on FRAME (Lua API 8+; Safe tier).",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Requesting actor key from payload +0x00."
+        },
+        {
+          "name": "target_key",
+          "type": "integer",
+          "doc": "Target NPC or interactable actor key from payload +0x04."
+        },
+        {
+          "name": "interaction_key",
+          "type": "integer",
+          "doc": "Interaction action key from payload +0x08."
+        },
+        {
+          "name": "route",
+          "type": "integer",
+          "doc": "Packet route byte from header +0x02."
+        },
+        {
+          "name": "status",
+          "type": "integer",
+          "doc": "Native receiver ErrorCode written to out_err (0 means parsed and dispatched, not gameplay acceptance)."
+        },
+        {
+          "name": "tick_ms",
+          "type": "integer",
+          "doc": "Monotonic GetTickCount64() millisecond timestamp when the server receiver completed."
+        }
+      ]
+    },
+    "BsxInteractionResultEvent": {
+      "base": "",
+      "doc": "Passive client receipt of server interaction Ack packets (IDs 6585-6588) delivered on FRAME (Lua API 8+; Safe tier).",
+      "fields": [
+        {
+          "name": "stage",
+          "type": "'preemption'|'do_step'|'do_interaction'",
+          "doc": "Interaction stage acknowledged by the server."
+        },
+        {
+          "name": "accepted",
+          "type": "boolean",
+          "doc": "True for SuccessAck (6585, 6587, 6588); false for PreemptionStepFailAck (6586)."
+        },
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Interacting actor key from the Ack payload."
+        },
+        {
+          "name": "target_key",
+          "type": "integer",
+          "doc": "Target NPC or interactable actor key from the Ack payload."
+        },
+        {
+          "name": "interaction_key",
+          "type": "integer",
+          "doc": "Interaction action key from the Ack payload."
+        },
+        {
+          "name": "reason",
+          "type": "integer",
+          "doc": "Native failure ErrorCode from PreemptionStepFailAck payload +0x0C (0 on acceptance)."
+        },
+        {
+          "name": "status",
+          "type": "integer",
+          "doc": "Native receiver ErrorCode written to out_err."
+        },
+        {
+          "name": "tick_ms",
+          "type": "integer",
+          "doc": "Monotonic GetTickCount64() millisecond timestamp when the client Ack receiver completed."
         }
       ]
     },
@@ -33120,7 +33221,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

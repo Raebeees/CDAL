@@ -272,6 +272,11 @@ def _infer_event_status(name: str) -> tuple[str, str]:
             "preview",
             "Public Alpha reactive combat event (lua_api: 8); report trigger edge cases via the API issue reporter.",
         )
+    if name in {"interaction_request", "interaction_received", "interaction_result"}:
+        return (
+            "preview",
+            "Public Alpha passive interaction pipeline observer (lua_api: 8, Safe tier).",
+        )
     if name in {
         "fishing_result",
         "pet_summoned",

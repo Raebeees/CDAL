@@ -811,6 +811,8 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
     case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
     case BSX_EVENT_INTERACTION_REQUEST: return "interaction_request";
+    case BSX_EVENT_INTERACTION_RECEIVED: return "interaction_received";
+    case BSX_EVENT_INTERACTION_RESULT: return "interaction_result";
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     default: return "event";
     }
@@ -1075,6 +1077,8 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
     case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
     case BSX_EVENT_INTERACTION_REQUEST: return "interaction_request";
+    case BSX_EVENT_INTERACTION_RECEIVED: return "interaction_received";
+    case BSX_EVENT_INTERACTION_RESULT: return "interaction_result";
     case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     default: return nullptr;
     }
@@ -1221,6 +1225,15 @@ std::string format_event_spy_summary(const Event& ev) {
     case BSX_EVENT_INTERACTION_REQUEST:
         std::snprintf(buf, sizeof buf, "actor=%u target=%u inter=%u route=%u",
                       ev.actor_key, ev.other_key, ev.skill_key, unsigned(ev.stage));
+        return buf;
+    case BSX_EVENT_INTERACTION_RECEIVED:
+        std::snprintf(buf, sizeof buf, "actor=%u target=%u inter=%u route=%u status=%d",
+                      ev.actor_key, ev.other_key, ev.skill_key, unsigned(ev.stage), ev.request_result);
+        return buf;
+    case BSX_EVENT_INTERACTION_RESULT:
+        std::snprintf(buf, sizeof buf, "%s accepted=%s actor=%u target=%u inter=%u reason=%u status=%d",
+                      ev.tag_text.data(), ev.cur_bool0 ? "true" : "false",
+                      ev.actor_key, ev.other_key, ev.skill_key, ev.cause, ev.request_result);
         return buf;
     case BSX_EVENT_MOVIE:
     case BSX_EVENT_MOVIE_AFTER:
@@ -7278,7 +7291,7 @@ void poll_env_events(Runtime& r) {
         for (std::size_t i = 0; i < got; ++i) {
             const auto& rec = recs[i];
             const auto kind_idx = static_cast<uint32_t>(rec.kind);
-            if (kind_idx < 1 || kind_idx > 17) continue;
+            if (kind_idx < 1 || kind_idx > 19) continue;
             Event ev{};
             ev.type = (kind_idx <= 10u)
                 ? (BSX_EVENT_WAVE21_FIRST + (kind_idx - 1u))
@@ -7386,6 +7399,25 @@ void poll_env_events(Runtime& r) {
                 ev.other_key = rec.u32_b;
                 ev.skill_key = rec.u32_c;
                 ev.stage = rec.b0;
+                ev.key = rec.u64_a;
+                break;
+            case Wave21EventKind::InteractionReceived:
+                ev.actor_key = rec.u32_a;
+                ev.other_key = rec.u32_b;
+                ev.skill_key = rec.u32_c;
+                ev.stage = rec.b0;
+                ev.request_result = rec.i32_a;
+                ev.key = rec.u64_a;
+                break;
+            case Wave21EventKind::InteractionResult:
+                copy_text(ev.tag_text, rec.text0);
+                ev.actor_key = rec.u32_a;
+                ev.other_key = rec.u32_b;
+                ev.skill_key = rec.u32_c;
+                ev.cur_bool0 = rec.b0 != 0;
+                ev.request_result = rec.i32_a;
+                ev.cause = static_cast<uint32_t>(rec.i32_b);
+                ev.key = rec.u64_a;
                 break;
             }
             r.record_event_spy(ev);

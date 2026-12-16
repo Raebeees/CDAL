@@ -5,55 +5,55 @@
    "build": "1.0.0.2976",
    "pe_timestamp": "0x6AB28F00",
    "size_of_image": "0x173AB000",
-   "values": 1138
+   "values": 1142
   },
   {
    "build": "1.0.0.3392",
    "pe_timestamp": "0x6AE2C6A6",
    "size_of_image": "0x1435A000",
-   "values": 1023
+   "values": 1027
   },
   {
    "build": "1.0.0.3424",
    "pe_timestamp": "0x6AE387F2",
    "size_of_image": "0x145B9000",
-   "values": 1024
+   "values": 1028
   },
   {
    "build": "1.0.0.3446",
    "pe_timestamp": "0x6AE46DD0",
    "size_of_image": "0x14268000",
-   "values": 1025
+   "values": 1029
   },
   {
    "build": "1.0.0.3460",
    "pe_timestamp": "0x6AE58024",
    "size_of_image": "0x13EE0000",
-   "values": 1026
+   "values": 1030
   },
   {
    "build": "1.0.0.3462",
    "pe_timestamp": "0x6AE5F627",
    "size_of_image": "0x13E7F000",
-   "values": 1026
+   "values": 1030
   },
   {
    "build": "1.0.0.3479",
    "pe_timestamp": "0x6AE6E3E8",
    "size_of_image": "0x14073000",
-   "values": 2004
+   "values": 2008
   },
   {
    "build": "1.0.0.3527",
    "pe_timestamp": "0x6AEA07A6",
    "size_of_image": "0x13EB2000",
-   "values": 2003
+   "values": 2007
   },
   {
    "build": "1.0.0.3576",
    "pe_timestamp": "0x6AED2E85",
    "size_of_image": "0x13CC4000",
-   "values": 3856
+   "values": 3860
   },
   {
    "build": "1.0.0.3663",
@@ -77,19 +77,19 @@
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 5130
+   "values": 5134
   },
   {
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5131
+   "values": 5135
   },
   {
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5193
+   "values": 5197
   }
  ],
  "ids": [
@@ -480137,6 +480137,435 @@
     "1.0.0.3999": null,
     "1.0.0.4014": {
      "value": "0x80",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6585,
+   "name": "TrocTrInteractionPreemptionStepSuccessAck::Receive",
+   "cpp": "cdal::ids::TrocTrInteractionPreemptionStepSuccessAck::Receive",
+   "c": "CDAL_ID_TrocTrInteractionPreemptionStepSuccessAck_Receive",
+   "kind": "function",
+   "area": "looting",
+   "retired": false,
+   "description": "Client-side packet receiver for server interaction preemption acceptance (pa::TrocTrInteractionPreemptionStepSuccessAck vtable slot 2 / +0x10). ABI: ErrorCode* Receive(pa::Troc* this /*rcx*/, ErrorCode* out_err /*rdx*/, PacketContext* ctx /*r8*/), returning rdx. ctx+0x18 holds the packet buffer and ctx+0x10 its byte length (header 5 bytes, payload_len at packet+3 must equal total_len - 5). Payload is 29 bytes (4, 4, 4, 4, 4, 4, 1, 4): +0x00 routing_actor_key, +0x04 interactor_actor_key (packet+9), +0x08 target_actor_key (packet+13), +0x0C interaction_key (packet+17), +0x10 interaction_sub_index, +0x14 spatial_or_slot_param, +0x18 knowledge_skip_flag, +0x19 knowledge_key. Dispatches to ClientInteractionActorComponent on the client receive path; checked offline across 1.0.0.2976 through 1.0.0.4014 (0 normalized instruction diffs across 1.0.0.3850, 1.0.0.3999, and 1.0.0.4014). No in-game validation yet.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique UTF-8 string 'TrocTrInteractionPreemptionStepSuccessAck에 실패했습니다.' is referenced inside the slot 2 (+0x10) receiver of pa::TrocTrInteractionPreemptionStepSuccessAck, matching RTTI on 1.0.0.2976-1.0.0.3850 and the Troc registration chain on RTTI-stripped 1.0.0.3999 and 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.3850",
+     "1.0.0.3999",
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal rtti",
+     "cdal strings",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str TrocTrInteractionPreemptionStepSuccessAck에 실패했습니다.",
+     "ops": [
+      "func_start",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVTrocTrInteractionPreemptionStepSuccessAck@pa@@",
+     "ops": [
+      "ptr 0x10",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "E9 82 05 00 00 44 89 BD 90 00 00 00 44 89 BD 98 00 00 00 44 89 7D C0 C6 45 D0 01 44",
+     "ops": [
+      "add -0x60",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0xBB4130",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0xCD5C70",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0xCD6470",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0xCD6530",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0xCD7970",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0xCD7970",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0xCD7940",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0xCD89E0",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0xCD8E00",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0xD6B0B0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xD8B710",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xD8B7E0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6586,
+   "name": "TrocTrInteractionPreemptionStepFailAck::Receive",
+   "cpp": "cdal::ids::TrocTrInteractionPreemptionStepFailAck::Receive",
+   "c": "CDAL_ID_TrocTrInteractionPreemptionStepFailAck_Receive",
+   "kind": "function",
+   "area": "looting",
+   "retired": false,
+   "description": "Client-side packet receiver for server interaction preemption rejection (pa::TrocTrInteractionPreemptionStepFailAck vtable slot 2 / +0x10). ABI: ErrorCode* Receive(pa::Troc* this /*rcx*/, ErrorCode* out_err /*rdx*/, PacketContext* ctx /*r8*/), returning rdx. ctx+0x18 holds the packet buffer and ctx+0x10 its byte length (header 5 bytes, payload_len at packet+3 must equal total_len - 5). Payload is 23 bytes (4 + nested 19-byte failure struct [4, 4, 4, 4, 1, 1, 1]): +0x00 routing_actor_key (packet+5, resolved to ClientInteractionActorComponent), +0x04 target_actor_key (packet+9), +0x08 interaction_key (packet+13), +0x0C error_code / fail_reason (packet+17), +0x10 fail_condition_index (default -1), +0x14 use_actor_override_table, +0x15 trigger_fail_ai_event, +0x16 has_detail_fail_info. Checked offline across 1.0.0.2976 through 1.0.0.4014 (0 normalized instruction diffs across 1.0.0.3850, 1.0.0.3999, and 1.0.0.4014). No in-game validation yet.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches pa::TrocTrInteractionPreemptionStepFailAck RTTI vtable slot 2 (+0x10) on 1.0.0.2976-1.0.0.3850, sits between string-anchored PreemptionStepSuccessAck and DoStepSuccessAck in both .text and the Troc dispatch registration chain on 1.0.0.3999 and 1.0.0.4014, and initializes the 19-byte nested failure struct with default -1 condition index before reading [r14+3] payload length.",
+    "checked_builds": [
+     "1.0.0.3850",
+     "1.0.0.3999",
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal rtti",
+     "cdal strings",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "44 89 7D ?? 4C 89 7D ?? 44 89 7D ?? C7 45 ?? FF FF FF FF 66 44 89 7D ?? 44 88 7D ?? 41 0F B7 4E 03",
+     "ops": [
+      "func_start",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVTrocTrInteractionPreemptionStepFailAck@pa@@",
+     "ops": [
+      "ptr 0x10",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "str TrocTrInteractionDoStepSuccessAck 실패! 통보요망!",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "ptr -0x18",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "44 89 7D ?? 4C 89 7D ?? 44 89 7D ?? C7 45 ?? FF FF FF FF 66 44 89 7D ?? 44 88 7D ?? 41 0F B7 4E 03",
+     "ops": [
+      "add -0x65",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0xBB4680",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0xCD6280",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0xCD6A80",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0xCD6B40",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0xCD7F80",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0xCD7F80",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0xCD7F50",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0xCD8FF0",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0xCD9410",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0xD6B6C0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xD8BD20",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xD8BDF0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6587,
+   "name": "TrocTrInteractionDoStepSuccessAck::Receive",
+   "cpp": "cdal::ids::TrocTrInteractionDoStepSuccessAck::Receive",
+   "c": "CDAL_ID_TrocTrInteractionDoStepSuccessAck_Receive",
+   "kind": "function",
+   "area": "looting",
+   "retired": false,
+   "description": "Client-side packet receiver for server interaction DoStep acceptance (pa::TrocTrInteractionDoStepSuccessAck vtable slot 2 / +0x10). ABI: ErrorCode* Receive(pa::Troc* this /*rcx*/, ErrorCode* out_err /*rdx*/, PacketContext* ctx /*r8*/), returning rdx. ctx+0x18 holds the packet buffer and ctx+0x10 its byte length (header 5 bytes, payload_len at packet+3 must equal total_len - 5). Payload is 20 bytes (4, 4, 4, 4, 4): +0x00 routing_actor_key, +0x04 interactor_actor_key (packet+9), +0x08 target_actor_key (packet+13), +0x0C interaction_key (packet+17), +0x10 interaction_sub_index. Checked offline across 1.0.0.2976 through 1.0.0.4014 (0 normalized instruction diffs across 1.0.0.3850, 1.0.0.3999, and 1.0.0.4014). No in-game validation yet.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique UTF-8 string 'TrocTrInteractionDoStepSuccessAck 실패! 통보요망!' is referenced inside the slot 2 (+0x10) receiver of pa::TrocTrInteractionDoStepSuccessAck, matching RTTI on 1.0.0.2976-1.0.0.3850 and the Troc registration chain on RTTI-stripped 1.0.0.3999 and 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.3850",
+     "1.0.0.3999",
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal rtti",
+     "cdal strings",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str TrocTrInteractionDoStepSuccessAck 실패! 통보요망!",
+     "ops": [
+      "func_start",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVTrocTrInteractionDoStepSuccessAck@pa@@",
+     "ops": [
+      "ptr 0x10",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "E9 20 04 00 00 44 89 BD 80 00 00 00 44 89 BD 88 00 00 00 44 89 7D B8 41 0F B7 4E 03",
+     "ops": [
+      "add -0x60",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0xBB4AC0",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0xCD6740",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0xCD6F40",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0xCD7000",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0xCD8440",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0xCD8440",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0xCD8410",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0xCD94B0",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0xCD98D0",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0xD6BB80",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xD8C1E0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xD8C2B0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6588,
+   "name": "TrocTrInteractionDoStepDoInteractionSuccessAck::Receive",
+   "cpp": "cdal::ids::TrocTrInteractionDoStepDoInteractionSuccessAck::Receive",
+   "c": "CDAL_ID_TrocTrInteractionDoStepDoInteractionSuccessAck_Receive",
+   "kind": "function",
+   "area": "looting",
+   "retired": false,
+   "description": "Client-side packet receiver for server interaction DoStep-DoInteraction completion acceptance (pa::TrocTrInteractionDoStepDoInteractionSuccessAck vtable slot 2 / +0x10). ABI: ErrorCode* Receive(pa::Troc* this /*rcx*/, ErrorCode* out_err /*rdx*/, PacketContext* ctx /*r8*/), returning rdx. ctx+0x18 holds the packet buffer and ctx+0x10 its byte length (header 5 bytes, payload_len at packet+3 must equal total_len - 5). Payload is 16 bytes (4, 4, 4, 4): +0x00 routing_actor_key, +0x04 interactor_actor_key (packet+9), +0x08 target_actor_key (packet+13), +0x0C interaction_key (packet+17). Checked offline across 1.0.0.2976 through 1.0.0.4014 (0 normalized instruction diffs across 1.0.0.3850, 1.0.0.3999, and 1.0.0.4014). No in-game validation yet.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique UTF-8 string 'TrocTrInteractionDoStepDoInteractionSuccessAck 실패! 통보요망!' is referenced inside the slot 2 (+0x10) receiver of pa::TrocTrInteractionDoStepDoInteractionSuccessAck, matching RTTI on 1.0.0.2976-1.0.0.3850 and the Troc registration chain on RTTI-stripped 1.0.0.3999 and 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.3850",
+     "1.0.0.3999",
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal rtti",
+     "cdal strings",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str TrocTrInteractionDoStepDoInteractionSuccessAck 실패! 통보요망!",
+     "ops": [
+      "func_start",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVTrocTrInteractionDoStepDoInteractionSuccessAck@pa@@",
+     "ops": [
+      "ptr 0x10",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "E9 D0 03 00 00 44 89 BD 80 00 00 00 44 89 BD 88 00 00 00 44 89 7D B0 41 0F B7 4E 03",
+     "ops": [
+      "add -0x60",
+      "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "value": "0xBB4F10",
+     "status": "resolved"
+    },
+    "1.0.0.3392": {
+     "value": "0xCD6BF0",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0xCD73F0",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0xCD74B0",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0xCD88F0",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0xCD88F0",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0xCD88C0",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0xCD9960",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0xCD9D80",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0xD6C030",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xD8C690",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xD8C760",
      "status": "resolved"
     }
    }

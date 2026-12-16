@@ -1621,6 +1621,13 @@ struct MockWorld {
                 } else if (kind == bsx::lua::Wave21EventKind::BuffApplied || kind == bsx::lua::Wave21EventKind::BuffRemoved) {
                     ev.u32_a = 1001u; ev.u32_b = 2u; ev.u32_c = 0u; ev.i32_a = 1; ev.i32_b = 0;
                     ev.u64_a = (1001ULL << 32) | 1001ULL; ev.b0 = 1;
+                } else if (kind == bsx::lua::Wave21EventKind::InteractionRequest) {
+                    ev.u32_a = 1001u; ev.u32_b = 2002u; ev.u32_c = 42u; ev.b0 = 1u; ev.u64_a = 1000ULL;
+                } else if (kind == bsx::lua::Wave21EventKind::InteractionReceived) {
+                    ev.u32_a = 1001u; ev.u32_b = 2002u; ev.u32_c = 42u; ev.b0 = 1u; ev.i32_a = 0; ev.u64_a = 1002ULL;
+                } else if (kind == bsx::lua::Wave21EventKind::InteractionResult) {
+                    std::snprintf(ev.text0, sizeof ev.text0, "preemption");
+                    ev.u32_a = 1001u; ev.u32_b = 2002u; ev.u32_c = 42u; ev.b0 = 1u; ev.i32_a = 0; ev.i32_b = 0; ev.u64_a = 1004ULL;
                 }
                 m.wave21_queue.push_back(ev);
             }

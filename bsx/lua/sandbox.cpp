@@ -339,7 +339,7 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record",
     "boss_rush_event", "combat_damage", "weapon_draw",
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
-    "interaction_request", "language_changed"};
+    "interaction_request", "interaction_received", "interaction_result", "language_changed"};
 static_assert(std::size(events) == BSX_EVENT_LANGUAGE_CHANGED + 1);
 int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
@@ -1135,6 +1135,25 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "target_key", e.other_key);
         number(L, "interaction_key", e.skill_key);
         number(L, "route", e.stage);
+        number(L, "tick_ms", double(e.key));
+        break;
+    case BSX_EVENT_INTERACTION_RECEIVED:
+        number(L, "actor_key", e.actor_key);
+        number(L, "target_key", e.other_key);
+        number(L, "interaction_key", e.skill_key);
+        number(L, "route", e.stage);
+        number(L, "status", double(e.request_result));
+        number(L, "tick_ms", double(e.key));
+        break;
+    case BSX_EVENT_INTERACTION_RESULT:
+        lua_pushstring(L, e.tag_text.data()); lua_setfield(L, -2, "stage");
+        lua_pushboolean(L, e.cur_bool0 ? 1 : 0); lua_setfield(L, -2, "accepted");
+        number(L, "actor_key", e.actor_key);
+        number(L, "target_key", e.other_key);
+        number(L, "interaction_key", e.skill_key);
+        number(L, "reason", double(e.cause));
+        number(L, "status", double(e.request_result));
+        number(L, "tick_ms", double(e.key));
         break;
     case BSX_EVENT_LANGUAGE_CHANGED: {
         lua_pushstring(L, e.tag_text.data()); lua_setfield(L, -2, "language");

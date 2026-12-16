@@ -1564,6 +1564,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.world.set_fast_travel_anywhere")
         || [
             "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
+            "interaction_request", "interaction_received", "interaction_result",
         ]
         .iter()
         .any(|ev| lua_text.contains(&format!("\"{ev}\"")) || lua_text.contains(&format!("'{ev}'")));
@@ -1673,6 +1674,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.world.day_speed", "game.world.set_day_speed",
             "game.world.fast_travel_anywhere", "game.world.set_fast_travel_anywhere",
             "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
+            "interaction_request", "interaction_received", "interaction_result",
         ]));
     }
     if uses_api7 && api < 7 {

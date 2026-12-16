@@ -844,6 +844,8 @@ EVENT_CLASSES = {
     "just_action": "BsxJustActionEvent", "groggy_changed": "BsxGroggyChangedEvent",
     "buff_applied": "BsxBuffEvent", "buff_removed": "BsxBuffEvent",
     "interaction_request": "BsxInteractionRequestEvent",
+    "interaction_received": "BsxInteractionReceivedEvent",
+    "interaction_result": "BsxInteractionResultEvent",
     "language_changed": "BsxLanguageChangedEvent",
 }
 

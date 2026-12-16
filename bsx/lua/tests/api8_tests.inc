@@ -7,7 +7,7 @@ void api8_tests(const fs::path& root) {
         assert(game.render == nil)
         assert(game.ui.state == nil)
         assert(game.stats.find_by_name == nil)
-        for _, ev in ipairs({'attack_hit', 'kill', 'just_action', 'groggy_changed', 'buff_applied', 'buff_removed', 'interaction_request'}) do
+        for _, ev in ipairs({'attack_hit', 'kill', 'just_action', 'groggy_changed', 'buff_applied', 'buff_removed', 'interaction_request', 'interaction_received', 'interaction_result'}) do
             local ok, err = pcall(bsx.on, ev, function() end)
             assert(not ok and tostring(err):find('Lua API 8'), ev)
         end
@@ -60,8 +60,21 @@ void api8_tests(const fs::path& root) {
             saw.buff_removed = true
         end)
         bsx.on('interaction_request', function(e)
-            assert(e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.route == 1)
+            assert(e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.route == 1 and e.tick_ms == 5000)
             saw.interaction_request = true
+        end)
+        bsx.on('interaction_received', function(e)
+            assert(e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.route == 1 and e.status == 0 and e.tick_ms == 5002)
+            saw.interaction_received = true
+        end)
+        bsx.on('interaction_result', function(e)
+            if e.accepted then
+                assert(e.stage == 'preemption' and e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.reason == 0 and e.status == 0 and e.tick_ms == 5005)
+                saw.interaction_result_ok = true
+            else
+                assert(e.stage == 'preemption' and e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.reason == 1234 and e.status == 0 and e.tick_ms == 5009)
+                saw.interaction_result_fail = true
+            end
         end)
 
         bsx.on('world_ready', function()
@@ -156,7 +169,8 @@ void api8_tests(const fs::path& root) {
         bsx.on('frame', function()
             if saw.world_ok and saw.attack_hit and saw.kill and saw.just_action and
                saw.groggy_changed and saw.buff_applied and saw.buff_removed and
-               saw.interaction_request then
+               saw.interaction_request and saw.interaction_received and
+               saw.interaction_result_ok and saw.interaction_result_fail then
                 bsx.log('api8_all_verified')
             end
         end)
@@ -344,7 +358,17 @@ void api8_tests(const fs::path& root) {
             r.u32_a = 1001u; r.u32_b = 55u; r.u32_c = 0u; r.i32_a = 1; r.i32_b = 0;
             r.u64_a = (777ULL << 32) | 1001ULL; r.b0 = 1;
         } else if (kind == Wave21EventKind::InteractionRequest) {
-            r.u32_a = 1001u; r.u32_b = 2002u; r.u32_c = 42u; r.b0 = 1u;
+            r.u32_a = 1001u; r.u32_b = 2002u; r.u32_c = 42u; r.b0 = 1u; r.u64_a = 5000ULL;
+        } else if (kind == Wave21EventKind::InteractionReceived) {
+            r.u32_a = 1001u; r.u32_b = 2002u; r.u32_c = 42u; r.b0 = 1u; r.i32_a = 0; r.u64_a = 5002ULL;
+        } else if (kind == Wave21EventKind::InteractionResult) {
+            std::snprintf(r.text0, sizeof r.text0, "preemption");
+            r.u32_a = 1001u; r.u32_b = 2002u; r.u32_c = 42u; r.b0 = 1u; r.i32_a = 0; r.i32_b = 0; r.u64_a = 5005ULL;
+            s.evs.push_back(r);
+            Wave21EventRecord rf = r;
+            rf.b0 = 0u; rf.i32_b = 1234; rf.u64_a = 5009ULL;
+            s.evs.push_back(rf);
+            return true;
         }
         s.evs.push_back(r);
         return true;
@@ -367,6 +391,57 @@ void api8_tests(const fs::path& root) {
     on(host, 1);
     CHECK(st.closed_empty_panel);
     CHECK(fake.logged("api8_all_verified"));
+
+    // 2b. Interaction request/Ack packet framing and payload decoders (IDs 662, 6585-6588).
+    {
+        auto write_u16 = [](std::uint8_t* dst, std::uint16_t v) { std::memcpy(dst, &v, 2); };
+        auto write_u32 = [](std::uint8_t* dst, std::uint32_t v) { std::memcpy(dst, &v, 4); };
+        InteractionPacketFields fields{};
+
+        // PreemptionStepReq (662): 5-byte header + 25-byte payload = 30 bytes.
+        std::uint8_t req_pkt[30]{};
+        write_u16(req_pkt + 0, 0x0BC0u);
+        req_pkt[2] = 1u;
+        write_u16(req_pkt + 3, 25u);
+        write_u32(req_pkt + 5, 0x10000001u);
+        write_u32(req_pkt + 9, 0x20000002u);
+        write_u32(req_pkt + 13, 0x0000002Au);
+        CHECK(decode_interaction_preemption_req_packet(req_pkt, sizeof req_pkt, fields));
+        CHECK(fields.route == 1u && fields.actor_key == 0x10000001u &&
+              fields.target_key == 0x20000002u && fields.interaction_key == 42u);
+        CHECK(!decode_interaction_preemption_req_packet(req_pkt, 29u, fields));
+        CHECK(!decode_interaction_preemption_req_packet(req_pkt, 16u, fields));
+
+        // PreemptionStepSuccessAck (6585): 5-byte header + 29-byte payload = 34 bytes.
+        std::uint8_t ok_pkt[34]{};
+        write_u16(ok_pkt + 0, 0x0C60u);
+        ok_pkt[2] = 0u;
+        write_u16(ok_pkt + 3, 29u);
+        write_u32(ok_pkt + 5, 0x10000099u);
+        write_u32(ok_pkt + 9, 0x10000001u);
+        write_u32(ok_pkt + 13, 0x20000002u);
+        write_u32(ok_pkt + 17, 0x0000002Au);
+        CHECK(decode_interaction_ack_success_packet(ok_pkt, sizeof ok_pkt, fields));
+        CHECK(fields.actor_key == 0x10000001u && fields.target_key == 0x20000002u &&
+              fields.interaction_key == 42u && fields.reason == 0u);
+        CHECK(!decode_interaction_ack_success_packet(ok_pkt, 33u, fields));
+        CHECK(!decode_interaction_ack_success_packet(ok_pkt, 20u, fields));
+
+        // PreemptionStepFailAck (6586): 5-byte header + 23-byte payload = 28 bytes.
+        std::uint8_t fail_pkt[28]{};
+        write_u16(fail_pkt + 0, 0x0B71u);
+        fail_pkt[2] = 0u;
+        write_u16(fail_pkt + 3, 23u);
+        write_u32(fail_pkt + 5, 0x10000001u);
+        write_u32(fail_pkt + 9, 0x20000002u);
+        write_u32(fail_pkt + 13, 0x0000002Au);
+        write_u32(fail_pkt + 17, 0x00001388u);
+        CHECK(decode_interaction_ack_fail_packet(fail_pkt, sizeof fail_pkt, fields));
+        CHECK(fields.actor_key == 0x10000001u && fields.target_key == 0x20000002u &&
+              fields.interaction_key == 42u && fields.reason == 0x1388u);
+        CHECK(!decode_interaction_ack_fail_packet(fail_pkt, 27u, fields));
+        CHECK(!decode_interaction_ack_fail_packet(nullptr, 28u, fields));
+    }
 
     // 3. Offline cookbook integration checks: dps_meter (map-open suppression + widget budget)
     //    and spellcraft_enchants (no synth WAVs, real Wwise audio + weapon VFX + spell cast).

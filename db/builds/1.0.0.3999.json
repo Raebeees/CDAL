@@ -20534,6 +20534,22 @@
     "6553": {
       "value": "0xC0EBAF",
       "status": "resolved"
+    },
+    "6585": {
+      "value": "0xD8B710",
+      "status": "resolved"
+    },
+    "6586": {
+      "value": "0xD8BD20",
+      "status": "resolved"
+    },
+    "6587": {
+      "value": "0xD8C1E0",
+      "status": "resolved"
+    },
+    "6588": {
+      "value": "0xD8C690",
+      "status": "resolved"
     }
   },
   "unavailable": {

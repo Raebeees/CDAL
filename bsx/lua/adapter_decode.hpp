@@ -89,4 +89,63 @@ inline LightMgrReg decode_light_pack_alt_reg(const unsigned char* bytes, std::si
     return LightMgrReg::Unknown;
 }
 
+struct InteractionPacketFields {
+    std::uint32_t actor_key = 0;
+    std::uint32_t target_key = 0;
+    std::uint32_t interaction_key = 0;
+    std::uint32_t reason = 0;
+    std::uint8_t route = 0;
+};
+
+// Decodes TrocTrInteractionPreemptionStepReq (ID 662): 5-byte header + >=12-byte payload.
+// Payload +0x00 actor_key, +0x04 target_key, +0x08 interaction_key (header +0x02 route).
+inline bool decode_interaction_preemption_req_packet(const std::uint8_t* packet, std::uint16_t bytes,
+                                                     InteractionPacketFields& out) noexcept {
+    if (!packet || bytes < 17u) return false;
+    std::uint16_t payload_size = 0;
+    std::memcpy(&payload_size, packet + 3, 2);
+    if (payload_size < 12u || static_cast<std::uint32_t>(payload_size) + 5u != bytes) return false;
+    out = {};
+    out.route = packet[2];
+    std::memcpy(&out.actor_key, packet + 5, 4);
+    std::memcpy(&out.target_key, packet + 9, 4);
+    std::memcpy(&out.interaction_key, packet + 13, 4);
+    return true;
+}
+
+// Decodes TrocTrInteractionPreemptionStepSuccessAck (6585), DoStepSuccessAck (6587),
+// and DoStepDoInteractionSuccessAck (6588): 5-byte header + >=16-byte payload.
+// Payload +0x00 routing_actor_key, +0x04 interactor_actor_key, +0x08 target_key, +0x0C interaction_key.
+inline bool decode_interaction_ack_success_packet(const std::uint8_t* packet, std::uint16_t bytes,
+                                                  InteractionPacketFields& out) noexcept {
+    if (!packet || bytes < 21u) return false;
+    std::uint16_t payload_size = 0;
+    std::memcpy(&payload_size, packet + 3, 2);
+    if (payload_size < 16u || static_cast<std::uint32_t>(payload_size) + 5u != bytes) return false;
+    out = {};
+    out.route = packet[2];
+    std::memcpy(&out.actor_key, packet + 9, 4);
+    std::memcpy(&out.target_key, packet + 13, 4);
+    std::memcpy(&out.interaction_key, packet + 17, 4);
+    out.reason = 0;
+    return true;
+}
+
+// Decodes TrocTrInteractionPreemptionStepFailAck (6586): 5-byte header + >=16-byte payload.
+// Payload +0x00 routing_actor_key, +0x04 target_key, +0x08 interaction_key, +0x0C error_code.
+inline bool decode_interaction_ack_fail_packet(const std::uint8_t* packet, std::uint16_t bytes,
+                                               InteractionPacketFields& out) noexcept {
+    if (!packet || bytes < 21u) return false;
+    std::uint16_t payload_size = 0;
+    std::memcpy(&payload_size, packet + 3, 2);
+    if (payload_size < 16u || static_cast<std::uint32_t>(payload_size) + 5u != bytes) return false;
+    out = {};
+    out.route = packet[2];
+    std::memcpy(&out.actor_key, packet + 5, 4);
+    std::memcpy(&out.target_key, packet + 9, 4);
+    std::memcpy(&out.interaction_key, packet + 13, 4);
+    std::memcpy(&out.reason, packet + 17, 4);
+    return true;
+}
+
 }  // namespace bsx::lua

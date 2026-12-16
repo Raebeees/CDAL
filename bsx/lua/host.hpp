@@ -450,6 +450,8 @@ enum class Wave21EventKind : uint32_t {
     BuffApplied = 15,
     BuffRemoved = 16,
     InteractionRequest = 17,
+    InteractionReceived = 18,
+    InteractionResult = 19,
 };
 
 inline constexpr uint32_t ability_damage_flag = 32u;

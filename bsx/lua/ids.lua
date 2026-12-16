@@ -3287,8 +3287,12 @@
 ---| '"TrocTrGimmickExecuteFrameEventReq::Slot2"'
 ---| '"TrocTrInitializeNPCScheduleAck::Receive"'
 ---| '"TrocTrInitializeNPCScheduleAck::Receive_Read"'
+---| '"TrocTrInteractionDoStepDoInteractionSuccessAck::Receive"'
 ---| '"TrocTrInteractionDoStepReq::Receive"'
+---| '"TrocTrInteractionDoStepSuccessAck::Receive"'
+---| '"TrocTrInteractionPreemptionStepFailAck::Receive"'
 ---| '"TrocTrInteractionPreemptionStepReq::Receive"'
+---| '"TrocTrInteractionPreemptionStepSuccessAck::Receive"'
 ---| '"TrocTrInteractionRewardOnceTimer::Execute"'
 ---| '"TrocTrJournalDataListAck::Execute"'
 ---| '"TrocTrKillExceededFishInPondRepeatTimer::Execute"'
@@ -8690,8 +8694,12 @@ local ids = {
     ["TrocTrGimmickExecuteFrameEventReq::Slot2"] = "TrocTrGimmickExecuteFrameEventReq::Slot2",
     ["TrocTrInitializeNPCScheduleAck::Receive"] = "TrocTrInitializeNPCScheduleAck::Receive",
     ["TrocTrInitializeNPCScheduleAck::Receive_Read"] = "TrocTrInitializeNPCScheduleAck::Receive_Read",
+    ["TrocTrInteractionDoStepDoInteractionSuccessAck::Receive"] = "TrocTrInteractionDoStepDoInteractionSuccessAck::Receive",
     ["TrocTrInteractionDoStepReq::Receive"] = "TrocTrInteractionDoStepReq::Receive",
+    ["TrocTrInteractionDoStepSuccessAck::Receive"] = "TrocTrInteractionDoStepSuccessAck::Receive",
+    ["TrocTrInteractionPreemptionStepFailAck::Receive"] = "TrocTrInteractionPreemptionStepFailAck::Receive",
     ["TrocTrInteractionPreemptionStepReq::Receive"] = "TrocTrInteractionPreemptionStepReq::Receive",
+    ["TrocTrInteractionPreemptionStepSuccessAck::Receive"] = "TrocTrInteractionPreemptionStepSuccessAck::Receive",
     ["TrocTrInteractionRewardOnceTimer::Execute"] = "TrocTrInteractionRewardOnceTimer::Execute",
     ["TrocTrJournalDataListAck::Execute"] = "TrocTrJournalDataListAck::Execute",
     ["TrocTrKillExceededFishInPondRepeatTimer::Execute"] = "TrocTrKillExceededFishInPondRepeatTimer::Execute",

@@ -269,6 +269,25 @@
 ---@field target_key integer # Target NPC or interactable actor key.
 ---@field interaction_key integer # Interaction action key from the packet payload.
 ---@field route integer # Packet route byte.
+---@field tick_ms integer # Monotonic GetTickCount64() millisecond timestamp when the outgoing packet was observed.
+
+---@class BsxInteractionReceivedEvent # Passive server receipt of TrocTrInteractionPreemptionStepReq::Receive (ID 662) delivered on FRAME (Lua API 8+; Safe tier).
+---@field actor_key integer # Requesting actor key from payload +0x00.
+---@field target_key integer # Target NPC or interactable actor key from payload +0x04.
+---@field interaction_key integer # Interaction action key from payload +0x08.
+---@field route integer # Packet route byte from header +0x02.
+---@field status integer # Native receiver ErrorCode written to out_err (0 means parsed and dispatched, not gameplay acceptance).
+---@field tick_ms integer # Monotonic GetTickCount64() millisecond timestamp when the server receiver completed.
+
+---@class BsxInteractionResultEvent # Passive client receipt of server interaction Ack packets (IDs 6585-6588) delivered on FRAME (Lua API 8+; Safe tier).
+---@field stage 'preemption'|'do_step'|'do_interaction' # Interaction stage acknowledged by the server.
+---@field accepted boolean # True for SuccessAck (6585, 6587, 6588); false for PreemptionStepFailAck (6586).
+---@field actor_key integer # Interacting actor key from the Ack payload.
+---@field target_key integer # Target NPC or interactable actor key from the Ack payload.
+---@field interaction_key integer # Interaction action key from the Ack payload.
+---@field reason integer # Native failure ErrorCode from PreemptionStepFailAck payload +0x0C (0 on acceptance).
+---@field status integer # Native receiver ErrorCode written to out_err.
+---@field tick_ms integer # Monotonic GetTickCount64() millisecond timestamp when the client Ack receiver completed.
 
 ---@class BsxDefinitionEntry
 ---@field row integer # Cache ordinal.
@@ -436,7 +455,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'|'interaction_received'|'interaction_result'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -1525,6 +1544,8 @@ bsx.draw = {}
 ---@overload fun(event: 'buff_applied', callback: fun(e: BsxBuffEvent)): BsxHandle?
 ---@overload fun(event: 'buff_removed', callback: fun(e: BsxBuffEvent)): BsxHandle?
 ---@overload fun(event: 'interaction_request', callback: fun(e: BsxInteractionRequestEvent)): BsxHandle?
+---@overload fun(event: 'interaction_received', callback: fun(e: BsxInteractionReceivedEvent)): BsxHandle?
+---@overload fun(event: 'interaction_result', callback: fun(e: BsxInteractionResultEvent)): BsxHandle?
 ---@param event BsxEventName
 ---@param callback fun(e: any)
 ---@return BsxHandle? handle # Returned on Lua API 4+; nothing on API 1..3.

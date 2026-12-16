@@ -5449,5 +5449,9 @@
 #define CDAL_ID_UiPhaseManager_PendingSubmodes 6582u /* offset */
 #define CDAL_ID_UiPhaseManager_DirtyFlag 6583u /* offset */
 #define CDAL_ID_UiPhaseManager_QueueCount 6584u /* offset */
+#define CDAL_ID_TrocTrInteractionPreemptionStepSuccessAck_Receive 6585u /* function */
+#define CDAL_ID_TrocTrInteractionPreemptionStepFailAck_Receive 6586u /* function */
+#define CDAL_ID_TrocTrInteractionDoStepSuccessAck_Receive 6587u /* function */
+#define CDAL_ID_TrocTrInteractionDoStepDoInteractionSuccessAck_Receive 6588u /* function */
 
 #endif /* CDAL_IDS_H */

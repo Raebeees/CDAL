@@ -21788,6 +21788,22 @@
     "6584": {
       "name": "UiPhaseManager::QueueCount",
       "kind": "offset"
+    },
+    "6585": {
+      "name": "TrocTrInteractionPreemptionStepSuccessAck::Receive",
+      "kind": "function"
+    },
+    "6586": {
+      "name": "TrocTrInteractionPreemptionStepFailAck::Receive",
+      "kind": "function"
+    },
+    "6587": {
+      "name": "TrocTrInteractionDoStepSuccessAck::Receive",
+      "kind": "function"
+    },
+    "6588": {
+      "name": "TrocTrInteractionDoStepDoInteractionSuccessAck::Receive",
+      "kind": "function"
     }
   }
 }

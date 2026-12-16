@@ -3347,7 +3347,7 @@ def _build_lua_api(api: dict, stats: dict, **shell_kw) -> str:
     "Lifecycle & Saves": { plugins_loaded:1, title_screen:1, frame:1, save_load:1, save_load_after:1, save_loaded:1, load_request:1, load_request_after:1, world_ready:1, movie:1, movie_after:1 },
     "Combat & Stats": { hit:1, death:1, revive:1, battle_state:1, battle_state_after:1, stat_change:1, combat_damage:1, attack_hit:1, kill:1, just_action:1, groggy_changed:1, buff_applied:1, buff_removed:1 },
     "Inventory & Equipment": { equip:1, equip_after:1, equip_applied:1, unequip:1, unequip_after:1, unequip_applied:1, weapon_swap:1, weapon_swap_after:1, weapon_draw:1, quick_slot_use:1, quick_slot_use_after:1, loot_pickup:1 },
-    "World, Input & Systems": { key:1, gamepad:1, zone_changed:1, weather_changed:1, fishing_result:1, skill_learned:1, skill_reset:1, pet_summoned:1, quest_dialogue:1, journal_unlocked:1, minigame_record:1, boss_rush_event:1 }
+    "World, Input & Systems": { key:1, gamepad:1, zone_changed:1, weather_changed:1, fishing_result:1, skill_learned:1, skill_reset:1, pet_summoned:1, quest_dialogue:1, journal_unlocked:1, minigame_record:1, boss_rush_event:1, interaction_request:1, interaction_received:1, interaction_result:1 }
   };
   function eventDomain(name) {
     for (var k in EV_GROUPS) if (EV_GROUPS[k][name]) return k;

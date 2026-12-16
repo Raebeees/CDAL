@@ -914,6 +914,7 @@ _API7_EVENTS = frozenset({
 })
 _API8_EVENTS = frozenset({
     "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
+    "interaction_request", "interaction_received", "interaction_result",
 })
 
 
