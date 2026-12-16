@@ -12,5 +12,7 @@ Copy-Item -LiteralPath "$tools\Update CDAL.cmd" -Destination $GameDir
 $source = Get-Content -LiteralPath "$tools\update-data.ps1" -Raw
 $source = $source.Replace('"CrimsonDesert.exe"', ('"{0}.exe"' -f $name))
 $source = $source.Replace('"CrimsonDesert"', ('"{0}"' -f $name))
+# Its own task name too: uninstalling must never touch this PC's real automatic update.
+$source = $source.Replace('"CDAL data update"', ('"{0}"' -f $name))
 Set-Content -LiteralPath "$GameDir\update-data.ps1" -Value $source -Encoding UTF8
 $exe

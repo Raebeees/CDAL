@@ -926,6 +926,31 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 
 - **Game patches:** `patch-day.ps1`, `patch-progress.pyw`, `patch-python.ps1`, `game-slot.ps1`
 - **Author & mod-pack tools:** `request-ids.ps1` (with `CDAL.Collector.asi`), `pack.ps1`, `package-showcase.ps1`, `sdk-tools-README.txt` (the SDK's `tools\README.txt`: what each tool is, and where CDAL Studio is)
-- **Player updaters & approvals:** `Update CDAL.cmd`, `Keep CDAL updated.cmd`, `update-data.ps1`, `Approve BSX scripts.cmd`, `bsx-approve.ps1`
+- **Player updaters & approvals:** `Update CDAL.cmd`, `Keep CDAL updated.cmd`, `update-data.ps1`, `Approve BSX scripts.cmd`, `bsx-approve.ps1` ([the updater's progress lines](#progress-lines-of-the-updater))
 - **Diagnostics & bug reports:** `Collect report.cmd`, `cdal-diagnostics.ps1`
 - **Other verification & helper tools:** `import-report.ps1` (imports reports from `CDAL.Resolver.asi` with `cdal-dump.exe` / `cdal-resolve`), `id-check.ps1` (unattended in-game ID checks with `CDAL.Probe.asi`), alongside test `.asi` tools `CDAL.ClashLab.asi` and `CDAL.CrashTest.asi` (automated lab runners `bsx-lab.ps1`, `lab-world.ps1`, and `lab-play.ps1` stay in the work repository only)
+
+#### Progress lines of the updater
+
+`update-data.ps1 -Progress` also prints one line per step for a program that runs it, such as CDAL Studio. Such a line is `CDAL-PROGRESS ` and one JSON object in ASCII; ignore every other line, they are for people. Run it with `-NoPause`, so it never waits for a key.
+
+| Field | What it holds |
+|---|---|
+| `v` | The format, `1`. Add fields freely; raise it when one changes meaning |
+| `event` | `step`, or `result`: one `result` per run, the last progress line |
+| `step`, `detail` | `check` (the game build), `download` (the file), `install` (`data`, `cdal`, `cdal+bsx` or `bsx`), `remove` |
+| `code` | The exit code: 0 done, 1 an error, 3 stopped or, with `-Check`, data is waiting |
+| `status` | `done`, `up-to-date`, `update-waiting` (`reason` is `data`, `release`, or `needs-yes`: BSX wasn't checked or installed without `-Yes`), `waiting` (the data isn't out yet, or the game runs), `cancelled` (a question answered with no; `reason` is `bsx` for BSX), `stopped`, `failed` |
+| `reason`, `message` | Why it stopped: `game-running`, `bad-download`, `needs-yes`, `bad-options`, `linked-folder`, `remove-failed`, `data-<state>`, `error` or `stopped`; `message` is the English text |
+| `changed` | What this run changed: `data`, `cdal`, `bsx`, `uninstall` |
+| `installed`, `newest` | The CDAL release in `bin64` after the run and the newest one, when known |
+| `data_pending` | The delivery state (`checking`, `publishing`, `failed`, `unknown`) when the data was skipped, otherwise empty. CDAL and BSX can still be installed then: `status` is `done`, with `data-<state>` as `reason` |
+| `kept` | After `-UninstallCdal`: what stayed in `bin64\CDAL` and `bin64\BSX` |
+
+| Run it with | For |
+|---|---|
+| `-Yes` | Data, and a newer CDAL release with its BSX when BSX is installed |
+| `-Yes -AddBsx` | The same, and BSX when it isn't installed |
+| `-UninstallCdal -Yes` | Removing CDAL and BSX; `-DeleteUserFiles` also deletes BSX scripts and settings |
+
+`-UninstallCdal` removes files by name, from the list in `Get-InstalledFiles`. **A file that CDAL, BSX or a release zip newly writes has to be added there**, or an uninstall leaves it behind. `-Uninstall` is something else: it only turns the automatic update off. `CDAL\bsx-release.json` records the SHA-256 of the BSX files this tool installed or confirmed, so a run that has nothing to do doesn't download the BSX zip. `tests/powershell/updater.Tests.ps1` covers all of this offline.

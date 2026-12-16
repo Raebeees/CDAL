@@ -23,7 +23,7 @@ Install CDAL by hand, once for all your mods. Never install a second `cdal.dll` 
 
 To check it is working, start the game with a mod that hooks through CDAL (a **hook** redirects a game function to the mod's code). `bin64\CDAL\hooks.log` lists every hook placed through CDAL, which mod owns it, and any other hook found at the same address.
 
-To remove CDAL, delete `cdal.dll` and the `CDAL/` folder. Mods that need `cdal.dll` then stop loading.
+To remove CDAL and BSX, close the game, open `bin64`, type `powershell` in the address bar, press Enter and run `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`. Mods that need them then stop loading. The ASI loader, other mods and your BSX scripts and settings stay; add `-DeleteUserFiles` to delete those scripts and settings too. Don't delete the folders by hand: other mods can keep files in them.
 
 ### After a game patch
 
@@ -40,7 +40,7 @@ Run it again whenever a mod's page asks for newer CDAL data: the same zip is ref
 
 #### Installing a newer CDAL release
 
-`Update CDAL.cmd` compares the version of your `cdal.dll` with the newest release (with no `cdal.dll` at all, it offers to install the newest release). When yours is the newest, it says `CDAL v<version> is installed, the newest release.` When you answer `Y` to a newer one, it:
+`Update CDAL.cmd` compares the version of your `cdal.dll` with the newest release (with no `cdal.dll` at all, it offers to install the newest release). When yours is the newest, it says `CDAL v<version> is installed, the newest release.`, and offers to update a BSX that isn't from that release. When you answer `Y` to a newer one, it:
 
 1. downloads that release's `CDAL-<version>.zip`, and `CDAL-BSX-<version>.zip` too if you have BSX (`cdal.dll` and `BSX.asi` must come from the same release), and checks both against their SHA-256 on GitHub;
 2. copies your old `cdal.dll`, `BSX.asi`, `BSX.Lua.dll` and `BSX.Overlay.dll` to `bin64\CDAL\backup\<old version>`, so you can go back by copying them back;
