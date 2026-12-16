@@ -89,7 +89,7 @@
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5162
+   "values": 5179
   }
  ],
  "ids": [
@@ -478136,6 +478136,1086 @@
     },
     "1.0.0.4014": {
      "value": "0xC0EC7F",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6554,
+   "name": "pa::ClientActor::vftable",
+   "cpp": "cdal::ids::pa::ClientActor::vftable",
+   "c": "CDAL_ID_pa_ClientActor_vftable",
+   "kind": "vtable",
+   "area": "actor",
+   "retired": false,
+   "description": "Primary virtual method table of pa::ClientActor (160 virtual slots on 1.0.0.4014; RTTI .?AVClientActor@pa@@ stripped on 1.0.0.4014, verified against earlier RTTI builds). Inherits from pa::CommonActor (6555); slot 49 (+0x188) is ClientActor::Slot49 (5716), and constructor 0x8AFD580 installs pa::CommonActor::vftable at +0x13 before writing this vtable to [rbx] at +0x4D (destructor 0x8AFE100 restores it at +0x1C). Value is the vtable address itself; do not dereference it to obtain an actor instance. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor 0x8AFD580 installs pa::CommonActor::vftable at +0x13 and then writes this 160-slot vtable to [rbx] at +0x4D before zeroing +0xC8..+0xCE; destructor 0x8AFE100 references the same vtable at +0x1C and slot 49 matches ClientActor::Slot49 (5716).",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 89 8B C8 00 00 00 88 8B CC 00 00 00 66 89 8B CE 00 00 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 F0 00 00 00 E8 ?? ?? ?? ?? 90",
+     "ops": [
+      "add 3",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientActor@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5B719B8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6555,
+   "name": "pa::CommonActor::vftable",
+   "cpp": "cdal::ids::pa::CommonActor::vftable",
+   "c": "CDAL_ID_pa_CommonActor_vftable",
+   "kind": "vtable",
+   "area": "actor",
+   "retired": false,
+   "description": "Primary virtual method table of pa::CommonActor (160 true virtual slots on 1.0.0.4014; RTTI .?AVCommonActor@pa@@ stripped on 1.0.0.4014, leaving adjacent vtables packed immediately after slot 159 so raw code-pointer scanning reads past the table end). Base class of pa::ClientActor (6554) and ServerActor; slot 8 (+0x40) is Actor::InitializeComponentSlots (1938). Referenced by ServerActor::Construct (1018) at +0x13, ClientActor constructor 0x8AFD580 at +0x13, and destructor 0xB259060 at +0x12. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "ServerActor::Construct (1018) writes this vtable to [rbx] at +0x13 before initializing +0xA0..+0xB0, ClientActor ctor 0x8AFD580 writes the same vtable at +0x13 before installing ClientActor::vftable (6554), and slot 8 matches Actor::InitializeComponentSlots (1938).",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 C0 48 89 83 A0 00 00 00 C6 83 A8 00 00 00 FF 89 83 AC 00 00 00 48 89 83 B0 00 00 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 E8 ?? ?? ?? ?? 90 48 8B BB B0 00 00 00",
+     "ops": [
+      "add 3",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVCommonActor@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5DB6E80",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6556,
+   "name": "pa::ConditionData_IsGround::vftable",
+   "cpp": "cdal::ids::pa::ConditionData_IsGround::vftable",
+   "c": "CDAL_ID_pa_ConditionData_IsGround_vftable",
+   "kind": "vtable",
+   "area": "condition_logic",
+   "retired": false,
+   "description": "Primary virtual method table of pa::ConditionData_IsGround (22 true virtual slots on 1.0.0.4014; RTTI .?AVConditionData_IsGround@pa@@ stripped on 1.0.0.4014, leaving adjacent ConditionData vtables packed immediately after slot 21 so raw code-pointer scanning reads past the table end). Slot 20 (+0xA0) is the leaf getter returning L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830). Written to [rcx] by constructor 0x25E7F50 at +0x2F. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The unique UTF-16LE description L\"[땅인지 체크] IsGround()\" is returned by leaf slot 20 (+0xA0) at 0x25E8030; find_ptr locates its sole vtable slot at 0x5F0E9C0, and subtracting 0xA0 gives the 22-slot vtable whose slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830).",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "wstr [땅인지 체크] IsGround()",
+     "ops": [
+      "find_ptr",
+      "add -0xA0"
+     ]
+    },
+    {
+     "pattern": "BA 81 01 00 00 48 8B C8 E8",
+     "ops": [
+      "add 0x8",
+      "rip 1 5",
+      "add 0x2F",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVConditionData_IsGround@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5F0E920",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6557,
+   "name": "ClientActorRegistry::LookupByUid",
+   "cpp": "cdal::ids::ClientActorRegistry::LookupByUid",
+   "c": "CDAL_ID_ClientActorRegistry_LookupByUid",
+   "kind": "function",
+   "area": "actor",
+   "retired": false,
+   "description": "Hash-bucket lookup of an actor pointer by 32-bit actor UID in the client actor registry: void* __fastcall(const void* registry RCX, uint32_t uid EDX), returning the actor pointer in RAX or null when not found. Checks bucket count dword [rcx+0x8C] and divisor dword [rcx+0x88], hashes uid % [rcx+0x88], indexes 0x100-byte buckets at [rcx+0x98], matches uid at bucket + 8 + i*8 to fetch slot index at +0xC, loads entry from [rcx+0xA0] + slot*8, verifies dword [entry+4] == uid, and returns qword [entry+8]. Called by LoadingManager::Update (180), ClientActorManager::FindActorScope (304), pa::ClientActorManager::Slot5 (6132), and related scope lookup slots (13 callers on 1.0.0.4014). Caller holds the manager lock; thread safety and returned actor lifetime outside a lock scope are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Callee of ClientActorManager::FindActorScope (304) at +0xDC and pa::ClientActorManager::Slot5 (6132) at +0x11C; divides EDX by [RCX+0x88], scans 0x100-byte buckets at [RCX+0x98], and dereferences [RCX+0xA0] entry+8 after confirming dword [entry+4] == uid.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 83 B9 8C 00 00 00 00 44 8B C2 4C 8B D1 74 ?? 8B 89 88 00 00 00 85 C9 74 ?? 33 D2 41 8B C0 F7 F1",
+     "ops": []
+    },
+    {
+     "pattern": "8B D7 48 8B 4D 08 E8 ?? ?? ?? ?? 4C 8B F0 48 85 C0 74 ?? 81 E7 00 00 00 30",
+     "ops": [
+      "add 6",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 83 B9 8C 00 00 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x57C830",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6558,
+   "name": "pa::CompareTargetParameter::Construct",
+   "cpp": "cdal::ids::pa::CompareTargetParameter::Construct",
+   "c": "CDAL_ID_pa_CompareTargetParameter_Construct",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "Constructor of pa::CompareTargetParameter (the evaluation context passed to ConditionData_*::Evaluate): void* __fastcall(void* self RCX, uint8_t flag DL, void* actor R8), returning self in RAX. Installs pa::CompareTargetParameter::vftable (116) at [rcx], stores dl at +0x08, initializes the inline 0x801-byte string buffer at +0x10 (+0x808 heap ptr = 0, +0x810 cap = 0x801, +0x814 len = 0), and stores actor pointer r8 at +0x828. 132 callers on 1.0.0.4014. Not established: caller thread or lifetime of the borrowed actor pointer. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Installs pa::CompareTargetParameter::vftable (116) at [rcx], initializes the 0x801-byte inline buffer at +0x10, and writes R8 (the evaluated actor) to [rcx+0x828] across 132 native callers.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 4C 24 ?? 48 8D 05 ?? ?? ?? ?? 48 89 01 88 51 08 48 8D 41 10 48 89 44 24 ?? 45 33 C9 4C 89 88 08 08 00 00 48 C7 80 10 08 00 00 01 08 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "4D 8B 07 B2 06 48 8D 8D 50 01 00 00 E8 ?? ?? ?? ?? 90 4C 89 A5 50 01 00 00 B8 15 00 00 00",
+     "ops": [
+      "add 0xC",
+      "rip 1 5",
+      "expect 48 89 4C 24 ?? 48 8D 05 ?? ?? ?? ?? 48 89 01 88 51 08"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x257AAC0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6559,
+   "name": "ClientRemoteCatchActorComponent::ClearTraversalLane",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::ClearTraversalLane",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_ClearTraversalLane",
+   "kind": "function",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Clears and resets one indexed traversal/catch lane inside ClientRemoteCatchActorComponent: void __fastcall(void* component RCX, int8_t lane DL, uint8_t flag8 R8B, uint8_t flag9 R9B). Computes lane state pointer component + 0x9C8 + int64(dl) * 0x1A0 (matching IndexedCatchStateStride 6478), conditionally notifies state when r9b != 0 and byte [component + lane*0x1A0 + 0xB61] != 0, acquires ReferencedLockScope::AcquireMode0 (1173), and calls IndexedCatchState::Clear (6560) on that lane sub-object. Called by ClientRemoteCatchActorComponent::UpdateTimedStates (1113) at +0x29D and 4 other catch-lifecycle callers on 1.0.0.4014. Calling thread and side-effect preconditions are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Callee of ClientRemoteCatchActorComponent::UpdateTimedStates (1113) at +0x29D; indexes lane state at [rcx + 0x9C8 + dl*0x1A0] (6478) and invokes IndexedCatchState::Clear (6560) at +0x564.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 88 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? 45 0F B6 F8 48 8B F1 44 0F BE D2 49 69 EA A0 01 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "49 69 EA A0 01 00 00 4C 8D B1 C8 09 00 00 4C 03 F5 45 33 E4 45 84 C9 0F 84 ?? ?? ?? ?? 44 38 A4 29 61 0B 00 00",
+     "ops": [
+      "func_start",
+      "expect 48 89 5C 24 ?? 88 54 24 ?? 55 56 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x6DE790",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6560,
+   "name": "IndexedCatchState::Clear",
+   "cpp": "cdal::ids::IndexedCatchState::Clear",
+   "c": "CDAL_ID_IndexedCatchState_Clear",
+   "kind": "function",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Clears owned reference and string arrays inside one 0x1A0-byte IndexedCatchState sub-object (component + 0x9C8 + lane * 0x1A0, NOT a ClientRemoteCatchActorComponent* directly): void __fastcall(void* lane_state RCX). Releases string entries at [rcx+0x108] (count [rcx+0x110]) via StringStorage::Release (6113), intrusive refs at [rcx+0xE8] (count [rcx+0xF0]) via IntrusiveRef::ReleaseAndFree (6112), and the array at [rcx+0xF8] (count [rcx+0x100]), zeroing each count. Called from ClientRemoteCatchActorComponent::ClearTraversalLane (6559) at +0x564 and two other teardown callers on 1.0.0.4014. Caller must hold the required actor lock; thread safety is not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called with rcx = component + 0x9C8 + lane*0x1A0 from ClearTraversalLane (6559) at +0x564; iterates +0x108/+0x110 calling StringStorage::Release (6113) and +0xE8/+0xF0 calling IntrusiveRef::ReleaseAndFree (6112).",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 33 F6 48 8B D9 8B FE 39 B1 10 01 00 00 76 ?? 66 90 48 8B 83 08 01 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "49 8B CE E8 ?? ?? ?? ?? 48 8D 8E 00 0A 00 00 48 03 CD 48 8B 01 48 85 C0",
+     "ops": [
+      "add 3",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 33 F6 48 8B D9"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x6BF0D0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6561,
+   "name": "CharacterMovement::DispatchSolveMode",
+   "cpp": "cdal::ids::CharacterMovement::DispatchSolveMode",
+   "c": "CDAL_ID_CharacterMovement_DispatchSolveMode",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Per-substep character movement solver dispatcher: void __fastcall(void* controller RCX, const float* step_params RDX). Reads physics body at [rcx+0x2D0] (CharacterMovement::PhysicsBody 630), updates +0x1A0 from +0x90/+0x180, resets contact handle via [rcx+0x2E1]+0x60, dispatches by controller mode byte (+0x2FE, CharacterMovement::DispatchMode 634) to CharacterMovement::SolveMode0 (1000), CharacterMovement::SolveMode1 (5808), or the custom solver at [rcx+0x1B0], and submits the result via PhysicsBody::SubmitTransform (4065). Sole caller is CharacterMovement::MotionRootChain (6563) at +0x530 on 1.0.0.4014. Not established: calling thread or standalone call safety. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Sole callee of MotionRootChain (6563) at +0x530; reads [rcx+0x2D0] (630) and dispatches to CharacterMovement::SolveMode0 (1000), CharacterMovement::SolveMode1 (5808), and PhysicsBody::SubmitTransform (4065).",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 55 53 56 57 41 54 41 56 41 57 48 8D A8 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 48 8B F2 48 8B F9 48 8B 81 D0 02 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "48 8D 95 00 07 00 00 48 8B CB E8 ?? ?? ?? ?? 48 83 EE 01 75 ?? 4C 8D B3 FE 02 00 00",
+     "ops": [
+      "add 0xA",
+      "rip 1 5",
+      "expect 48 8B C4 55 53 56 57 41 54 41 56 41 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x3B7FEE0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6562,
+   "name": "CharacterMovement::MotionBodyChain",
+   "cpp": "cdal::ids::CharacterMovement::MotionBodyChain",
+   "c": "CDAL_ID_CharacterMovement_MotionBodyChain",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Character-level movement update entry that bridges an actor movement controller to the solver root: void __fastcall(void* movement_owner RCX, float dt XMM1). Returns early when dt <= 0; loads controller [[rcx+0x60]+0x140] (GroundedPhysics::ContactObject 6471), acquires ReadLockScope::Acquire (319) on [rcx+0x68], evaluates time scale via Unclassified::Site4884 (4884) at existing code site Unclassified::BulletTimeOrSlowMotionModSiteH (5242), and invokes CharacterMovement::MotionRootChain (6563) with scaled dt. Sole caller on 1.0.0.4014 is 0xBA88C0 at +0xF4. Not established: thread requirements or safe standalone invocation. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Enclosing function of Unclassified::BulletTimeOrSlowMotionModSiteH (5242); reads [[rcx+0x60]+0x140], acquires ReadLockScope (319), and calls CharacterMovement::MotionRootChain (6563) at +0x36B.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 20 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 D8 C5 F8 29 78 C8 C5 78 29 40 B8",
+     "ops": []
+    },
+    {
+     "pattern": "48 8B 89 C8 00 00 00 84 DB 74 ?? C5 F8 28 CE E8 ?? ?? ?? ?? C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? EB",
+     "ops": [
+      "add 0xF",
+      "rip 1 5",
+      "expect 48 8B C4 48 89 58 08 48 89 70 10 48 89 78 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9EE880",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6563,
+   "name": "CharacterMovement::MotionRootChain",
+   "cpp": "cdal::ids::CharacterMovement::MotionRootChain",
+   "c": "CDAL_ID_CharacterMovement_MotionRootChain",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Movement controller substep driver enclosing MapMarker::Update_PositionWrite (2188) and Unclassified::TrinitySite_Store (3024): void __fastcall(void* controller RCX, float dt XMM1). Clamps dt, clears [controller+0x2E1]+0x25, accesses physics body at [controller+0x2D0] (630), writes scaled motion vector to [body+0x1B0] (2188/3024), loops substeps calling CharacterMovement::DispatchSolveMode (6561) at +0x530, and finishes via PhysicsBody::SubmitTransform (4065). Sole caller is CharacterMovement::MotionBodyChain (6562) at +0x36B on 1.0.0.4014. Not established: calling thread or safe standalone invocation. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Enclosing function of MapMarker::Update_PositionWrite (2188) and Unclassified::TrinitySite_Store (3024), called solely by MotionBodyChain (6562) at +0x36B and calling DispatchSolveMode (6561) at +0x530.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 8B D9 C5 F2 5D 05 ?? ?? ?? ?? C4 41 20 57 DB C5 22 5F D0 4C 8D B9 E1 02 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "E8 ?? ?? ?? ?? C5 FA 59 CF 48 8B CE E8 ?? ?? ?? ?? 4C 8D 9C 24 80 01 00 00 49 8B 5B 20",
+     "ops": [
+      "add 0xC",
+      "rip 1 5",
+      "expect 48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x3B882B0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6564,
+   "name": "PhysicsBody::IntegratePosition_MotionBranch",
+   "cpp": "cdal::ids::PhysicsBody::IntegratePosition_MotionBranch",
+   "c": "CDAL_ID_PhysicsBody_IntegratePosition_MotionBranch",
+   "kind": "code",
+   "area": "physics",
+   "retired": false,
+   "description": "2-byte conditional branch instruction (je 0x47B2903, 74 3E) inside PhysicsBody::IntegratePosition (48) at +0xB63 on 1.0.0.4014 (in chained .pdata chunk [0x47B21E7..0x47B2DCF) chaining back to 48). Immediately preceded by cmp dword ptr [rsp+0x30], 2 and movaps xmm6, xmmword ptr [rbp-0x70] (which preserves RFLAGS), and followed by 3-byte movaps xmm0, xmm6 (total 5-byte mid-hook footprint; branch destination is outside the 5 bytes and no internal branch lands in [0x47B28BA..0x47B28CF]). At this site RBX is the physics body (set once at 48+0x20), R13 points at RBX+0x90 (set at ID 1250 and unchanged before here), and XMM6 holds the computed motion delta vector {dx, dy (up), dz, w}. Mid-hook callbacks modifying XMM6 lane 1 must leave RFLAGS untouched so both the StCastMove swept-collision branch (0x47B2903) and the fast path (635/24/25) remain intact. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The unique string \"StCastMove\" is loaded inside PhysicsBody::IntegratePosition (48) at 0x47B288F, 0x34 bytes before je 0x47B2903 / movaps xmm0, xmm6 / dpps xmm0, xmm6, 0x7F.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str StCastMove",
+     "ops": [
+      "add 0x34",
+      "expect 74 ?? 0F 28 C6 66 0F 3A 40 C6 7F"
+     ]
+    },
+    {
+     "pattern": "83 7C 24 30 02 0F 28 75 90 74 ?? 0F 28 C6 66 0F 3A 40 C6 7F 0F 2E 05 ?? ?? ?? ?? 0F 86",
+     "ops": [
+      "add 9",
+      "expect 74 ?? 0F 28 C6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x47B28C3",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6565,
+   "name": "ActorAction::CollectJumpState",
+   "cpp": "cdal::ids::ActorAction::CollectJumpState",
+   "c": "CDAL_ID_ActorAction_CollectJumpState",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Per-frame action/movement state collector and sole caller of both Unclassified::ActorVerticalSpeedUpdate (5807) call sites: void __fastcall(void* movement_owner RCX, void* frame_ctx RDX, void* state_out R8). Called once on 1.0.0.4014 from Unclassified::FrameInfoFill_TimeStep (6131) at +0x1B56. Acquires ReferencedLockScope::AcquireMode0 (1173) on [rcx+0x68], reads delta time from [rdx+0x68], and contains both ActorAction::JumpGate (6569) checks followed by ActorAction::PublishJumpState_FirstCall (6566) and ActorAction::PublishJumpState_SecondCall (6567) into ID 5807. Also references \"::pa::gameClientScript::allocateSlipMovement\". Not established: full semantic breakdown of all branches, calling thread, or standalone call safety. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Sole enclosing function of the two calls to Unclassified::ActorVerticalSpeedUpdate (5807), called once from FrameInfoFill_TimeStep (6131) at +0x1B56.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 4D 8B F8",
+     "ops": []
+    },
+    {
+     "pattern": "E8 ?? ?? ?? ?? BB 78 00 00 00 41 80 7E 70 03 0F 85 ?? ?? ?? ?? 4C 8B A4 24 ?? ?? ?? ?? 49 8B 04 24",
+     "ops": [
+      "rip 1 5",
+      "expect 48 8B C4 48 89 58 18 55 56 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9E8900",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6566,
+   "name": "ActorAction::PublishJumpState_FirstCall",
+   "cpp": "cdal::ids::ActorAction::PublishJumpState_FirstCall",
+   "c": "CDAL_ID_ActorAction_PublishJumpState_FirstCall",
+   "kind": "code",
+   "area": "movement",
+   "retired": false,
+   "description": "First 5-byte direct call instruction (E8 rel32) to Unclassified::ActorVerticalSpeedUpdate (5807) inside ActorAction::CollectJumpState (6565) at +0x205 on 1.0.0.4014 (return address is +5, 0x9E8B0A). Immediately preceded by ActorAction::JumpGate (6569) and argument setup (RCX = rsi movement owner, DL = byte [rbp+0x6F], R8B = byte [rbp+0x67], R9D = zero-extended AL gate result 0 or 1, stack args r14 and r15); followed by call 0x9E9550 and jmp 0x9E94C6. No internal branch targets inside this 5-byte call. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside ActorAction::CollectJumpState (6565), find_in_func locates the first movzx r9d, al / mov rcx, rsi / call 5807 sequence followed by a single helper call and jmp.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 4D 8B F8",
+     "ops": [
+      "find_in_func 44 0F B6 C8 44 0F B6 45 ?? 0F B6 55 ?? 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8 ?? ?? ?? ?? E9",
+      "add 0x10",
+      "expect E8 ?? ?? ?? ?? 4D 8B C7"
+     ]
+    },
+    {
+     "pattern": "44 0F B6 C8 44 0F B6 45 ?? 0F B6 55 ?? 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 41 80 BE 5B 01 00 00 00",
+     "ops": [
+      "add 0x10",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9E8B05",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6567,
+   "name": "ActorAction::PublishJumpState_SecondCall",
+   "cpp": "cdal::ids::ActorAction::PublishJumpState_SecondCall",
+   "c": "CDAL_ID_ActorAction_PublishJumpState_SecondCall",
+   "kind": "code",
+   "area": "movement",
+   "retired": false,
+   "description": "Second 5-byte direct call instruction (E8 rel32) to Unclassified::ActorVerticalSpeedUpdate (5807) inside ActorAction::CollectJumpState (6565) at +0x9DA on 1.0.0.4014 (return address is +5, 0x9E92DF). Immediately preceded by ActorAction::JumpGate (6569) and argument setup (RCX = rsi movement owner, DL = byte [rbp+0x7F], R8B = byte [rbp+0x6F], R9D = zero-extended AL gate result 0 or 1, stack args r14 and r15); followed by consecutive calls to 0x9F56F0 and 0xA16690. No internal branch targets inside this 5-byte call. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside ActorAction::CollectJumpState (6565), find_in_func locates the second movzx r9d, al / mov rcx, rsi / call 5807 sequence followed by two consecutive (rsi, r14, r15) helper calls.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 4D 8B F8",
+     "ops": [
+      "find_in_func 44 0F B6 C8 44 0F B6 45 ?? 0F B6 55 ?? 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8",
+      "add 0x10",
+      "expect E8 ?? ?? ?? ?? 4D 8B C7"
+     ]
+    },
+    {
+     "pattern": "44 0F B6 C8 44 0F B6 45 ?? 0F B6 55 ?? 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8",
+     "ops": [
+      "add 0x10",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9E92DA",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6568,
+   "name": "AnimationInfo::ResolveRecordClip",
+   "cpp": "cdal::ids::AnimationInfo::ResolveRecordClip",
+   "c": "CDAL_ID_AnimationInfo_ResolveRecordClip",
+   "kind": "function",
+   "area": "animation_mapping",
+   "retired": false,
+   "description": "Resolves an active animation clip record from action-chart descriptor indices: void* __fastcall(void* out RCX, void* arg2 RDX, const uint32_t* key_ptr R8, void* state_ctx R9, void* extra [rsp+0x28]). Sole caller on 1.0.0.4014 is pa::CommonCharacterControlActorComponent::Slot89 (1096) at +0x878. Calls helper 0x5516F0 on (R9, R8) for clip count, iterates clip entries via [R9+0x10] (+0x54 base index, +0xEE count) and [R9+0x08] (+0x200 table), and populates the returned clip-record pointer. Calling thread, out-struct layout, and standalone invocation are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Sole callee of pa::CommonCharacterControlActorComponent::Slot89 (1096) at +0x878; loops over clip indices using [R9+0x10]+0x54 / +0xEE and [R9+0x08]+0x200.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 4C 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B FA 49 8B C9 49 8B D0 49 8B F1 4D 8B F0",
+     "ops": []
+    },
+    {
+     "pattern": "4C 8D 4E 08 4C 8D 84 24 ?? ?? ?? ?? 48 8D 94 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 08 48 89 4C 24 ?? E9 ?? ?? ?? ?? B8 FF FF 00 00",
+     "ops": [
+      "add 0x14",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 4C 24 ?? 57"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x26926A0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6569,
+   "name": "ActorAction::JumpGate",
+   "cpp": "cdal::ids::ActorAction::JumpGate",
+   "c": "CDAL_ID_ActorAction_JumpGate",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Boolean acceptance gate called immediately before both PublishJumpState calls (6566, 6567) inside ActorAction::CollectJumpState (6565): uint8_t __fastcall(void* movement_owner RCX, uint8_t unused DL, uint8_t new_state R8B, uint8_t prev_flag R9B), returning 1 in AL when accepted or 0 when rejected. Checks r8b == 1 (and byte [rcx+0x600] == 1 when r9b != 0), computes horizontal/vertical speeds through [[[[rcx+0x68]+0x68]+0x40]+0xC8] and ActorAction::JumpVector (6570), updates [rcx+0x380] = 0 and [rcx+0x38C] on acceptance, and passes its AL result into R9D of ID 5807. Only two callers on 1.0.0.4014, both in 6565 (+0x1E6 and +0x9BB). Thread safety and standalone invocation are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside CollectJumpState (6565), find_in_func follows the first gate call immediately before PublishJumpState_FirstCall (6566) and confirms the JumpGate prologue checking r8b == 1.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 4D 8B F8",
+     "ops": [
+      "find_in_func 44 0F B6 4D ?? 44 0F B6 45 ?? 48 8B CE E8 ?? ?? ?? ?? 4C 89 7C 24 ?? 4C 89 74 24 ?? 44 0F B6 C8 44 0F B6 45 ?? 0F B6 55 ?? 48 8B CE E8 ?? ?? ?? ?? 4D 8B C7 49 8B D6 48 8B CE E8 ?? ?? ?? ?? E9",
+      "add 0xD",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B F9 41 80 F8 01"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B F9 41 80 F8 01 75 ?? 45 84 C9 74 ?? 44 38 81 00 06 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9FE8F0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6570,
+   "name": "ActorAction::JumpVector",
+   "cpp": "cdal::ids::ActorAction::JumpVector",
+   "c": "CDAL_ID_ActorAction_JumpVector",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Vector construction helper called by Unclassified::ActorVerticalSpeedUpdate (5807) at +0x166, ActorAction::JumpGate (6569) at +0x144, and three other movement callers on 1.0.0.4014: void __fastcall(void* movement_owner RCX, float scale XMM1). Reads vec3 and component scale floats at [rcx+0x3A0..+0x3C0] and quaternion/orientation fields at [rcx+0x3C4..+0x3F0], transforms the scaled vector through quaternion helpers 0x3F7A00 / 0x3F78D0, and writes the rotated launch/motion vector via 0x806740. Calling thread and full output contract are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Jump (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Callee of Unclassified::ActorVerticalSpeedUpdate (5807) at +0x166 and ActorAction::JumpGate (6569) at +0x144; scales [rcx+0x3A0..+0x3A8] by [rcx+0x3B8..+0x3C0] and rotates via 0x3F7A00 / 0x3F78D0.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 57 48 83 EC ?? 48 8D B9 A0 03 00 00 C5 FB 10 07 C5 FB 11 40 ?? C5 FA 59 47 18",
+     "ops": []
+    },
+    {
+     "pattern": "F3 48 8B CF E8 ?? ?? ?? ?? C5 FA 5F CE 48 8B CF E8 ?? ?? ?? ?? 80 FB 02 0F 85 ?? ?? ?? ?? 44 3A E3",
+     "ops": [
+      "add 0x10",
+      "rip 1 5",
+      "expect 48 8B C4 48 89 58 08 57 48 83 EC ?? 48 8D B9 A0 03 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9FE030",
      "status": "resolved"
     }
    }

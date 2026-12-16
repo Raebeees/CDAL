@@ -26360,6 +26360,50 @@
           "Capstone"
         ]
       }
+    },
+    {
+      "id": 6556,
+      "name": "pa::ConditionData_IsGround::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::ConditionData_IsGround (22 true virtual slots on 1.0.0.4014; RTTI .?AVConditionData_IsGround@pa@@ stripped on 1.0.0.4014, leaving adjacent ConditionData vtables packed immediately after slot 21 so raw code-pointer scanning reads past the table end). Slot 20 (+0xA0) is the leaf getter returning L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830). Written to [rcx] by constructor 0x25E7F50 at +0x2F. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "wstr [땅인지 체크] IsGround()",
+          "ops": [
+            "find_ptr",
+            "add -0xA0"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: reverse pointer lookup from slot 20 (+0xA0) leaf UTF-16LE description getter minus 0xA0"
+        },
+        {
+          "pattern": "BA 81 01 00 00 48 8B C8 E8",
+          "ops": [
+            "add 0x8",
+            "rip 1 5",
+            "add 0x2F",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: fallback without find_ptr via ConditionData factory case 0x181 -> constructor +0x2F vptr store"
+        },
+        {
+          "pattern": "rtti .?AVConditionData_IsGround@pa@@",
+          "source": "CDAL, from the game's code alone (RTTI present on earlier builds, stripped on 1.0.0.4014)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The unique UTF-16LE description L\"[땅인지 체크] IsGround()\" is returned by leaf slot 20 (+0xA0) at 0x25E8030; find_ptr locates its sole vtable slot at 0x5F0E9C0, and subtracting 0xA0 gives the 22-slot vtable whose slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

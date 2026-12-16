@@ -125,6 +125,41 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6568,
+      "name": "AnimationInfo::ResolveRecordClip",
+      "kind": "function",
+      "description": "Resolves an active animation clip record from action-chart descriptor indices: void* __fastcall(void* out RCX, void* arg2 RDX, const uint32_t* key_ptr R8, void* state_ctx R9, void* extra [rsp+0x28]). Sole caller on 1.0.0.4014 is pa::CommonCharacterControlActorComponent::Slot89 (1096) at +0x878. Calls helper 0x5516F0 on (R9, R8) for clip count, iterates clip entries via [R9+0x10] (+0x54 base index, +0xEE count) and [R9+0x08] (+0x200 table), and populates the returned clip-record pointer. Calling thread, out-struct layout, and standalone invocation are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 4C 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B FA 49 8B C9 49 8B D0 49 8B F1 4D 8B F0",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ResolveRecordClip prologue and argument register setup"
+        },
+        {
+          "pattern": "4C 8D 4E 08 4C 8D 84 24 ?? ?? ?? ?? 48 8D 94 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 08 48 89 4C 24 ?? E9 ?? ?? ?? ?? B8 FF FF 00 00",
+          "ops": [
+            "add 0x14",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 4C 24 ?? 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: sole call site inside pa::CommonCharacterControlActorComponent::Slot89 (1096) +0x878 with prologue expect"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Sole callee of pa::CommonCharacterControlActorComponent::Slot89 (1096) at +0x878; loops over clip indices using [R9+0x10]+0x54 / +0xEE and [R9+0x08]+0x200.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

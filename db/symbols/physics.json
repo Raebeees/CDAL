@@ -715,6 +715,43 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6564,
+      "name": "PhysicsBody::IntegratePosition_MotionBranch",
+      "kind": "code",
+      "description": "2-byte conditional branch instruction (je 0x47B2903, 74 3E) inside PhysicsBody::IntegratePosition (48) at +0xB63 on 1.0.0.4014 (in chained .pdata chunk [0x47B21E7..0x47B2DCF) chaining back to 48). Immediately preceded by cmp dword ptr [rsp+0x30], 2 and movaps xmm6, xmmword ptr [rbp-0x70] (which preserves RFLAGS), and followed by 3-byte movaps xmm0, xmm6 (total 5-byte mid-hook footprint; branch destination is outside the 5 bytes and no internal branch lands in [0x47B28BA..0x47B28CF]). At this site RBX is the physics body (set once at 48+0x20), R13 points at RBX+0x90 (set at ID 1250 and unchanged before here), and XMM6 holds the computed motion delta vector {dx, dy (up), dz, w}. Mid-hook callbacks modifying XMM6 lane 1 must leave RFLAGS untouched so both the StCastMove swept-collision branch (0x47B2903) and the fast path (635/24/25) remain intact. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str StCastMove",
+          "ops": [
+            "add 0x34",
+            "expect 74 ?? 0F 28 C6 66 0F 3A 40 C6 7F"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: unique profiler string \"StCastMove\" inside PhysicsBody::IntegratePosition (48) + 0x34 with guarded branch/dpps expect"
+        },
+        {
+          "pattern": "83 7C 24 30 02 0F 28 75 90 74 ?? 0F 28 C6 66 0F 3A 40 C6 7F 0F 2E 05 ?? ?? ?? ?? 0F 86",
+          "ops": [
+            "add 9",
+            "expect 74 ?? 0F 28 C6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: direct local fallback byte pattern around je / movaps xmm0, xmm6 / dpps inside PhysicsBody::IntegratePosition (48)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The unique string \"StCastMove\" is loaded inside PhysicsBody::IntegratePosition (48) at 0x47B288F, 0x34 bytes before je 0x47B2903 / movaps xmm0, xmm6 / dpps xmm0, xmm6, 0x7F.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

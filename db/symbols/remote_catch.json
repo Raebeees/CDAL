@@ -2128,6 +2128,75 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6559,
+      "name": "ClientRemoteCatchActorComponent::ClearTraversalLane",
+      "kind": "function",
+      "description": "Clears and resets one indexed traversal/catch lane inside ClientRemoteCatchActorComponent: void __fastcall(void* component RCX, int8_t lane DL, uint8_t flag8 R8B, uint8_t flag9 R9B). Computes lane state pointer component + 0x9C8 + int64(dl) * 0x1A0 (matching IndexedCatchStateStride 6478), conditionally notifies state when r9b != 0 and byte [component + lane*0x1A0 + 0xB61] != 0, acquires ReferencedLockScope::AcquireMode0 (1173), and calls IndexedCatchState::Clear (6560) on that lane sub-object. Called by ClientRemoteCatchActorComponent::UpdateTimedStates (1113) at +0x29D and 4 other catch-lifecycle callers on 1.0.0.4014. Calling thread and side-effect preconditions are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 88 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? 45 0F B6 F8 48 8B F1 44 0F BE D2 49 69 EA A0 01 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ClearTraversalLane prologue and 0x1A0 indexed lane stride multiply"
+        },
+        {
+          "pattern": "49 69 EA A0 01 00 00 4C 8D B1 C8 09 00 00 4C 03 F5 45 33 E4 45 84 C9 0F 84 ?? ?? ?? ?? 44 38 A4 29 61 0B 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 88 54 24 ?? 55 56 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: lane-stride computation + func_start with prologue expect"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Callee of ClientRemoteCatchActorComponent::UpdateTimedStates (1113) at +0x29D; indexes lane state at [rcx + 0x9C8 + dl*0x1A0] (6478) and invokes IndexedCatchState::Clear (6560) at +0x564.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6560,
+      "name": "IndexedCatchState::Clear",
+      "kind": "function",
+      "description": "Clears owned reference and string arrays inside one 0x1A0-byte IndexedCatchState sub-object (component + 0x9C8 + lane * 0x1A0, NOT a ClientRemoteCatchActorComponent* directly): void __fastcall(void* lane_state RCX). Releases string entries at [rcx+0x108] (count [rcx+0x110]) via StringStorage::Release (6113), intrusive refs at [rcx+0xE8] (count [rcx+0xF0]) via IntrusiveRef::ReleaseAndFree (6112), and the array at [rcx+0xF8] (count [rcx+0x100]), zeroing each count. Called from ClientRemoteCatchActorComponent::ClearTraversalLane (6559) at +0x564 and two other teardown callers on 1.0.0.4014. Caller must hold the required actor lock; thread safety is not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 33 F6 48 8B D9 8B FE 39 B1 10 01 00 00 76 ?? 66 90 48 8B 83 08 01 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: IndexedCatchState::Clear prologue and +0x108/+0x110 string-array release loop"
+        },
+        {
+          "pattern": "49 8B CE E8 ?? ?? ?? ?? 48 8D 8E 00 0A 00 00 48 03 CD 48 8B 01 48 85 C0",
+          "ops": [
+            "add 3",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 33 F6 48 8B D9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: call site inside ClearTraversalLane (6559) +0x564 with entry expect"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called with rcx = component + 0x9C8 + lane*0x1A0 from ClearTraversalLane (6559) at +0x564; iterates +0x108/+0x110 calling StringStorage::Release (6113) and +0xE8/+0xF0 calling IntrusiveRef::ReleaseAndFree (6112).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

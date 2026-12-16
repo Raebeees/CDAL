@@ -2872,6 +2872,121 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6554,
+      "name": "pa::ClientActor::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::ClientActor (160 virtual slots on 1.0.0.4014; RTTI .?AVClientActor@pa@@ stripped on 1.0.0.4014, verified against earlier RTTI builds). Inherits from pa::CommonActor (6555); slot 49 (+0x188) is ClientActor::Slot49 (5716), and constructor 0x8AFD580 installs pa::CommonActor::vftable at +0x13 before writing this vtable to [rbx] at +0x4D (destructor 0x8AFE100 restores it at +0x1C). Value is the vtable address itself; do not dereference it to obtain an actor instance. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 89 8B C8 00 00 00 88 8B CC 00 00 00 66 89 8B CE 00 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ClientActor constructor vptr store (lea rax,[rip+...]; mov [rbx],rax before +0xC8..+0xCE field init)"
+        },
+        {
+          "pattern": "48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 F0 00 00 00 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "add 3",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ClientActor destructor vptr store (lea rax,[rip+...]; mov [rcx],rax before +0xF0 teardown)"
+        },
+        {
+          "pattern": "rtti .?AVClientActor@pa@@",
+          "source": "CDAL, from the game's code alone (RTTI present on earlier builds, stripped on 1.0.0.4014)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor 0x8AFD580 installs pa::CommonActor::vftable at +0x13 and then writes this 160-slot vtable to [rbx] at +0x4D before zeroing +0xC8..+0xCE; destructor 0x8AFE100 references the same vtable at +0x1C and slot 49 matches ClientActor::Slot49 (5716).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6555,
+      "name": "pa::CommonActor::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::CommonActor (160 true virtual slots on 1.0.0.4014; RTTI .?AVCommonActor@pa@@ stripped on 1.0.0.4014, leaving adjacent vtables packed immediately after slot 159 so raw code-pointer scanning reads past the table end). Base class of pa::ClientActor (6554) and ServerActor; slot 8 (+0x40) is Actor::InitializeComponentSlots (1938). Referenced by ServerActor::Construct (1018) at +0x13, ClientActor constructor 0x8AFD580 at +0x13, and destructor 0xB259060 at +0x12. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 C0 48 89 83 A0 00 00 00 C6 83 A8 00 00 00 FF 89 83 AC 00 00 00 48 89 83 B0 00 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ServerActor::Construct (1018) +0x13 base CommonActor vptr store before +0xA0..+0xB0 init"
+        },
+        {
+          "pattern": "48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 E8 ?? ?? ?? ?? 90 48 8B BB B0 00 00 00",
+          "ops": [
+            "add 3",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: CommonActor destructor 0xB259060 +0x12 vptr store"
+        },
+        {
+          "pattern": "rtti .?AVCommonActor@pa@@",
+          "source": "CDAL, from the game's code alone (RTTI present on earlier builds, stripped on 1.0.0.4014)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ServerActor::Construct (1018) writes this vtable to [rbx] at +0x13 before initializing +0xA0..+0xB0, ClientActor ctor 0x8AFD580 writes the same vtable at +0x13 before installing ClientActor::vftable (6554), and slot 8 matches Actor::InitializeComponentSlots (1938).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6557,
+      "name": "ClientActorRegistry::LookupByUid",
+      "kind": "function",
+      "description": "Hash-bucket lookup of an actor pointer by 32-bit actor UID in the client actor registry: void* __fastcall(const void* registry RCX, uint32_t uid EDX), returning the actor pointer in RAX or null when not found. Checks bucket count dword [rcx+0x8C] and divisor dword [rcx+0x88], hashes uid % [rcx+0x88], indexes 0x100-byte buckets at [rcx+0x98], matches uid at bucket + 8 + i*8 to fetch slot index at +0xC, loads entry from [rcx+0xA0] + slot*8, verifies dword [entry+4] == uid, and returns qword [entry+8]. Called by LoadingManager::Update (180), ClientActorManager::FindActorScope (304), pa::ClientActorManager::Slot5 (6132), and related scope lookup slots (13 callers on 1.0.0.4014). Caller holds the manager lock; thread safety and returned actor lifetime outside a lock scope are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 83 B9 8C 00 00 00 00 44 8B C2 4C 8B D1 74 ?? 8B 89 88 00 00 00 85 C9 74 ?? 33 D2 41 8B C0 F7 F1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ClientActorRegistry::LookupByUid entry and hash-bucket division body"
+        },
+        {
+          "pattern": "8B D7 48 8B 4D 08 E8 ?? ?? ?? ?? 4C 8B F0 48 85 C0 74 ?? 81 E7 00 00 00 30",
+          "ops": [
+            "add 6",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 83 B9 8C 00 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: call site inside ClientActorManager::FindActorScope (304) +0xDC with entry expect"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Callee of ClientActorManager::FindActorScope (304) at +0xDC and pa::ClientActorManager::Slot5 (6132) at +0x11C; divides EDX by [RCX+0x88], scans 0x100-byte buckets at [RCX+0x98], and dereferences [RCX+0xA0] entry+8 after confirming dword [entry+4] == uid.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

@@ -5418,5 +5418,22 @@
 #define CDAL_ID_InputMapContext_DetachLayer 6551u /* function */
 #define CDAL_ID_InputMapContext_BlockLowLayerCheck 6552u /* code */
 #define CDAL_ID_ClientInputActorComponent_MoveVectorAfterRead 6553u /* code */
+#define CDAL_ID_pa_ClientActor_vftable 6554u /* vtable */
+#define CDAL_ID_pa_CommonActor_vftable 6555u /* vtable */
+#define CDAL_ID_pa_ConditionData_IsGround_vftable 6556u /* vtable */
+#define CDAL_ID_ClientActorRegistry_LookupByUid 6557u /* function */
+#define CDAL_ID_pa_CompareTargetParameter_Construct 6558u /* function */
+#define CDAL_ID_ClientRemoteCatchActorComponent_ClearTraversalLane 6559u /* function */
+#define CDAL_ID_IndexedCatchState_Clear 6560u /* function */
+#define CDAL_ID_CharacterMovement_DispatchSolveMode 6561u /* function */
+#define CDAL_ID_CharacterMovement_MotionBodyChain 6562u /* function */
+#define CDAL_ID_CharacterMovement_MotionRootChain 6563u /* function */
+#define CDAL_ID_PhysicsBody_IntegratePosition_MotionBranch 6564u /* code */
+#define CDAL_ID_ActorAction_CollectJumpState 6565u /* function */
+#define CDAL_ID_ActorAction_PublishJumpState_FirstCall 6566u /* code */
+#define CDAL_ID_ActorAction_PublishJumpState_SecondCall 6567u /* code */
+#define CDAL_ID_AnimationInfo_ResolveRecordClip 6568u /* function */
+#define CDAL_ID_ActorAction_JumpGate 6569u /* function */
+#define CDAL_ID_ActorAction_JumpVector 6570u /* function */
 
 #endif /* CDAL_IDS_H */

@@ -149,6 +149,11 @@
 ---| '"Actor::SetFormationContextByte"'
 ---| '"Actor::TestGroggy"'
 ---| '"Actor::TestVoxelAtPosition"'
+---| '"ActorAction::CollectJumpState"'
+---| '"ActorAction::JumpGate"'
+---| '"ActorAction::JumpVector"'
+---| '"ActorAction::PublishJumpState_FirstCall"'
+---| '"ActorAction::PublishJumpState_SecondCall"'
 ---| '"ActorComponents::Ai"'
 ---| '"ActorComponents::CharacterControl"'
 ---| '"ActorComponents::Equipment"'
@@ -214,6 +219,7 @@
 ---| '"AnimationInfo::ReadBinary"'
 ---| '"AnimationInfo::ReadBinary_SpeedTable"'
 ---| '"AnimationInfo::ReadBinary_SpeedTableEnd"'
+---| '"AnimationInfo::ResolveRecordClip"'
 ---| '"AnimationManager::LoadAnimationData"'
 ---| '"AnimationManager::gInstance"'
 ---| '"Appearance::ApplyEquipmentBatch"'
@@ -469,7 +475,10 @@
 ---| '"CharacterMoveSpeedInfo::ReadBinary"'
 ---| '"CharacterMoveSpeedInfoManager::sInstance"'
 ---| '"CharacterMovement::DispatchMode"'
+---| '"CharacterMovement::DispatchSolveMode"'
 ---| '"CharacterMovement::IntegrateDisplacement"'
+---| '"CharacterMovement::MotionBodyChain"'
+---| '"CharacterMovement::MotionRootChain"'
 ---| '"CharacterMovement::PhysicsBody"'
 ---| '"CharacterMovement::SetMode_LeaveMode1"'
 ---| '"CharacterMovement::SolveMode0"'
@@ -523,6 +532,7 @@
 ---| '"ClientActorManager::sInstance"'
 ---| '"ClientActorRegistry::ActorCount"'
 ---| '"ClientActorRegistry::Actors"'
+---| '"ClientActorRegistry::LookupByUid"'
 ---| '"ClientActorScope::Release"'
 ---| '"ClientActorScope::Release_Check"'
 ---| '"ClientAiActorComponent::EnqueueEvent"'
@@ -639,6 +649,7 @@
 ---| '"ClientRemoteCatchActorComponent::AttachmentStride"'
 ---| '"ClientRemoteCatchActorComponent::CandidateDistance_Compare"'
 ---| '"ClientRemoteCatchActorComponent::CatchRange0_Load"'
+---| '"ClientRemoteCatchActorComponent::ClearTraversalLane"'
 ---| '"ClientRemoteCatchActorComponent::CommitAnchor"'
 ---| '"ClientRemoteCatchActorComponent::Ctor_VptrInit"'
 ---| '"ClientRemoteCatchActorComponent::DispatchCatch_Case5Call"'
@@ -2005,6 +2016,7 @@
 ---| '"ICamera::SetTransform"'
 ---| '"IScriptFunctions_MiniGameData_ArmWrestling::Slot1"'
 ---| '"IScriptFunctions_MiniGameData_ArmWrestling::TickCountdown"'
+---| '"IndexedCatchState::Clear"'
 ---| '"IndexedEntries::GroupByKey"'
 ---| '"IndexedEntries::GroupByKey_AfterPrologue"'
 ---| '"IndexedEntries::GroupByKey_BucketSearch"'
@@ -2608,6 +2620,7 @@
 ---| '"PhysicsBody::IntegratePosition"'
 ---| '"PhysicsBody::IntegratePosition_CopyStep"'
 ---| '"PhysicsBody::IntegratePosition_Delta"'
+---| '"PhysicsBody::IntegratePosition_MotionBranch"'
 ---| '"PhysicsBody::IntegratePosition_PositionRead"'
 ---| '"PhysicsBody::IntegratePosition_Site"'
 ---| '"PhysicsBody::IntegratePosition_StepLoopEnd"'
@@ -4514,6 +4527,7 @@
 ---| '"pa::ClientActor::Slot20_Call"'
 ---| '"pa::ClientActor::Slot20_Site"'
 ---| '"pa::ClientActor::Slot85_CollectPendingPartChanges_Call"'
+---| '"pa::ClientActor::vftable"'
 ---| '"pa::ClientActorContainer::vftable"'
 ---| '"pa::ClientActorManager::Slot2"'
 ---| '"pa::ClientActorManager::Slot5"'
@@ -4636,6 +4650,7 @@
 ---| '"pa::ClientTransformSyncActorComponent::SetPendingTransform"'
 ---| '"pa::ClientTransformSyncActorComponent::vftable"'
 ---| '"pa::ClientUserActor::vftable"'
+---| '"pa::CommonActor::vftable"'
 ---| '"pa::CommonCharacterControlActorComponent::Slot89"'
 ---| '"pa::CommonCharacterControlActorComponent::Slot89_FlagBranch"'
 ---| '"pa::CommonCharacterControlActorComponent::Slot89_Read"'
@@ -4651,9 +4666,11 @@
 ---| '"pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex"'
 ---| '"pa::CommonStatusActorComponent::ApplyCharacterCustomization"'
 ---| '"pa::CommonVehicleActorComponent::Slot54_Callee"'
+---| '"pa::CompareTargetParameter::Construct"'
 ---| '"pa::CompareTargetParameter::vftable"'
 ---| '"pa::ConditionData_CheckHaveMercenary::Slot14_Site"'
 ---| '"pa::ConditionData_GetDifficultyOption::vftable"'
+---| '"pa::ConditionData_IsGround::vftable"'
 ---| '"pa::ConditionInfoManager::vftable"'
 ---| '"pa::CreateServerActorDesc_InstantGimmick::Slot3"'
 ---| '"pa::CustomizationSaveData::vftable"'
@@ -5521,6 +5538,11 @@ local ids = {
     ["Actor::SetFormationContextByte"] = "Actor::SetFormationContextByte",
     ["Actor::TestGroggy"] = "Actor::TestGroggy",
     ["Actor::TestVoxelAtPosition"] = "Actor::TestVoxelAtPosition",
+    ["ActorAction::CollectJumpState"] = "ActorAction::CollectJumpState",
+    ["ActorAction::JumpGate"] = "ActorAction::JumpGate",
+    ["ActorAction::JumpVector"] = "ActorAction::JumpVector",
+    ["ActorAction::PublishJumpState_FirstCall"] = "ActorAction::PublishJumpState_FirstCall",
+    ["ActorAction::PublishJumpState_SecondCall"] = "ActorAction::PublishJumpState_SecondCall",
     ["ActorComponents::Ai"] = "ActorComponents::Ai",
     ["ActorComponents::CharacterControl"] = "ActorComponents::CharacterControl",
     ["ActorComponents::Equipment"] = "ActorComponents::Equipment",
@@ -5586,6 +5608,7 @@ local ids = {
     ["AnimationInfo::ReadBinary"] = "AnimationInfo::ReadBinary",
     ["AnimationInfo::ReadBinary_SpeedTable"] = "AnimationInfo::ReadBinary_SpeedTable",
     ["AnimationInfo::ReadBinary_SpeedTableEnd"] = "AnimationInfo::ReadBinary_SpeedTableEnd",
+    ["AnimationInfo::ResolveRecordClip"] = "AnimationInfo::ResolveRecordClip",
     ["AnimationManager::LoadAnimationData"] = "AnimationManager::LoadAnimationData",
     ["AnimationManager::gInstance"] = "AnimationManager::gInstance",
     ["Appearance::ApplyEquipmentBatch"] = "Appearance::ApplyEquipmentBatch",
@@ -5841,7 +5864,10 @@ local ids = {
     ["CharacterMoveSpeedInfo::ReadBinary"] = "CharacterMoveSpeedInfo::ReadBinary",
     ["CharacterMoveSpeedInfoManager::sInstance"] = "CharacterMoveSpeedInfoManager::sInstance",
     ["CharacterMovement::DispatchMode"] = "CharacterMovement::DispatchMode",
+    ["CharacterMovement::DispatchSolveMode"] = "CharacterMovement::DispatchSolveMode",
     ["CharacterMovement::IntegrateDisplacement"] = "CharacterMovement::IntegrateDisplacement",
+    ["CharacterMovement::MotionBodyChain"] = "CharacterMovement::MotionBodyChain",
+    ["CharacterMovement::MotionRootChain"] = "CharacterMovement::MotionRootChain",
     ["CharacterMovement::PhysicsBody"] = "CharacterMovement::PhysicsBody",
     ["CharacterMovement::SetMode_LeaveMode1"] = "CharacterMovement::SetMode_LeaveMode1",
     ["CharacterMovement::SolveMode0"] = "CharacterMovement::SolveMode0",
@@ -5895,6 +5921,7 @@ local ids = {
     ["ClientActorManager::sInstance"] = "ClientActorManager::sInstance",
     ["ClientActorRegistry::ActorCount"] = "ClientActorRegistry::ActorCount",
     ["ClientActorRegistry::Actors"] = "ClientActorRegistry::Actors",
+    ["ClientActorRegistry::LookupByUid"] = "ClientActorRegistry::LookupByUid",
     ["ClientActorScope::Release"] = "ClientActorScope::Release",
     ["ClientActorScope::Release_Check"] = "ClientActorScope::Release_Check",
     ["ClientAiActorComponent::EnqueueEvent"] = "ClientAiActorComponent::EnqueueEvent",
@@ -6011,6 +6038,7 @@ local ids = {
     ["ClientRemoteCatchActorComponent::AttachmentStride"] = "ClientRemoteCatchActorComponent::AttachmentStride",
     ["ClientRemoteCatchActorComponent::CandidateDistance_Compare"] = "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
     ["ClientRemoteCatchActorComponent::CatchRange0_Load"] = "ClientRemoteCatchActorComponent::CatchRange0_Load",
+    ["ClientRemoteCatchActorComponent::ClearTraversalLane"] = "ClientRemoteCatchActorComponent::ClearTraversalLane",
     ["ClientRemoteCatchActorComponent::CommitAnchor"] = "ClientRemoteCatchActorComponent::CommitAnchor",
     ["ClientRemoteCatchActorComponent::Ctor_VptrInit"] = "ClientRemoteCatchActorComponent::Ctor_VptrInit",
     ["ClientRemoteCatchActorComponent::DispatchCatch_Case5Call"] = "ClientRemoteCatchActorComponent::DispatchCatch_Case5Call",
@@ -7377,6 +7405,7 @@ local ids = {
     ["ICamera::SetTransform"] = "ICamera::SetTransform",
     ["IScriptFunctions_MiniGameData_ArmWrestling::Slot1"] = "IScriptFunctions_MiniGameData_ArmWrestling::Slot1",
     ["IScriptFunctions_MiniGameData_ArmWrestling::TickCountdown"] = "IScriptFunctions_MiniGameData_ArmWrestling::TickCountdown",
+    ["IndexedCatchState::Clear"] = "IndexedCatchState::Clear",
     ["IndexedEntries::GroupByKey"] = "IndexedEntries::GroupByKey",
     ["IndexedEntries::GroupByKey_AfterPrologue"] = "IndexedEntries::GroupByKey_AfterPrologue",
     ["IndexedEntries::GroupByKey_BucketSearch"] = "IndexedEntries::GroupByKey_BucketSearch",
@@ -7980,6 +8009,7 @@ local ids = {
     ["PhysicsBody::IntegratePosition"] = "PhysicsBody::IntegratePosition",
     ["PhysicsBody::IntegratePosition_CopyStep"] = "PhysicsBody::IntegratePosition_CopyStep",
     ["PhysicsBody::IntegratePosition_Delta"] = "PhysicsBody::IntegratePosition_Delta",
+    ["PhysicsBody::IntegratePosition_MotionBranch"] = "PhysicsBody::IntegratePosition_MotionBranch",
     ["PhysicsBody::IntegratePosition_PositionRead"] = "PhysicsBody::IntegratePosition_PositionRead",
     ["PhysicsBody::IntegratePosition_Site"] = "PhysicsBody::IntegratePosition_Site",
     ["PhysicsBody::IntegratePosition_StepLoopEnd"] = "PhysicsBody::IntegratePosition_StepLoopEnd",
@@ -9886,6 +9916,7 @@ local ids = {
     ["pa::ClientActor::Slot20_Call"] = "pa::ClientActor::Slot20_Call",
     ["pa::ClientActor::Slot20_Site"] = "pa::ClientActor::Slot20_Site",
     ["pa::ClientActor::Slot85_CollectPendingPartChanges_Call"] = "pa::ClientActor::Slot85_CollectPendingPartChanges_Call",
+    ["pa::ClientActor::vftable"] = "pa::ClientActor::vftable",
     ["pa::ClientActorContainer::vftable"] = "pa::ClientActorContainer::vftable",
     ["pa::ClientActorManager::Slot2"] = "pa::ClientActorManager::Slot2",
     ["pa::ClientActorManager::Slot5"] = "pa::ClientActorManager::Slot5",
@@ -10008,6 +10039,7 @@ local ids = {
     ["pa::ClientTransformSyncActorComponent::SetPendingTransform"] = "pa::ClientTransformSyncActorComponent::SetPendingTransform",
     ["pa::ClientTransformSyncActorComponent::vftable"] = "pa::ClientTransformSyncActorComponent::vftable",
     ["pa::ClientUserActor::vftable"] = "pa::ClientUserActor::vftable",
+    ["pa::CommonActor::vftable"] = "pa::CommonActor::vftable",
     ["pa::CommonCharacterControlActorComponent::Slot89"] = "pa::CommonCharacterControlActorComponent::Slot89",
     ["pa::CommonCharacterControlActorComponent::Slot89_FlagBranch"] = "pa::CommonCharacterControlActorComponent::Slot89_FlagBranch",
     ["pa::CommonCharacterControlActorComponent::Slot89_Read"] = "pa::CommonCharacterControlActorComponent::Slot89_Read",
@@ -10023,9 +10055,11 @@ local ids = {
     ["pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex"] = "pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
     ["pa::CommonStatusActorComponent::ApplyCharacterCustomization"] = "pa::CommonStatusActorComponent::ApplyCharacterCustomization",
     ["pa::CommonVehicleActorComponent::Slot54_Callee"] = "pa::CommonVehicleActorComponent::Slot54_Callee",
+    ["pa::CompareTargetParameter::Construct"] = "pa::CompareTargetParameter::Construct",
     ["pa::CompareTargetParameter::vftable"] = "pa::CompareTargetParameter::vftable",
     ["pa::ConditionData_CheckHaveMercenary::Slot14_Site"] = "pa::ConditionData_CheckHaveMercenary::Slot14_Site",
     ["pa::ConditionData_GetDifficultyOption::vftable"] = "pa::ConditionData_GetDifficultyOption::vftable",
+    ["pa::ConditionData_IsGround::vftable"] = "pa::ConditionData_IsGround::vftable",
     ["pa::ConditionInfoManager::vftable"] = "pa::ConditionInfoManager::vftable",
     ["pa::CreateServerActorDesc_InstantGimmick::Slot3"] = "pa::CreateServerActorDesc_InstantGimmick::Slot3",
     ["pa::CustomizationSaveData::vftable"] = "pa::CustomizationSaveData::vftable",

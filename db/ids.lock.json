@@ -21664,6 +21664,74 @@
     "6553": {
       "name": "ClientInputActorComponent::MoveVectorAfterRead",
       "kind": "code"
+    },
+    "6554": {
+      "name": "pa::ClientActor::vftable",
+      "kind": "vtable"
+    },
+    "6555": {
+      "name": "pa::CommonActor::vftable",
+      "kind": "vtable"
+    },
+    "6556": {
+      "name": "pa::ConditionData_IsGround::vftable",
+      "kind": "vtable"
+    },
+    "6557": {
+      "name": "ClientActorRegistry::LookupByUid",
+      "kind": "function"
+    },
+    "6558": {
+      "name": "pa::CompareTargetParameter::Construct",
+      "kind": "function"
+    },
+    "6559": {
+      "name": "ClientRemoteCatchActorComponent::ClearTraversalLane",
+      "kind": "function"
+    },
+    "6560": {
+      "name": "IndexedCatchState::Clear",
+      "kind": "function"
+    },
+    "6561": {
+      "name": "CharacterMovement::DispatchSolveMode",
+      "kind": "function"
+    },
+    "6562": {
+      "name": "CharacterMovement::MotionBodyChain",
+      "kind": "function"
+    },
+    "6563": {
+      "name": "CharacterMovement::MotionRootChain",
+      "kind": "function"
+    },
+    "6564": {
+      "name": "PhysicsBody::IntegratePosition_MotionBranch",
+      "kind": "code"
+    },
+    "6565": {
+      "name": "ActorAction::CollectJumpState",
+      "kind": "function"
+    },
+    "6566": {
+      "name": "ActorAction::PublishJumpState_FirstCall",
+      "kind": "code"
+    },
+    "6567": {
+      "name": "ActorAction::PublishJumpState_SecondCall",
+      "kind": "code"
+    },
+    "6568": {
+      "name": "AnimationInfo::ResolveRecordClip",
+      "kind": "function"
+    },
+    "6569": {
+      "name": "ActorAction::JumpGate",
+      "kind": "function"
+    },
+    "6570": {
+      "name": "ActorAction::JumpVector",
+      "kind": "function"
     }
   }
 }
