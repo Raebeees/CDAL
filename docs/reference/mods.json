@@ -339,6 +339,28 @@
     },
     "adapted": 10
    }
+  },
+  {
+   "build": "1.0.0.4090",
+   "game_version": "2.07.03",
+   "steam_build_id": "27471360",
+   "pe_timestamp": "0x6B2386B5",
+   "bsx_checked": true,
+   "ids": {
+    "found": 5245,
+    "total": 5288,
+    "gone": 197,
+    "held": 1,
+    "lost": 8,
+    "lost_why": {
+     "held": 0,
+     "quarantined": 8,
+     "changed_meaning": 0,
+     "removed": 0,
+     "not_found": 0
+    },
+    "adapted": 10
+   }
   }
  ],
  "mods": [
@@ -665,6 +687,23 @@
      "pinned_addresses": true
     },
     "1.0.0.4084": {
+     "status": "ok",
+     "off": [],
+     "adapted": [
+      {
+       "id": "LoadingManager::QueueRequest",
+       "target": "LoadingManager::QueueRequestOut",
+       "kind": "insert_arg"
+      },
+      {
+       "id": "SaveGame::LoadSlot_QueueCall",
+       "target": "SaveGame::LoadSlot_QueueRequestOutCall",
+       "kind": "return_address_map"
+      }
+     ],
+     "pinned_addresses": true
+    },
+    "1.0.0.4090": {
      "status": "ok",
      "off": [],
      "adapted": [
@@ -1822,6 +1861,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -2570,6 +2620,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Summon placement",
+       "missing": [
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -2813,6 +2874,10 @@
      "off": []
     },
     "1.0.0.4084": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4090": {
      "status": "ok",
      "off": []
     }
@@ -5145,6 +5210,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Test Arena spawners, pacify and server teleport",
+       "missing": [
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -7200,6 +7276,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Character appearance, hair and makeup",
+       "missing": [
+        "pa::CustomizationSaveData::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -7381,6 +7468,10 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -7462,6 +7553,10 @@
      "off": []
     },
     "1.0.0.4084": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4090": {
      "status": "ok",
      "off": []
     }
@@ -8720,6 +8815,10 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -8853,6 +8952,10 @@
      "off": []
     },
     "1.0.0.4084": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4090": {
      "status": "ok",
      "off": []
     }
@@ -13052,6 +13155,10 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -14849,6 +14956,18 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Scoped acquisition range",
+       "missing": [
+        "pa::GlobalVariableFloat::Instance_6DCE9B68",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68_CtorValueStore"
+       ]
+      }
+     ]
     }
    }
   },
@@ -15575,6 +15694,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Movement and eligibility",
+       "missing": [
+        "ActorComponents::RemoteCatch"
+       ]
+      }
+     ]
     }
    }
   },
@@ -16301,6 +16431,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Movement and eligibility",
+       "missing": [
+        "ActorComponents::RemoteCatch"
+       ]
+      }
+     ]
     }
    }
   },
@@ -17221,6 +17362,17 @@
     "1.0.0.4084": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4090": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Movement and eligibility",
+       "missing": [
+        "ActorComponents::RemoteCatch"
+       ]
+      }
+     ]
     }
    }
   }

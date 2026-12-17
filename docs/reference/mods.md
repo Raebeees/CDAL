@@ -11,23 +11,23 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 - 📌 after the name or mark: hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs. This status counts only declared CDAL IDs; unported features switch off after a game update until the mod updates.
 - ⏳ after the mark: awaiting BSX check. That build does not have `bsx_checked` in CDAL's database yet, so BSX keeps its game events off by default until checked in game.
 
-| Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` | `1.0.0.4014` | `1.0.0.4084` |
-|---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) 📌 | Ratrider | 11 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 |
-| [Crimson Frame](https://www.nexusmods.com/crimsondesert/mods/4879) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
-| [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | Ratrider | 10 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| [Gamepad Zoom Remake](https://www.nexusmods.com/crimsondesert/mods/4927) | Flenyx | 5 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
-| [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
-| [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | Naesia | 13 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Kilroy's Dynamic Wind](https://www.nexusmods.com/crimsondesert/mods/4865) | IKilroyZA | 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [N.O.V.A's HUD](https://www.nexusmods.com/crimsondesert/mods/4767) | Naesia | 16 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ |
-| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 30 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Super Jump (Updated) - Double Jump](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| [Super Jump (Updated) - Keypress](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| [Super Jump (Updated) - Third Palm](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` | `1.0.0.4014` | `1.0.0.4084` | `1.0.0.4090` |
+|---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) 📌 | Ratrider | 11 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 |
+| [Crimson Frame](https://www.nexusmods.com/crimsondesert/mods/4879) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
+| [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | Ratrider | 10 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
+| [Gamepad Zoom Remake](https://www.nexusmods.com/crimsondesert/mods/4927) | Flenyx | 5 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ⚠️ |
+| [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | Naesia | 13 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ⚠️ |
+| [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Kilroy's Dynamic Wind](https://www.nexusmods.com/crimsondesert/mods/4865) | IKilroyZA | 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [N.O.V.A's HUD](https://www.nexusmods.com/crimsondesert/mods/4767) | Naesia | 16 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
+| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 30 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| [Super Jump (Updated) - Double Jump](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| [Super Jump (Updated) - Keypress](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
+| [Super Jump (Updated) - Third Palm](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ |
 
 ## BSX Lua scripts
 
@@ -264,3 +264,14 @@ A `?` means either the author hasn't given the pack's numbers yet (`cdal enroll 
 - ❌ **Super Jump (Updated) - Double Jump**: Movement and eligibility (no value for `pa::ClientActor::vftable`, `pa::CommonActor::vftable`, `pa::ConditionData_IsGround::vftable`, `ClientActorRegistry::LookupByUid`, `pa::CompareTargetParameter::Construct`, `ClientRemoteCatchActorComponent::ClearTraversalLane`, `IndexedCatchState::Clear`, `CharacterMovement::DispatchSolveMode`, `CharacterMovement::MotionBodyChain`, `CharacterMovement::MotionRootChain`, `PhysicsBody::IntegratePosition_MotionBranch`, `ActorComponents::RemoteCatch`, `ClientRemoteCatchActorComponent::Owner`, `ClientCharacterControlActorComponent::Movement`, `ActorMovement::Physics`, `ClientActorManager::ControlRoster`, `ClientActorManager::ControlRosterCount`, `ClientActorManager::ControlRosterCapacity`, `SystemPointerBlock::UiPhaseManager`, `UiPhaseManager::ActiveMode`, `UiPhaseManager::PendingModes`, `UiPhaseManager::PendingSubmodes`, `UiPhaseManager::DirtyFlag`, `UiPhaseManager::QueueCount`)
 - ❌ **Super Jump (Updated) - Keypress**: Movement and eligibility (no value for `pa::ClientActor::vftable`, `pa::CommonActor::vftable`, `pa::ConditionData_IsGround::vftable`, `ClientActorRegistry::LookupByUid`, `pa::CompareTargetParameter::Construct`, `ClientRemoteCatchActorComponent::ClearTraversalLane`, `IndexedCatchState::Clear`, `CharacterMovement::DispatchSolveMode`, `CharacterMovement::MotionBodyChain`, `CharacterMovement::MotionRootChain`, `PhysicsBody::IntegratePosition_MotionBranch`, `ActorComponents::RemoteCatch`, `ClientRemoteCatchActorComponent::Owner`, `ClientCharacterControlActorComponent::Movement`, `ActorMovement::Physics`, `ClientActorManager::ControlRoster`, `ClientActorManager::ControlRosterCount`, `ClientActorManager::ControlRosterCapacity`, `SystemPointerBlock::UiPhaseManager`, `UiPhaseManager::ActiveMode`, `UiPhaseManager::PendingModes`, `UiPhaseManager::PendingSubmodes`, `UiPhaseManager::DirtyFlag`, `UiPhaseManager::QueueCount`)
 - ❌ **Super Jump (Updated) - Third Palm**: Movement and eligibility (no value for `pa::ClientActor::vftable`, `pa::CommonActor::vftable`, `pa::ConditionData_IsGround::vftable`, `ClientActorRegistry::LookupByUid`, `pa::CompareTargetParameter::Construct`, `ClientRemoteCatchActorComponent::ClearTraversalLane`, `IndexedCatchState::Clear`, `CharacterMovement::DispatchSolveMode`, `CharacterMovement::MotionBodyChain`, `CharacterMovement::MotionRootChain`, `PhysicsBody::IntegratePosition_MotionBranch`, `ActorComponents::RemoteCatch`, `ClientRemoteCatchActorComponent::Owner`, `ClientCharacterControlActorComponent::Movement`, `ActorMovement::Physics`, `ClientActorManager::ControlRoster`, `ClientActorManager::ControlRosterCount`, `ClientActorManager::ControlRosterCapacity`, `SystemPointerBlock::UiPhaseManager`, `UiPhaseManager::ActiveMode`, `UiPhaseManager::PendingModes`, `UiPhaseManager::PendingSubmodes`, `UiPhaseManager::DirtyFlag`, `UiPhaseManager::QueueCount`); Palm publication and native double jump (no value for `ActorAction::CollectJumpState`, `ActorAction::PublishJumpState_FirstCall`, `ActorAction::PublishJumpState_SecondCall`, `AnimationInfo::ResolveRecordClip`, `ActorAction::JumpGate`, `ActorAction::JumpVector`, `ActionChartPackage::DecodeActionMetadata`)
+
+## Off on `1.0.0.4090`
+
+- ⚠️ **Crimson Frame**: Time, weather, wind, raycast and teleport (no value for `pa::ServerTransformSyncActorComponent::vftable`)
+- ⚠️ **Custom Mounts Framework**: Summon placement (no value for `pa::ServerTransformSyncActorComponent::vftable`)
+- ⚠️ **Havok Physics - Ragdoll - Destruction and Blood Control**: Test Arena spawners, pacify and server teleport (no value for `pa::ServerTransformSyncActorComponent::vftable`)
+- ⚠️ **KC - Live Character Editor (Chromatic Edition)**: Character appearance, hair and makeup (no value for `pa::CustomizationSaveData::vftable`)
+- ❌ **Super Axiom Force (Updated)**: Scoped acquisition range (no value for `pa::GlobalVariableFloat::Instance_6DCE9B68`, `pa::GlobalVariableFloat::Instance_6DCE9B68_CtorValueStore`)
+- ❌ **Super Jump (Updated) - Double Jump**: Movement and eligibility (no value for `ActorComponents::RemoteCatch`)
+- ❌ **Super Jump (Updated) - Keypress**: Movement and eligibility (no value for `ActorComponents::RemoteCatch`)
+- ❌ **Super Jump (Updated) - Third Palm**: Movement and eligibility (no value for `ActorComponents::RemoteCatch`)

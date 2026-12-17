@@ -4793,6 +4793,13 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "48 89 53 10 4C 89 D8 8B 1D",
+          "ops": [
+            "expect 48 89 53 10 4C 89 D8 8B 1D ?? ?? ?? ?? 81 C3 01 00 B7 76"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4090"
+        },
+        {
           "pattern": "48 89 53 10 4C 89 D8 BB ?? ?? ?? ?? 03 1D ?? ?? ?? ?? 41 89 1B",
           "ops": [],
           "source": "cdal auto-repair, 1.0.0.3850; the protector's hidden constant and its data address masked by hand (PF-084)"
@@ -4812,15 +4819,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "The signed amount-adjustment body saves the input object in RBX and the status pointer in R11, reads the old qword at +0x10 and computes the new value in RDX. At the requested instruction it stores RDX at [RBX+0x10], returns R11 in RAX and zeroes [R11], while the nonzero-status path returns before the store.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "The signed amount-adjustment body saves the input object in RBX and the status pointer in R11, reads the old qword at +0x10 and computes the new value in RDX. At the requested instruction it stores RDX at [RBX+0x10], returns R11 in RAX and zeroes [R11], while the nonzero-status path returns before the store.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1291,
