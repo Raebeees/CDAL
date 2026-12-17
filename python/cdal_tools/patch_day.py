@@ -749,7 +749,8 @@ def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int,
                    verify_failed: str | None, has_gh: bool, enrolled_broken: list[str] | None = None) -> list[str]:
     """Why -AutoMerge must not merge the build pull request. An ID that is broken or flagged is quarantined
     (no value, no signature in the build's .cdal file, BSX's events for it stay off) and doesn't block: only
-    what puts the whole build in doubt does, or an enrolled mod it breaks (`enrolled_broken`, enrolled_breaks()).
+    what puts the whole build in doubt does. Broken enrolled mods (`enrolled_broken`) are reported in the PR
+    and prioritized first in Wave 2, without holding back Wave 1 for working mods.
     CI is checked after this, on the pull request."""
     out = []
     if analysis is None:
@@ -781,8 +782,6 @@ def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int,
     if previous_resolved and resolved < MIN_RESOLVED * previous_resolved:
         out.append(f"only {resolved} of the previous build's {previous_resolved} values resolved after the "
                    f"repairs (under {int(MIN_RESOLVED * 100)} %)")
-    for name in enrolled_broken or []:
-        out.append(f"enrolled mod broken: {name}")
     if not has_gh:
         out.append("the GitHub CLI (gh) isn't installed")
     return out
@@ -1850,11 +1849,39 @@ def hook_env(queue: Path, build: str, prev: str | None, branch: str, pr: str | N
             "PYTHONPATH": str(repo / "python")}
 
 
+def _ps_quote(value: str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _launch_hook_via_wmi(cmd: list[str], hook_vars: dict[str, str], log: Path, repo: Path,
+                         state_dir: Path, build: str) -> bool:
+    """Spawn the Wave 2 hook via WMI Win32_Process.Create so Windows Task Scheduler's Job Object cannot kill it
+    when `CDAL patch watch` exits (PF-165)."""
+    launcher = state_dir / f"auto-repair-launch-{build}.ps1"
+    lines = ["$ErrorActionPreference = 'Continue'"]
+    for k, v in sorted(hook_vars.items()):
+        lines.append(f"$env:{k} = {_ps_quote(v)}")
+    lines.append(f"Set-Location -LiteralPath {_ps_quote(str(repo))}")
+    call = "& " + " ".join(_ps_quote(c) for c in cmd) + f" *>> {_ps_quote(str(log))}"
+    lines.append(call)
+    launcher.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    cmdline = f'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{launcher}"'
+    ps = ("$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ "
+          f"CommandLine = {_ps_quote(cmdline)}; CurrentDirectory = {_ps_quote(str(repo))} }}; "
+          "if ($r.ReturnValue -ne 0) { exit 1 }")
+    r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, text=True, timeout=30)
+    return r.returncode == 0
+
+
 def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str | None, branch: str, pr: str | None,
                            image: Path, prev_image: Path | None, repo: Path, say=print, *,
-                           preview_dir: str | None = None) -> bool:
-    """Starts the hook in the background (patch day doesn't wait for it). It may push repairs to the repair
-    branch; it never merges (the draft pull request is reviewed like any other)."""
+                           preview_dir: str | None = None, auto_merge: bool = False,
+                           all_tiers: bool = False) -> bool:
+    """Starts the hook in the background (patch day doesn't wait for it). Escapes Windows Job Objects so Task
+    Scheduler's `CDAL patch watch` exit never terminates the Wave 2 worker. When `auto_merge` / `all_tiers` are
+    set, passes CDAL_REPAIR_AUTO_MERGE=1 / CDAL_REPAIR_ALL_TIERS=1 so Wave 2 runs enrolled-first Tier 0 then
+    remaining tiers and merges verified PRs automatically after CI passes."""
     hook = auto_repair_hook(state_dir, repo=repo)
     if hook is None or not hook.exists():
         say("-AutoRepairAI: no hook (set CDAL_AUTO_REPAIR_AI, add auto-repair-ai.ps1 to %LOCALAPPDATA%\\CDAL, or run "
@@ -1868,17 +1895,35 @@ def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str |
     else:
         cmd = [str(hook)]
     log = state_dir / f"auto-repair-ai-{build}.log"
-    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    env = {**os.environ, **hook_env(queue, build, prev, branch, pr, image, prev_image, repo)}
-    env.pop("CDAL_PREVIEW_DIR", None)
+    base_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000) if os.name == "nt" else 0
+    hook_vars = hook_env(queue, build, prev, branch, pr, image, prev_image, repo)
+    env = {**os.environ, **hook_vars}
+    for key in ("CDAL_PREVIEW_DIR", "CDAL_REPAIR_AUTO_MERGE", "CDAL_REPAIR_ALL_TIERS"):
+        env.pop(key, None)
     if preview_dir:
         if hook != repo / "tools" / "auto-repair-ai.ps1":
             say("The repair hook changed during CI. Check the preview before restarting manually.")
             return False
         env["CDAL_PREVIEW_DIR"] = preview_dir
-    with open(log, "a", encoding="utf-8") as lf:
-        subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
-                         stdout=lf, stderr=subprocess.STDOUT, creationflags=flags, close_fds=True, cwd=str(repo))
+        hook_vars["CDAL_PREVIEW_DIR"] = preview_dir
+    if auto_merge:
+        env["CDAL_REPAIR_AUTO_MERGE"] = "1"
+        hook_vars["CDAL_REPAIR_AUTO_MERGE"] = "1"
+    if all_tiers:
+        env["CDAL_REPAIR_ALL_TIERS"] = "1"
+        hook_vars["CDAL_REPAIR_ALL_TIERS"] = "1"
+    try:
+        with open(log, "a", encoding="utf-8") as lf:
+            subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
+                             stdout=lf, stderr=subprocess.STDOUT,
+                             creationflags=base_flags | breakaway, close_fds=True, cwd=str(repo))
+    except PermissionError:
+        if os.name != "nt" or not _launch_hook_via_wmi(cmd, hook_vars, log, repo, state_dir, build):
+            with open(log, "a", encoding="utf-8") as lf:
+                subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
+                                 stdout=lf, stderr=subprocess.STDOUT,
+                                 creationflags=base_flags, close_fds=True, cwd=str(repo))
     say(f"-AutoRepairAI: started {hook} on the repair queue (log: {log}).")
     return True
 

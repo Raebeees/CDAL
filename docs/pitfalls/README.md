@@ -192,6 +192,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-162](#pf-162-lua-reported-kliff-when-a-damiane-save-showed-two-different-player-actors) | Lua reported Kliff when a Damiane save showed two different player actors | contract | investigating |
 | [PF-163](#pf-163-auto-repair-deleted-a-neighboring-symbol-when-an-opening-brace-lacked-indentation) | Auto-repair deleted a neighboring symbol when an opening brace lacked indentation | tool | fixed |
 | [PF-164](#pf-164-hub-pending-notice-showed-download-status-unknown-during-patch-day) | Hub pending notice showed Download status unknown during patch day | tool | fixed |
+| [PF-165](#pf-165-task-scheduler-job-object-terminated-detached-wave-2-auto-repair-ai-hook) | Task Scheduler job object terminated detached Wave 2 Auto-Repair AI hook | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2366,3 +2367,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Updated `delivery.project()` to keep `delivery == "checking"` whenever `patch_day` is `"running"`, `"failed"`, or `"finished"` for an unmerged build, and moved the `patch_day` check ahead of `delivery` in `site_hub._pending_notice()` so active or retrying patch-day runs always show `Updating Now` (`CDAL update in progress`) and never a failure or unknown status.
 - **Check that catches it now:** `test_unmerged_patch_day_never_reports_unknown_or_failure_on_hub` in `python/tests/test_delivery.py` and `test_hub_pending_notice_shows_in_progress_when_patch_day_failed` in `python/tests/test_site.py` cover `patch_day` paired with live `delivery` states.
 - **Lessons:** Test UI rendering functions with the full post-projection payload that the workflow writes, not only hand-built dicts missing `delivery`.
+
+### PF-165: Task Scheduler job object terminated detached Wave 2 Auto-Repair AI hook
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-17, after unattended Wave 1 patch day for 1.0.0.4084 spawned `tools/auto-repair-ai.ps1` and exited 8 seconds later leaving a 0-byte `auto-repair-ai-1.0.0.4084.log`.
+- **Builds:** 1.0.0.4084 (any Windows unattended run launched from `CDAL patch watch`).
+- **IDs:** none
+- **What broke:** `patch_day.start_auto_repair_hook()` reported starting `tools/auto-repair-ai.ps1`, but the Wave 2 worker exited before writing its first log line when `CDAL patch watch` finished.
+- **Root cause:** `start_auto_repair_hook()` spawned the hook with `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`, which does not escape a Windows Task Scheduler Job Object (and `CREATE_BREAKAWAY_FROM_JOB` raises `WinError 5: Access is denied` inside Task Scheduler's job). When `patch-watch.ps1` exited, Task Scheduler closed the job and killed every child process still inside it.
+- **Fix or workaround:** Updated `patch_day.start_auto_repair_hook()` to request `CREATE_BREAKAWAY_FROM_JOB` on Windows and, on `PermissionError`, spawn a per-build PowerShell launcher via WMI `Win32_Process.Create` (which starts under `WmiPrvSE` outside Task Scheduler's Job Object while preserving user credentials, `agy`, and `gh` sign-in).
+- **Check that catches it now:** `test_start_auto_repair_hook_passes_automation_flags_and_falls_back_to_wmi` in `python/tests/test_patch_day.py` covers the `PermissionError` fallback to `_launch_hook_via_wmi`.
+- **Lessons:** On Windows, `DETACHED_PROCESS` and `CREATE_NEW_PROCESS_GROUP` do not outlive a scheduled task's Job Object; escape via breakaway or WMI `Win32_Process.Create`.

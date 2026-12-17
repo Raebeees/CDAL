@@ -1026,3 +1026,69 @@ def test_agy_preflight_checks_binary_and_login_status(repo, monkeypatch):
     monkeypatch.setenv("FAKE_AGY_LOGGED_OUT", "1")
     assert run_agy(repo, "good") == ar.EXIT_FAILED
     assert "is not signed in" in log_text(repo) and calls(repo) == []
+
+
+def test_auto_merge_flags_and_ci_gated_merge(repo, monkeypatch):
+    monkeypatch.setenv("CDAL_REPAIR_AUTO_MERGE", "1")
+    monkeypatch.setenv("CDAL_REPAIR_ALL_TIERS", "1")
+    parsed = ar.parse(["--build", NEW, "--repo", str(repo["work"])])
+    assert parsed.auto_merge is True and parsed.all_tiers is True
+    monkeypatch.delenv("CDAL_REPAIR_AUTO_MERGE", raising=False)
+    monkeypatch.delenv("CDAL_REPAIR_ALL_TIERS", raising=False)
+    # Unit test Runner.auto_merge_pr: refuses without wrap_up_ok; marks ready, waits for CI, and squash-merges.
+    a = ar.parse(["--build", NEW, "--repo", str(repo["work"]), "--auto-merge"])
+    r = ar.Runner(a, ar.Log(ar.state_dir() / "am.log"))
+    r.wt = repo["work"]
+    r.t.committed = 1
+    r._check_poll_seconds = 0
+    assert r.auto_merge_pr("cdal-dev/CDAL-dev", "https://github.com/cdal-dev/CDAL-dev/pull/99") is False
+    r.wrap_up_ok = True
+    head = ar.git(repo["work"], "rev-parse", "HEAD", check=True).stdout.strip()
+    gh_calls = []
+    state = {"merged": False}
+
+    def fake_gh(*args):
+        gh_calls.append(args)
+        if args[:2] == ("pr", "view"):
+            if any("statusCheckRollup" in x for x in args):
+                payload = {"state": "OPEN", "headRefOid": head,
+                           "statusCheckRollup": [{"name": "Windows (maintainer's PC)", "status": "COMPLETED", "conclusion": "SUCCESS"}]}
+            elif state["merged"]:
+                payload = {"state": "MERGED"}
+            else:
+                payload = {"state": "OPEN", "isDraft": True, "baseRefName": "main", "headRefOid": head}
+            return subprocess.CompletedProcess(["gh", *args], 0, json.dumps(payload), "")
+        if args[:2] == ("pr", "merge"):
+            assert "--match-head-commit" in args and head in args and "--delete-branch" in args
+            state["merged"] = True
+            return subprocess.CompletedProcess(["gh", *args], 0, "", "")
+        return subprocess.CompletedProcess(["gh", *args], 0, "", "")
+
+    monkeypatch.setattr(ar, "gh", fake_gh)
+    monkeypatch.setattr(r, "sync_with_main", lambda: True)
+    assert r.auto_merge_pr("cdal-dev/CDAL-dev", "https://github.com/cdal-dev/CDAL-dev/pull/99") is True
+    assert r.merged is True
+    assert any(c[:2] == ("pr", "ready") for c in gh_calls)
+    assert any(c[:2] == ("pr", "merge") for c in gh_calls)
+
+
+def test_all_tiers_runs_tier0_first_then_remaining_tiers(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.delenv("CDAL_REPAIR_AUTO_MERGE", raising=False)
+    monkeypatch.delenv("CDAL_REPAIR_ALL_TIERS", raising=False)
+    seen = []
+
+    class FakeRunner:
+        def __init__(self, a, log):
+            self.a = a
+            self.t = ar.Totals(batches_run=1, committed=1)
+            self.merged = bool(a.auto_merge)
+
+        def main(self):
+            seen.append((self.a.max_tier, self.a.pr))
+            return ar.EXIT_OK
+
+    monkeypatch.setattr(ar, "Runner", FakeRunner)
+    rc = ar.main(["--build", NEW, "--repo", str(tmp_path), "--all-tiers", "--auto-merge", "--pr", "https://x/1"])
+    assert rc == ar.EXIT_OK
+    assert seen == [(0, "https://x/1"), (2, None)]

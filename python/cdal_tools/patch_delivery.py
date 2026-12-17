@@ -288,7 +288,8 @@ def deliver(run, slug, data=None):
             state["repair_hook"] = "starting"
             save()  # never start a second paid job after an interrupted launch
             launched = pd.start_auto_repair_hook(run.state, saved, build, prev, repair, repair_url, image, prev_image,
-                                                 run.repo, run.say, preview_dir=data.get("preview_dir"))
+                                                 run.repo, run.say, preview_dir=data.get("preview_dir"),
+                                                 auto_merge=bool(auto), all_tiers=bool(auto))
             state["repair_hook"] = "started" if launched else "manual"
             save()
             if not launched:

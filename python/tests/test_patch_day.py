@@ -358,22 +358,46 @@ def _mods_db(tmp_path, prev_values, new_values):
     return root
 
 
-def test_an_enrolled_mod_that_breaks_holds_wave_1(tmp_path):
+def test_enrolled_breaks_are_reported_without_blocking_wave_1(tmp_path):
     # Core Mod loses its core feature's ID: ok -> broken. Side Mod goes ok -> partly (one of three off).
     root = _mods_db(tmp_path, [1, 2, 3], [2, 3])
     assert pd.enrolled_breaks(root, "1.0.0.1", "1.0.0.2") == ["Core Mod"]
+    # Broken enrolled mods are reported in the PR and prioritized first in Wave 2 without holding back Wave 1.
     got = pd.wave1_blockers(_analysis(), 4899, 4100, True, None, True, enrolled_broken=["Core Mod"])
-    assert got == ["enrolled mod broken: Core Mod"]
-    # a mod that was broken already doesn't hold it again, and nothing broken means nothing held
+    assert got == []
+    # a mod that was broken already doesn't appear in enrolled_breaks, and nothing broken means empty
     (tmp_path / "b").mkdir()
     assert pd.enrolled_breaks(_mods_db(tmp_path / "b", [2, 3], [3]), "1.0.0.1", "1.0.0.2") == []
     (tmp_path / "c").mkdir()
     assert pd.enrolled_breaks(_mods_db(tmp_path / "c", [1, 2, 3], [1, 2, 3]), "1.0.0.1", "1.0.0.2") == []
-    # Side Mod partly (one of three off) -> broken (all off) holds it too; Core Mod stays partly
+    # Side Mod partly (one of three off) -> broken (all off) is still detected by enrolled_breaks
     (tmp_path / "d").mkdir()
     assert pd.enrolled_breaks(_mods_db(tmp_path / "d", [1, 3], [1]), "1.0.0.1", "1.0.0.2") == ["Side Mod"]
     assert pd.enrolled_breaks(root, None, "1.0.0.2") == [] and pd.enrolled_breaks(root, "9.9", "1.0.0.2") == []
     assert pd.wave1_blockers(_analysis(), 4899, 4100, True, None, True) == []
+
+
+def test_start_auto_repair_hook_passes_automation_flags_and_falls_back_to_wmi(tmp_path, monkeypatch):
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "auto-repair-ai.ps1").write_text("")
+    monkeypatch.delenv("CDAL_AUTO_REPAIR_AI", raising=False)
+    monkeypatch.setenv("CDAL_REPAIR_AUTO_MERGE", "1")
+    monkeypatch.setenv("CDAL_REPAIR_ALL_TIERS", "1")
+    seen = []
+    monkeypatch.setattr(pd.subprocess, "Popen", lambda cmd, **kw: seen.append(dict(kw["env"])))
+    args = (tmp_path, tmp_path / "q.json", "1.0.0.4084", "1.0.0.4014", "repair/1.0.0.4084",
+            "https://x/728", tmp_path / "n.exe", tmp_path / "o.exe", tmp_path)
+    assert pd.start_auto_repair_hook(*args)
+    assert "CDAL_REPAIR_AUTO_MERGE" not in seen[-1] and "CDAL_REPAIR_ALL_TIERS" not in seen[-1]
+    assert pd.start_auto_repair_hook(*args, auto_merge=True, all_tiers=True)
+    assert seen[-1]["CDAL_REPAIR_AUTO_MERGE"] == "1" and seen[-1]["CDAL_REPAIR_ALL_TIERS"] == "1"
+    # On Windows Job Objects that forbid breakaway, PermissionError falls back to WMI launcher (PF-165).
+    wmi = []
+    monkeypatch.setattr(pd.os, "name", "nt")
+    monkeypatch.setattr(pd.subprocess, "Popen", lambda *a, **kw: (_ for _ in ()).throw(PermissionError("job denied")))
+    monkeypatch.setattr(pd, "_launch_hook_via_wmi", lambda cmd, hv, log, repo, sd, b: wmi.append((hv, b)) or True)
+    assert pd.start_auto_repair_hook(*args, auto_merge=True, all_tiers=True)
+    assert len(wmi) == 1 and wmi[0][1] == "1.0.0.4084" and wmi[0][0]["CDAL_REPAIR_AUTO_MERGE"] == "1"
 
 
 def test_the_finished_detail_names_both_waves():
