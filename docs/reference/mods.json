@@ -369,7 +369,6 @@
    "name": "Crimson FastLoad",
    "author": "Ratrider",
    "nexus": "https://www.nexusmods.com/crimsondesert/mods/3768",
-   "pinned_addresses": true,
    "features": [
     {
      "name": "Fast startup, save and travel loading",
@@ -460,9 +459,186 @@
      ]
     },
     {
+     "name": "Loading clock speed",
+     "ids": [
+      "FrameTimer::Update",
+      "FrameTimer::Update_AfterOptionalScale",
+      "FrameTimer::FixedStepOverrideEnabled",
+      "FrameLoop::TimerData",
+      "FrameTimer::Mode",
+      "FrameTimer::Scale",
+      "FrameTimer::RawDelta"
+     ]
+    },
+    {
+     "name": "Low lighting during loading",
+     "ids": [
+      "Renderer::sInstance",
+      "Renderer::Settings",
+      "Renderer::SetLightingQuality",
+      "EngineVariable::SetFloat",
+      "EngineVariable::SetBool",
+      "EngineVariable::SetInt32",
+      "Lighting::QualityVarA",
+      "Lighting::QualityVarB",
+      "Lighting::QualityVarC",
+      "Lighting::QualityVarD",
+      "RenderSettings::RenderRaytracedDiffuseGI",
+      "RenderSettings::RenderRaytracedSpecularGI",
+      "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+      "RenderSettings::RenderRaytracedLocalLights"
+     ]
+    },
+    {
      "name": "Fast rendering during loading",
      "ids": [
-      "FrameTimer::FixedStepOverrideEnabled"
+      "Renderer::sInstance",
+      "Renderer::Settings",
+      "RenderSettings::EnableDirectionalLightShadow",
+      "RenderSettings::RenderShadowAO",
+      "RenderSettings::EnableHBAO",
+      "RenderSettings::RenderCloud",
+      "RenderSettings::RenderParticipatingMedia",
+      "RenderSettings::RenderScreenSpaceReflections",
+      "RenderSettings::UpdateEnvironmentMaps",
+      "RenderSettings::EnableGlobalIllumination",
+      "RenderSettings::RenderDiffuseGlobalIllumination",
+      "RenderSettings::RenderSpecularGlobalIllumination",
+      "RenderSettings::GenerateSceneVoxels",
+      "RenderSettings::GenerateSDFVoxelsFromObjects",
+      "RenderSettings::RenderRaytracedDirectionalLights",
+      "RenderSettings::RenderRaytracedSoftShadowLighting",
+      "RenderSettings::EnableTemporalAA",
+      "RenderSettings::EnablePostProcessSharpen"
+     ]
+    },
+    {
+     "name": "Skip loading phase waits",
+     "ids": [
+      "LoadingManager::SequenceId",
+      "LoadingManager::SequencePhase",
+      "LoadingManager::Update_Stage4SequenceWait",
+      "LoadingManager::Update_Stage10SequenceWait",
+      "LoadingManager::Update_Stage21SequenceWait"
+     ]
+    },
+    {
+     "name": "Skip pass-1 terrain waits",
+     "ids": [
+      "LoadingManager::Update_Stage13TerrainWait",
+      "LoadingManager::Update_Stage16TerrainWait",
+      "TerrainCollisionManager::Update"
+     ]
+    },
+    {
+     "name": "Pause Anti-Lag during loading",
+     "ids": [
+      "RenderDevice::UpdateAntiLag"
+     ]
+    },
+    {
+     "name": "Loading and streaming budgets",
+     "ids": [
+      "ClientActorManager::UpdateBudgetUs",
+      "ClientActorManager::Stage7UpdateBudgetUs",
+      "ClientActorManager::LoginCompletePerFrameEnable",
+      "StaticMeshStreaming::BudgetUs",
+      "TextureStreaming::BudgetUs"
+     ]
+    },
+    {
+     "name": "Startup server and splash polls",
+     "ids": [
+      "VirtualServerWaitAsync::PollSleepReturn",
+      "LauncherSplash::PollSleepReturn",
+      "StartupHandshake::Stage1PollSleepReturn",
+      "StartupHandshake::Stage2PollSleepReturn",
+      "StartupJobQueue::PollSleepReturn"
+     ]
+    },
+    {
+     "name": "Skip startup telemetry upload",
+     "ids": [
+      "StartupTelemetry::Upload"
+     ]
+    },
+    {
+     "name": "Shader reflection cache",
+     "ids": [
+      "RenderDevice::CreateComputePipelineState",
+      "RenderDevice::CreateGraphicsPipelineState",
+      "RenderDevice::Present",
+      "ShaderReflection::Reflect",
+      "ShaderReflection::ExtractShader",
+      "ShaderReflection::ExtractLibrary",
+      "ShaderReflection::GetThreadDxcUtils",
+      "ShaderReflection::ExtractDxbcHash"
+     ]
+    },
+    {
+     "name": "Upscaler probe cache",
+     "ids": [
+      "Upscaler::FsrInitialize",
+      "Upscaler::XessInitialize",
+      "Upscaler::XessFgProbeSupport",
+      "Upscaler::ProbeFsrUpscalerReturn",
+      "Upscaler::ProbeXessUpscalerReturn",
+      "Upscaler::ProbeFsrFrameGenReturn",
+      "Upscaler::ProbeXessFrameGenReturn",
+      "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+     ]
+    },
+    {
+     "name": "Terrain collision cache",
+     "ids": [
+      "TerrainCollisionManager::Update",
+      "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+      "TerrainCollisionManager::UseJoltBackend",
+      "TerrainCollision::ShapeAddRef",
+      "TerrainCollision::ShapeRelease",
+      "TerrainCollision::HeightFieldGeometryDataTag",
+      "TerrainCollision::HeightFieldGeometryPtrTag"
+     ]
+    },
+    {
+     "name": "Loading stage profiler",
+     "ids": [
+      "FrameLoop::Update",
+      "FrameLoop::Update_AntiLagCall"
+     ]
+    },
+    {
+     "name": "Faster key-hold prompts",
+     "ids": [
+      "KeyGuideButton::HoldDurationLong",
+      "KeyGuideButton::HoldDurationShort",
+      "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1",
+      "KeyGuideButton::HoldDuration"
+     ]
+    },
+    {
+     "name": "Auto-close item result popups",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+      "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+      "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+      "pa::IndexedStringA::Global_Show",
+      "pa::IndexedStringA::Global_Hide"
+     ]
+    },
+    {
+     "name": "Faster revive buttons and death probe",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+      "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+      "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+     ]
+    },
+    {
+     "name": "Cutscene fast-forward speed",
+     "ids": [
+      "FrameTimer::GetCutSceneFastForwardSpeed",
+      "FrameTimer::Update"
      ]
     },
     {
@@ -483,12 +659,186 @@
    ],
    "builds": {
     "1.0.0.2976": {
-     "status": "partly",
+     "status": "broken",
      "off": [
       {
        "feature": "Startup string poll",
        "missing": [
         "IngameStringLoadAsync::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
        ]
       },
       {
@@ -500,11 +850,10 @@
         "pa::ResourceLoadWorker_Package::OnReadComplete"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3392": {
-     "status": "partly",
+     "status": "broken",
      "off": [
       {
        "feature": "Startup string poll",
@@ -513,101 +862,1646 @@
        ]
       },
       {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
+      {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3424": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3446": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3460": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3462": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn",
+        "pa::StringVectorReflectPropertyBind::Slot65_Callee"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3479": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3527": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3576": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Loading clock speed",
+       "missing": [
+        "FrameTimer::Update_AfterOptionalScale"
+       ]
+      },
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort",
+        "pa::UIGamePlayControl_Common_KeyGuideButton::Slot1"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Show",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
         "pa::ResourceLoadWorker_Package::Slot12"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3663": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -616,12 +2510,175 @@
         "pa::ResourceLoadWorker_Package::OnReadComplete"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3732": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -630,12 +2687,175 @@
         "pa::ResourceLoadWorker_Package::OnReadComplete"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3840": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -644,13 +2864,176 @@
         "pa::ResourceLoadWorker_Package::OnReadComplete"
        ]
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.3850": {
-     "status": "ok",
-     "off": [],
-     "pinned_addresses": true
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Low lighting during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "Renderer::SetLightingQuality",
+        "EngineVariable::SetFloat",
+        "EngineVariable::SetBool",
+        "EngineVariable::SetInt32",
+        "Lighting::QualityVarA",
+        "Lighting::QualityVarB",
+        "Lighting::QualityVarC",
+        "Lighting::QualityVarD",
+        "RenderSettings::RenderRaytracedDiffuseGI",
+        "RenderSettings::RenderRaytracedSpecularGI",
+        "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+        "RenderSettings::RenderRaytracedLocalLights"
+       ]
+      },
+      {
+       "feature": "Fast rendering during loading",
+       "missing": [
+        "Renderer::sInstance",
+        "Renderer::Settings",
+        "RenderSettings::EnableDirectionalLightShadow",
+        "RenderSettings::RenderShadowAO",
+        "RenderSettings::EnableHBAO",
+        "RenderSettings::RenderCloud",
+        "RenderSettings::RenderParticipatingMedia",
+        "RenderSettings::RenderScreenSpaceReflections",
+        "RenderSettings::UpdateEnvironmentMaps",
+        "RenderSettings::EnableGlobalIllumination",
+        "RenderSettings::RenderDiffuseGlobalIllumination",
+        "RenderSettings::RenderSpecularGlobalIllumination",
+        "RenderSettings::GenerateSceneVoxels",
+        "RenderSettings::GenerateSDFVoxelsFromObjects",
+        "RenderSettings::RenderRaytracedDirectionalLights",
+        "RenderSettings::RenderRaytracedSoftShadowLighting",
+        "RenderSettings::EnableTemporalAA",
+        "RenderSettings::EnablePostProcessSharpen"
+       ]
+      },
+      {
+       "feature": "Skip loading phase waits",
+       "missing": [
+        "LoadingManager::SequenceId",
+        "LoadingManager::SequencePhase",
+        "LoadingManager::Update_Stage4SequenceWait",
+        "LoadingManager::Update_Stage10SequenceWait",
+        "LoadingManager::Update_Stage21SequenceWait"
+       ]
+      },
+      {
+       "feature": "Skip pass-1 terrain waits",
+       "missing": [
+        "LoadingManager::Update_Stage13TerrainWait",
+        "LoadingManager::Update_Stage16TerrainWait",
+        "TerrainCollisionManager::Update"
+       ]
+      },
+      {
+       "feature": "Pause Anti-Lag during loading",
+       "missing": [
+        "RenderDevice::UpdateAntiLag"
+       ]
+      },
+      {
+       "feature": "Loading and streaming budgets",
+       "missing": [
+        "ClientActorManager::UpdateBudgetUs",
+        "ClientActorManager::Stage7UpdateBudgetUs",
+        "ClientActorManager::LoginCompletePerFrameEnable",
+        "StaticMeshStreaming::BudgetUs",
+        "TextureStreaming::BudgetUs"
+       ]
+      },
+      {
+       "feature": "Startup server and splash polls",
+       "missing": [
+        "VirtualServerWaitAsync::PollSleepReturn",
+        "LauncherSplash::PollSleepReturn",
+        "StartupHandshake::Stage1PollSleepReturn",
+        "StartupHandshake::Stage2PollSleepReturn",
+        "StartupJobQueue::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Skip startup telemetry upload",
+       "missing": [
+        "StartupTelemetry::Upload"
+       ]
+      },
+      {
+       "feature": "Shader reflection cache",
+       "missing": [
+        "RenderDevice::CreateComputePipelineState",
+        "RenderDevice::CreateGraphicsPipelineState",
+        "RenderDevice::Present",
+        "ShaderReflection::Reflect",
+        "ShaderReflection::ExtractShader",
+        "ShaderReflection::ExtractLibrary",
+        "ShaderReflection::GetThreadDxcUtils",
+        "ShaderReflection::ExtractDxbcHash"
+       ]
+      },
+      {
+       "feature": "Upscaler probe cache",
+       "missing": [
+        "Upscaler::FsrInitialize",
+        "Upscaler::XessInitialize",
+        "Upscaler::XessFgProbeSupport",
+        "Upscaler::ProbeFsrUpscalerReturn",
+        "Upscaler::ProbeXessUpscalerReturn",
+        "Upscaler::ProbeFsrFrameGenReturn",
+        "Upscaler::ProbeXessFrameGenReturn"
+       ]
+      },
+      {
+       "feature": "Terrain collision cache",
+       "missing": [
+        "TerrainCollisionManager::Update",
+        "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+        "TerrainCollisionManager::UseJoltBackend",
+        "TerrainCollision::ShapeAddRef",
+        "TerrainCollision::ShapeRelease",
+        "TerrainCollision::HeightFieldGeometryDataTag",
+        "TerrainCollision::HeightFieldGeometryPtrTag"
+       ]
+      },
+      {
+       "feature": "Loading stage profiler",
+       "missing": [
+        "FrameLoop::Update_AntiLagCall"
+       ]
+      },
+      {
+       "feature": "Faster key-hold prompts",
+       "missing": [
+        "KeyGuideButton::HoldDurationLong",
+        "KeyGuideButton::HoldDurationShort"
+       ]
+      },
+      {
+       "feature": "Auto-close item result popups",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+        "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+        "pa::IndexedStringA::Global_Hide"
+       ]
+      },
+      {
+       "feature": "Faster revive buttons and death probe",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+        "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"
+       ]
+      },
+      {
+       "feature": "Cutscene fast-forward speed",
+       "missing": [
+        "FrameTimer::GetCutSceneFastForwardSpeed"
+       ]
+      }
+     ]
     },
     "1.0.0.3999": {
      "status": "ok",
@@ -666,8 +3049,7 @@
        "target": "SaveGame::LoadSlot_QueueRequestOutCall",
        "kind": "return_address_map"
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.4014": {
      "status": "ok",
@@ -683,8 +3065,7 @@
        "target": "SaveGame::LoadSlot_QueueRequestOutCall",
        "kind": "return_address_map"
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.4084": {
      "status": "ok",
@@ -700,8 +3081,7 @@
        "target": "SaveGame::LoadSlot_QueueRequestOutCall",
        "kind": "return_address_map"
       }
-     ],
-     "pinned_addresses": true
+     ]
     },
     "1.0.0.4090": {
      "status": "ok",
@@ -717,8 +3097,7 @@
        "target": "SaveGame::LoadSlot_QueueRequestOutCall",
        "kind": "return_address_map"
       }
-     ],
-     "pinned_addresses": true
+     ]
     }
    }
   },
