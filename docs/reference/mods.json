@@ -317,6 +317,28 @@
     },
     "adapted": 10
    }
+  },
+  {
+   "build": "1.0.0.4084",
+   "game_version": "2.07.02",
+   "steam_build_id": "27464221",
+   "pe_timestamp": "0x6B22B315",
+   "bsx_checked": false,
+   "ids": {
+    "found": 5098,
+    "total": 5207,
+    "gone": 197,
+    "held": 1,
+    "lost": 109,
+    "lost_why": {
+     "held": 0,
+     "quarantined": 109,
+     "changed_meaning": 0,
+     "removed": 0,
+     "not_found": 0
+    },
+    "adapted": 10
+   }
   }
  ],
  "mods": [
@@ -613,6 +635,29 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": [],
+     "adapted": [
+      {
+       "id": "LoadingManager::QueueRequest",
+       "target": "LoadingManager::QueueRequestOut",
+       "kind": "insert_arg"
+      },
+      {
+       "id": "SaveGame::LoadSlot_QueueCall",
+       "target": "SaveGame::LoadSlot_QueueRequestOutCall",
+       "kind": "return_address_map"
+      }
+     ]
+    },
+    "1.0.0.4084": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Startup string poll",
+       "missing": [
+        "IngameStringLoadAsync::PollSleepReturn"
+       ]
+      }
+     ],
      "adapted": [
       {
        "id": "LoadingManager::QueueRequest",
@@ -1690,6 +1735,11 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": [],
+     "bsx_unchecked": true
     }
    }
   },
@@ -2433,6 +2483,24 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Custom Mount Spawner",
+       "missing": [
+        "pa::ScopeAttacherBase::vftable",
+        "pa::ServerChildOnlyInGameActor::vftable"
+       ]
+      },
+      {
+       "feature": "Vehicle animation",
+       "missing": [
+        "pa::CharacterInfoManager::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -2672,6 +2740,10 @@
      "off": []
     },
     "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4084": {
      "status": "ok",
      "off": []
     }
@@ -4990,6 +5062,11 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": [],
+     "bsx_unchecked": true
     }
    }
   },
@@ -7041,6 +7118,63 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Core panel and scene loop",
+       "missing": [
+        "SkinnedMeshComponentCustomGameData::vftable",
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "GfxRenderTexture::vftable"
+       ]
+      },
+      {
+       "feature": "Character appearance, hair and makeup",
+       "missing": [
+        "pa::AppearanceTableData::vftable"
+       ]
+      },
+      {
+       "feature": "Character frame, inventory and server state",
+       "missing": [
+        "pa::ServerNormalInGameActor::vftable",
+        "pa::ServerChildOnlyInGameActor::vftable"
+       ]
+      },
+      {
+       "feature": "Private textures, eyes, nails and material tints",
+       "missing": [
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "GfxTexture::vftable",
+        "GfxRenderTexture::vftable",
+        "SkinnedMeshComponentCustomGameData::vftable"
+       ]
+      },
+      {
+       "feature": "Equipment dyes, weapon tints and lantern",
+       "missing": [
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "GfxTexture::vftable",
+        "GfxRenderTexture::vftable",
+        "SkinnedMeshComponentCustomGameData::vftable"
+       ]
+      },
+      {
+       "feature": "Animal and mount surface overrides",
+       "missing": [
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "GfxTexture::vftable",
+        "GfxRenderTexture::vftable",
+        "SkinnedMeshComponentCustomGameData::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -7218,6 +7352,10 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -7295,6 +7433,10 @@
      "off": []
     },
     "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4084": {
      "status": "ok",
      "off": []
     }
@@ -8549,6 +8691,17 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Enemy radar: live tiers",
+       "missing": [
+        "pa::CharacterInfoManager::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -8674,6 +8827,11 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": [],
+     "bsx_unchecked": true
     }
    }
   },
@@ -12867,6 +13025,44 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Current actor ownership",
+       "missing": [
+        "pa::ServerChildOnlyInGameActor::vftable"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "pa::ItemPushInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "pa::ServerChildOnlyInGameActor::vftable",
+        "pa::ServerNormalInGameActor::vftable"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "pa::ServerChildOnlyInGameActor::vftable"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "pa::ServerChildOnlyInGameActor::vftable",
+        "pa::ServerNormalInGameActor::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -14660,6 +14856,10 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -15382,6 +15582,18 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Movement and eligibility",
+       "missing": [
+        "pa::ClientActor::vftable",
+        "pa::ConditionData_IsGround::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -16104,6 +16316,18 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Movement and eligibility",
+       "missing": [
+        "pa::ClientActor::vftable",
+        "pa::ConditionData_IsGround::vftable"
+       ]
+      }
+     ]
     }
    }
   },
@@ -17020,6 +17244,18 @@
     "1.0.0.4014": {
      "status": "ok",
      "off": []
+    },
+    "1.0.0.4084": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Movement and eligibility",
+       "missing": [
+        "pa::ClientActor::vftable",
+        "pa::ConditionData_IsGround::vftable"
+       ]
+      }
+     ]
     }
    }
   }

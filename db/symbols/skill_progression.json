@@ -233,6 +233,15 @@
           "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
           "ops": [
             "rip 2 6",
+            "ptr 0xe78",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4084"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
             "ptr 0x1220",
             "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
           ],
@@ -263,15 +272,7 @@
           "source": "CDAL secondary signature from game code. The single-byte read selects the direct or R9 reader and writes the failure result to [RDI]. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 746,

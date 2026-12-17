@@ -34720,6 +34720,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 8D 9F E0 01 00 00",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x0",
+            "expect 48 89 5C 24 08 57 48 83 EC 20 8B DA"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4084"
+        },
+        {
           "pattern": "8D 05 ?? ?? ?? ?? 48 89 01 48 83 C1 30 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 05",
           "ops": [
             "rip 2 6",
@@ -34762,15 +34771,7 @@
           "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -13 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Slot 0 of the ServerField vtable. The code calls a teardown routine on RCX, tests bl bit 0 (from EDX) and calls a deallocator, then returns RDI (the original pointer).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Slot 0 of the ServerField vtable. The code calls a teardown routine on RCX, tests bl bit 0 (from EDX) and calls a deallocator, then returns RDI (the original pointer).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3031,
@@ -38611,6 +38612,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B F9 E8 ?? ?? ?? ?? B9 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 80 3C 11 00 BA 10 00 00 00 B9 A8 0D 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.4084"
+        },
+        {
           "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B F9 E8 ?? ?? ?? ?? B9 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 80 3C 11 00 BA 10 00 00 00 B9 A0 0D 00 00",
           "ops": [],
           "source": "cdal auto-repair, 1.0.0.3840"
@@ -38634,15 +38640,7 @@
           "source": "CDAL secondary signature from game code. In the registration block loading zoom, the earlier LEA supplies the factory address to the stack record. The target checks the allocator flag and requests 0xDA0 bytes aligned to 0x10. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (bytes): Allocation factory: calls an alloc with size 0xda0 align 0x10 depending on TLS flag byte 0x1fe, constructs and returns object. Only referenced by one lea in a function (0x10994E0), not called. 48-byte prologue pattern with the call rel32 wildcarded; unique on both.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Allocation factory: calls an alloc with size 0xda0 align 0x10 depending on TLS flag byte 0x1fe, constructs and returns object. Only referenced by one lea in a function (0x10994E0), not called. 48-byte prologue pattern with the call rel32 wildcarded; unique on both.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3134,
@@ -72927,6 +72925,15 @@
           "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
           "ops": [
             "rip 2 6",
+            "ptr 0x1940",
+            "expect 48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4084"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
             "ptr 0x12b0",
             "expect 48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08"
           ],
@@ -72949,19 +72956,7 @@
           "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "RTTI vtable .?AVpa::TrocTrAutoEquipItemReq@pa@@ slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "RTTI vtable .?AVpa::TrocTrAutoEquipItemReq@pa@@ slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5744,
@@ -73385,6 +73380,15 @@
           "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
           "ops": [
             "rip 2 6",
+            "ptr 0x1100",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4084"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
             "ptr 0xde8",
             "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
           ],
@@ -73407,19 +73411,7 @@
           "source": "CDAL secondary signature from game code. The transfer handler loads the +0x110 pointer into RCX for the dispatch and reads the result dword into EBX. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "RTTI vtable of pa::TrocTrTransferMercenaryItemReq, slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "RTTI vtable of pa::TrocTrTransferMercenaryItemReq, slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5754,

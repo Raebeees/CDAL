@@ -1210,6 +1210,15 @@
           "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
           "ops": [
             "rip 2 6",
+            "ptr 0x1388",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4084"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
             "ptr 0x16d0",
             "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
           ],
@@ -1233,15 +1242,7 @@
           "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -9 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The RTTI primary table for TrocTrMoveItemInventoryToOtherInventoryReq directly points here in slot 2. The entry reads the packet pointer from [R8+0x18] and compares the packet length before dispatching.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "The RTTI primary table for TrocTrMoveItemInventoryToOtherInventoryReq directly points here in slot 2. The entry reads the packet pointer from [R8+0x18] and compares the packet length before dispatching.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1929,
