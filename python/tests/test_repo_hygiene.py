@@ -37,19 +37,29 @@ def test_no_draft_markers():
     assert not found, "Finish these or move them out of the repository:\n" + "\n".join(found)
 
 
+def _markdown_link_targets(text: str) -> list[str]:
+    stripped = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    stripped = re.sub(r"(`+)[^\n]*?\1", "", stripped)
+    return LINK.findall(stripped)
+
+
 def test_markdown_links_point_to_files_that_exist():
     broken = []
     for path in tracked():
         if path.suffix.lower() != ".md":
             continue
-        text = re.sub(r"```.*?```", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
-        for target in LINK.findall(text):
+        for target in _markdown_link_targets(path.read_text(encoding="utf-8")):
             if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith("#"):
                 continue
             file = target.split("#", 1)[0]
             if not (path.parent / file).exists():
                 broken.append(f"{path.relative_to(REPO)}: {target}")
     assert not broken, "Links to files that don't exist:\n" + "\n".join(broken)
+
+
+def test_markdown_link_scanner_ignores_inline_code_spans():
+    assert _markdown_link_targets("Literal `[addr](val)` and `` `[addr](val)` `` inside backticks.") == []
+    assert _markdown_link_targets("Real [link](docs/README.md) still checked.") == ["docs/README.md"]
 
 
 def test_no_em_dashes():

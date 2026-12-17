@@ -1178,8 +1178,11 @@ def test_apply_proposal_supports_drop_signatures_and_protects_game_code():
            "game_code": {"signature": 1}}
     prop = ar.normalize_proposal({"action": "repair", "value": "0x2000",
                                   "signatures": [{"pattern": "DD", "ops": []}],
-                                  "drop_signatures": [0]}, NEW)
+                                  "drop_signatures": [0],
+                                  "description_note": "obfuscated [0x11564152](0x5641D69B)\u2014ok"}, NEW)
     updated = ar.apply_proposal(sym, prop, NEW)
+    assert "[0x11564152] (0x5641D69B) - ok" in updated["description"]
+    assert "\u2014" not in updated["description"]
     assert [s["pattern"] for s in updated["signatures"]] == ["DD", "BB", "CC"]
     # sig 0 dropped (gc_idx 1 -> 0), then 1 new sig prepended (gc_idx 0 -> 1) -> still points at "BB".
     assert updated["game_code"]["signature"] == 1
@@ -1220,3 +1223,42 @@ def test_agy_event_note_extracts_live_progress():
     assert note(json.dumps({"tool": "run_command", "summary": "Checking xrefs"})) == "run_command: Checking xrefs"
     assert note(json.dumps({"event": "result", "result": {"status": "SUCCESS", "usage": {"total_tokens": 1200}}})) == "result: success (1,200 tok)"
     assert note("not json") is None
+
+
+def test_sync_with_main_auto_resolves_generated_file_conflicts(repo):
+    # Push a conflicting edit to generated docs/reference/ids.md on both origin/main and repair branch.
+    a = ar.parse(["--build", NEW, "--repo", str(repo["work"]), "--auto-merge"])
+    r = ar.Runner(a, ar.Log(None))
+    r.wt = repo["work"]
+    (repo["work"] / "docs" / "reference" / "ids.md").write_bytes(b"# IDs from repair\n")
+    ar.git(repo["work"], "add", "docs/reference/ids.md", check=True)
+    ar.git(repo["work"], "commit", "--quiet", "-m", "repair edit", check=True)
+    ar.git(repo["work"], "push", "--quiet", "origin", f"HEAD:refs/heads/{a.branch}", check=True)
+    # Now advance origin/main with a conflicting edit to the same generated file.
+    wt_main = repo["tmp"] / "main_advance"
+    ar.git(repo["work"], "worktree", "add", "--quiet", "--detach", str(wt_main), "origin/main", check=True)
+    (wt_main / "docs" / "reference" / "ids.md").write_bytes(b"# IDs from main\n")
+    ar.git(wt_main, "add", "docs/reference/ids.md", check=True)
+    ar.git(wt_main, "commit", "--quiet", "-m", "main edit", check=True)
+    ar.git(wt_main, "push", "--quiet", "origin", "HEAD:refs/heads/main", check=True)
+    ar.git(repo["work"], "worktree", "remove", "--force", str(wt_main), check=True)
+
+    assert ar._is_generated_path("docs/reference/mods.md") is True
+    assert ar._is_generated_path("docs/reference/FORMAT.md") is False
+    assert ar._is_generated_path("db/symbols/combat.json") is False
+    assert r.sync_with_main() is True
+    assert (repo["work"] / "docs" / "reference" / "ids.md").read_bytes() == b"# IDs from main\n"
+
+    # A non-generated conflict (README.md) must still abort cleanly and return False.
+    (repo["work"] / "README.md").write_bytes(b"repair readme\n")
+    ar.git(repo["work"], "add", "README.md", check=True)
+    ar.git(repo["work"], "commit", "--quiet", "-m", "repair readme", check=True)
+    wt_main2 = repo["tmp"] / "main_advance2"
+    ar.git(repo["work"], "worktree", "add", "--quiet", "--detach", str(wt_main2), "origin/main", check=True)
+    (wt_main2 / "README.md").write_bytes(b"main readme\n")
+    ar.git(wt_main2, "add", "README.md", check=True)
+    ar.git(wt_main2, "commit", "--quiet", "-m", "main readme", check=True)
+    ar.git(wt_main2, "push", "--quiet", "origin", "HEAD:refs/heads/main", check=True)
+    ar.git(repo["work"], "worktree", "remove", "--force", str(wt_main2), check=True)
+    assert r.sync_with_main() is False
+    assert ar.git(repo["work"], "status", "--porcelain", check=True).stdout == ""
