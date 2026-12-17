@@ -1813,9 +1813,28 @@ class Run:
                 vlog.close()
             v = json.loads(vjson.read_text(encoding="utf-8")) if vjson.exists() else None
             if proc.returncode or v is None:
+                saved_log = self.logs / "verify.log"
+                tail_line = ""
+                try:
+                    raw = saved_log.read_text(encoding="utf-8", errors="replace").splitlines()
+                    non_empty = [ln.strip() for ln in raw if ln.strip()]
+                    if non_empty:
+                        tail_line = non_empty[-1][:200]
+                except OSError:
+                    pass
+                if self.build and saved_log.is_file():
+                    kept = self.state / f"verify-{self.build}.log"
+                    try:
+                        self.state.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(saved_log, kept)
+                        saved_log = kept
+                    except OSError:
+                        pass
                 out["failed"] = (f"cdal-dump --verify-disk exited {proc.returncode}"
                                  + (f" ({v.get('unreadable_pages')} unreadable pages)" if v else "")
-                                 + f"; see {self.logs / 'verify.log'}")
+                                 + (f": {tail_line}" if tail_line else "")
+                                 + f"; see {saved_log}")
+                self.say(out["failed"])
             else:
                 out["header_match"] = bool(v.get("header_match"))
                 fp = lambda f: f"0x{int(f['pe_timestamp'], 0):08X}/0x{int(f['size_of_image'], 0):X}" if f else "?"
@@ -1888,9 +1907,12 @@ def _launch_progress_via_wmi(exe: Path, app: Path, repo: Path) -> bool:
     ps = ("$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ "
           f"CommandLine = {_ps_quote(cmdline)}; CurrentDirectory = {_ps_quote(str(repo))} }}; "
           "if ($r.ReturnValue -ne 0) { exit 1 }")
-    r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                       capture_output=True, text=True, timeout=30)
-    return r.returncode == 0
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                           capture_output=True, text=True, timeout=30)
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def launch_progress_window(repo: Path, python_exe: str | Path | None = None, say=print) -> bool:
@@ -1903,6 +1925,8 @@ def launch_progress_window(repo: Path, python_exe: str | Path | None = None, say
     py = Path(python_exe or sys.executable)
     pyw = py.with_name("pythonw.exe")
     exe = pyw if pyw.exists() else py
+    if os.name == "nt" and _launch_progress_via_wmi(exe, app, Path(repo)):
+        return True
     base_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000) if os.name == "nt" else 0
     try:
@@ -1911,10 +1935,9 @@ def launch_progress_window(repo: Path, python_exe: str | Path | None = None, say
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              close_fds=True, cwd=str(repo))
         except PermissionError:
-            if os.name != "nt" or not _launch_progress_via_wmi(exe, app, Path(repo)):
-                subprocess.Popen([str(exe), str(app)], creationflags=base_flags,
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                 close_fds=True, cwd=str(repo))
+            subprocess.Popen([str(exe), str(app)], creationflags=base_flags,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             close_fds=True, cwd=str(repo))
         return True
     except OSError as e:
         say(f"No progress window: {e}")
@@ -1929,6 +1952,9 @@ def _launch_hook_via_wmi(cmd: list[str], hook_vars: dict[str, str], log: Path, r
     launcher = state_dir / f"auto-repair-launch-{build}.ps1"
     launch_log = state_dir / f"auto-repair-launch-{build}.log"
     lines = ["$ErrorActionPreference = 'Continue'"]
+    for key in ("CDAL_PREVIEW_DIR", "CDAL_REPAIR_AUTO_MERGE", "CDAL_REPAIR_ALL_TIERS"):
+        if key not in hook_vars:
+            lines.append(f"Remove-Item Env:{key} -ErrorAction SilentlyContinue")
     for k, v in sorted(hook_vars.items()):
         lines.append(f"$env:{k} = {_ps_quote(v)}")
     lines.append(f"Set-Location -LiteralPath {_ps_quote(str(repo))}")
@@ -1939,19 +1965,22 @@ def _launch_hook_via_wmi(cmd: list[str], hook_vars: dict[str, str], log: Path, r
     ps = ("$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ "
           f"CommandLine = {_ps_quote(cmdline)}; CurrentDirectory = {_ps_quote(str(repo))} }}; "
           "if ($r.ReturnValue -ne 0) { exit 1 }")
-    r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                       capture_output=True, text=True, timeout=30)
-    return r.returncode == 0
+    try:
+        r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                           capture_output=True, text=True, timeout=30)
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str | None, branch: str, pr: str | None,
                            image: Path, prev_image: Path | None, repo: Path, say=print, *,
                            preview_dir: str | None = None, auto_merge: bool = False,
                            all_tiers: bool = False) -> bool:
-    """Starts the hook in the background (patch day doesn't wait for it). Escapes Windows Job Objects so Task
-    Scheduler's `CDAL patch watch` exit never terminates the Wave 2 worker. When `auto_merge` / `all_tiers` are
-    set, passes CDAL_REPAIR_AUTO_MERGE=1 / CDAL_REPAIR_ALL_TIERS=1 so Wave 2 runs enrolled-first Tier 0 then
-    remaining tiers and merges verified PRs automatically after CI passes."""
+    """Starts the hook in the background (patch day doesn't wait for it). On Windows, spawns via WMI
+    Win32_Process.Create first so Task Scheduler's nested Job Object never terminates the Wave 2 worker when
+    `CDAL patch watch` exits (PF-165). When `auto_merge` / `all_tiers` are set, passes CDAL_REPAIR_AUTO_MERGE=1
+    and CDAL_REPAIR_ALL_TIERS=1 so Wave 2 runs enrolled-first phases and merges verified PRs automatically."""
     hook = auto_repair_hook(state_dir, repo=repo)
     if hook is None or not hook.exists():
         say("-AutoRepairAI: no hook (set CDAL_AUTO_REPAIR_AI, add auto-repair-ai.ps1 to %LOCALAPPDATA%\\CDAL, or run "
@@ -1983,17 +2012,19 @@ def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str |
     if all_tiers:
         env["CDAL_REPAIR_ALL_TIERS"] = "1"
         hook_vars["CDAL_REPAIR_ALL_TIERS"] = "1"
+    if os.name == "nt" and _launch_hook_via_wmi(cmd, hook_vars, log, repo, state_dir, build):
+        say(f"-AutoRepairAI: started {hook} on the repair queue via WMI (log: {log}).")
+        return True
     try:
         with open(log, "a", encoding="utf-8") as lf:
             subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
                              stdout=lf, stderr=subprocess.STDOUT,
                              creationflags=base_flags | breakaway, close_fds=True, cwd=str(repo))
     except PermissionError:
-        if os.name != "nt" or not _launch_hook_via_wmi(cmd, hook_vars, log, repo, state_dir, build):
-            with open(log, "a", encoding="utf-8") as lf:
-                subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
-                                 stdout=lf, stderr=subprocess.STDOUT,
-                                 creationflags=base_flags, close_fds=True, cwd=str(repo))
+        with open(log, "a", encoding="utf-8") as lf:
+            subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
+                             stdout=lf, stderr=subprocess.STDOUT,
+                             creationflags=base_flags, close_fds=True, cwd=str(repo))
     say(f"-AutoRepairAI: started {hook} on the repair queue (log: {log}).")
     return True
 

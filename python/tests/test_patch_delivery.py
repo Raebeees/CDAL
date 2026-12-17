@@ -312,6 +312,7 @@ def test_preview_directory_does_not_leak_into_normal_repairs(tmp_path, monkeypat
     (tmp_path / "tools" / "auto-repair-ai.ps1").touch()
     monkeypatch.setenv("CDAL_PREVIEW_DIR", "stale")
     monkeypatch.delenv("CDAL_AUTO_REPAIR_AI", raising=False)
+    monkeypatch.setattr(pd, "_launch_hook_via_wmi", lambda *a: False)
     process = Mock()
     monkeypatch.setattr(pd.subprocess, "Popen", process)
     args = (tmp_path, tmp_path, BUILD, "old", DRAFT, "url", tmp_path, tmp_path, tmp_path)

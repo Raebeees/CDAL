@@ -378,34 +378,84 @@ def test_enrolled_breaks_are_reported_without_blocking_wave_1(tmp_path):
     assert pd.wave1_blockers(_analysis(), 4899, 4100, True, None, True) == []
 
 
-def test_start_auto_repair_hook_passes_automation_flags_and_falls_back_to_wmi(tmp_path, monkeypatch):
+def test_start_auto_repair_hook_passes_automation_flags_and_prefers_wmi_on_windows(tmp_path, monkeypatch):
     (tmp_path / "tools").mkdir()
     (tmp_path / "tools" / "auto-repair-ai.ps1").write_text("")
     monkeypatch.delenv("CDAL_AUTO_REPAIR_AI", raising=False)
     monkeypatch.setenv("CDAL_REPAIR_AUTO_MERGE", "1")
     monkeypatch.setenv("CDAL_REPAIR_ALL_TIERS", "1")
-    seen = []
-    monkeypatch.setattr(pd.subprocess, "Popen", lambda cmd, **kw: seen.append(dict(kw["env"])))
     args = (tmp_path, tmp_path / "q.json", "1.0.0.4084", "1.0.0.4014", "repair/1.0.0.4084",
             "https://x/728", tmp_path / "n.exe", tmp_path / "o.exe", tmp_path)
-    assert pd.start_auto_repair_hook(*args)
-    assert "CDAL_REPAIR_AUTO_MERGE" not in seen[-1] and "CDAL_REPAIR_ALL_TIERS" not in seen[-1]
-    assert pd.start_auto_repair_hook(*args, auto_merge=True, all_tiers=True)
-    assert seen[-1]["CDAL_REPAIR_AUTO_MERGE"] == "1" and seen[-1]["CDAL_REPAIR_ALL_TIERS"] == "1"
-    # On Windows Job Objects that forbid breakaway, PermissionError falls back to WMI launcher (PF-165).
+    # On Windows, WMI Win32_Process.Create is tried FIRST so nested Task Scheduler Job Objects cannot kill it (PF-165).
     wmi = []
     real_wmi = pd._launch_hook_via_wmi
     monkeypatch.setattr(pd.os, "name", "nt")
-    monkeypatch.setattr(pd.subprocess, "Popen", lambda *a, **kw: (_ for _ in ()).throw(PermissionError("job denied")))
     monkeypatch.setattr(pd, "_launch_hook_via_wmi", lambda cmd, hv, log, repo, sd, b: wmi.append((hv, b)) or True)
+    popen_calls = []
+    monkeypatch.setattr(pd.subprocess, "Popen", lambda cmd, **kw: popen_calls.append(dict(kw["env"])))
+    assert pd.start_auto_repair_hook(*args)
+    assert len(wmi) == 1 and "CDAL_REPAIR_AUTO_MERGE" not in wmi[-1][0] and "CDAL_REPAIR_ALL_TIERS" not in wmi[-1][0]
+    assert not popen_calls
     assert pd.start_auto_repair_hook(*args, auto_merge=True, all_tiers=True)
-    assert len(wmi) == 1 and wmi[0][1] == "1.0.0.4084" and wmi[0][0]["CDAL_REPAIR_AUTO_MERGE"] == "1"
-    # _launch_hook_via_wmi must write its PowerShell wrapper redirection to a separate launch log, never `log`.
+    assert len(wmi) == 2 and wmi[-1][0]["CDAL_REPAIR_AUTO_MERGE"] == "1" and wmi[-1][0]["CDAL_REPAIR_ALL_TIERS"] == "1"
+    assert not popen_calls
+    # If WMI fails, start_auto_repair_hook falls back to Popen (with env scrubbed cleanly).
+    monkeypatch.setattr(pd, "_launch_hook_via_wmi", lambda *a: False)
+    assert pd.start_auto_repair_hook(*args)
+    assert len(popen_calls) == 1 and "CDAL_REPAIR_AUTO_MERGE" not in popen_calls[-1]
+    assert pd.start_auto_repair_hook(*args, auto_merge=True, all_tiers=True)
+    assert popen_calls[-1]["CDAL_REPAIR_AUTO_MERGE"] == "1" and popen_calls[-1]["CDAL_REPAIR_ALL_TIERS"] == "1"
+    # _launch_hook_via_wmi writes its PowerShell wrapper redirection to a separate launch log and clears stale flags.
     monkeypatch.setattr(pd.subprocess, "run", lambda *a, **kw: type("R", (), {"returncode": 0})())
     assert real_wmi(["powershell.exe"], {"CDAL_BUILD": "1.0.0.4084"},
                     tmp_path / "auto-repair-ai-1.0.0.4084.log", tmp_path, tmp_path, "1.0.0.4084")
     ps_text = (tmp_path / "auto-repair-launch-1.0.0.4084.ps1").read_text(encoding="utf-8")
     assert "auto-repair-launch-1.0.0.4084.log" in ps_text and "auto-repair-ai-1.0.0.4084.log" not in ps_text
+    assert "Remove-Item Env:CDAL_PREVIEW_DIR" in ps_text
+
+
+def test_check_game_preserves_verify_log_and_tail_on_failure(tmp_path, monkeypatch):
+    run = pd.Run(pd.Options(keep_mods=True, no_progress_window=True))
+    run.build = "1.0.0.4090"
+    run.state = tmp_path / "state"
+    run.dumps = tmp_path / "dumps"
+    run.logs = tmp_path / "wt" / "logs"
+    run.wt = tmp_path / "wt"
+    run.logs.mkdir(parents=True)
+    run.dumps.mkdir(parents=True)
+    exe = tmp_path / "CrimsonDesert.exe"
+    exe.write_bytes(b"MZ")
+
+    class FakeGame:
+        pid = 1234
+        def alive(self): return True
+        def header(self): return True
+        def close(self): pass
+
+    class FakeProc:
+        returncode = 1
+        def poll(self): return 1
+        def kill(self): pass
+
+    monkeypatch.setattr(pd.os, "name", "nt")
+    monkeypatch.setattr(pd.os, "startfile", lambda *a: None, raising=False)
+    monkeypatch.setattr(pd.Game, "require_stopped", staticmethod(lambda: None))
+    monkeypatch.setattr(pd.Game, "find", staticmethod(lambda: FakeGame()))
+    monkeypatch.setattr(pd, "watch_game", lambda *a: None)
+    monkeypatch.setattr(pd, "restore_mods", lambda *a: None)
+    monkeypatch.setattr(run, "dumper", lambda: tmp_path / "cdal-dump.exe")
+
+    def fake_popen(cmd, stdout=None, **kw):
+        stdout.write("line 1\ncdal-dump: OpenProcess failed (Access is denied)\n")
+        stdout.flush()
+        return FakeProc()
+
+    monkeypatch.setattr(pd.subprocess, "Popen", fake_popen)
+    res = run.check_game(exe, tmp_path)
+    kept = run.state / "verify-1.0.0.4090.log"
+    assert kept.is_file()
+    assert "OpenProcess failed (Access is denied)" in res["failed"]
+    assert str(kept) in res["failed"]
 
 
 def test_the_finished_detail_names_both_waves():
@@ -632,7 +682,7 @@ def test_replacement_group_requires_all_helpers(tmp_path, monkeypatch):
         assert pd.enrolled_breaks(root, "1.0.0.1", "1.0.0.2") == expected
 
 
-def test_launch_progress_window_falls_back_to_wmi_on_permission_error(tmp_path, monkeypatch):
+def test_launch_progress_window_prefers_wmi_on_windows_and_falls_back(tmp_path, monkeypatch):
     app = tmp_path / "tools" / "patch-progress.pyw"
     app.parent.mkdir(parents=True)
     app.write_text("# stub\n", encoding="utf-8")
@@ -642,20 +692,22 @@ def test_launch_progress_window_falls_back_to_wmi_on_permission_error(tmp_path, 
         calls.append(("popen", cmd, kw.get("creationflags", 0)))
         if len(calls) == 1:
             raise PermissionError("job object refuses breakaway")
-        raise AssertionError("should not fall back to plain Popen when WMI succeeds")
 
     wmi_calls = []
 
     def fake_wmi(exe, script, repo):
         wmi_calls.append((exe, script, repo))
-        return True
+        return len(wmi_calls) == 1
 
     monkeypatch.setattr(pd.subprocess, "Popen", fake_popen)
     monkeypatch.setattr(pd, "_launch_progress_via_wmi", fake_wmi)
     monkeypatch.setattr(pd.os, "name", "nt")
+    # First attempt: WMI succeeds without calling Popen.
     assert pd.launch_progress_window(tmp_path, tmp_path / "python.exe", say=lambda *_: None) is True
-    assert len(calls) == 1
-    assert len(wmi_calls) == 1 and wmi_calls[0][1] == app
+    assert len(wmi_calls) == 1 and wmi_calls[0][1] == app and not calls
+    # Second attempt: WMI returns False -> falls back to Popen breakaway, then plain Popen on PermissionError.
+    assert pd.launch_progress_window(tmp_path, tmp_path / "python.exe", say=lambda *_: None) is True
+    assert len(wmi_calls) == 2 and len(calls) == 2
 
 
 def test_patch_watch_keeps_progress_window_on_noask():
