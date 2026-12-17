@@ -16,7 +16,7 @@ BSX Lua runs Lua scripts as mods ([BSX integration guide](docs/guides/BSX_INTEGR
 
 For a complete Lua API 9 example with optional ServerCommands controls, follow [Crimson Frame](bsx/lua/cookbook/crimson_frame/README.md). Check approval before binding hotkeys and clear local pose and drag state when leaving a world.
 
-For [API 10 actions and abilities](docs/guides/BSX_ABILITIES.md), require a host built with API 10. Keep action tags, visual contacts, queue acceptance, server HP changes and death observations separate. Damage can use a requested or periodic server status pass. Let it expire without a matching record. Ignore `is_ability` when triggering spells from `combat_damage`. Use `game.audio.post_banked` for named one-shot game effects with a known bank.
+For [API 10 actions and abilities](docs/guides/BSX_ABILITIES.md), require a host built with API 10. After a program update, compare the installed Lua host with the manifest before changing a script. Keep action tags, visual contacts, queue acceptance, server HP changes and death observations separate. Damage can use a requested or periodic server status pass. Let it expire without a matching record. Ignore `is_ability` when triggering spells from `combat_damage`. Use `game.audio.post_banked` for named one-shot game effects with a known bank.
 
 Declare Lua dependencies in `requires` and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
 

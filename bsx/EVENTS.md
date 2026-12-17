@@ -82,7 +82,10 @@ experiment changes when subscribers first receive `WORLD_READY`.
 1. For a test build, enable `CDAL_BUILD_BSX_FOCUS_RECOVERY=ON` with MSVC
    x64, CDAL hooks, tools and BSX. The default build omits the plugin.
    The `FocusLoadTrace` target defines `CDAL_SHARED` so its startup checks
-   use the game’s initialized `cdal.dll`.
+   use the game’s initialized `cdal.dll`. Recovery also needs an exact database
+   match and a reviewed transfer call and actor layout. If startup reports
+   `unverified transfer ABI or layout`, leave recovery off. A working
+   character switcher and a ready CoSave cannot establish those checks.
 2. With the game closed, use the matching `BSX.asi` and place just
    `FocusLoadTrace.dll` in `BSX/plugins`. Enable `WorldReady=1` and
    `SplitActorWorldReady=1` in `[BSX]`. Use a spare save. To disable

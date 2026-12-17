@@ -631,7 +631,7 @@ bool start() {
             cdal::ids::Actor::IsInBattle
         },&err)) return off(err);
     // This test uses the observed eight-argument ABI and unnumbered layout fields.
-    if (!cdal_build_matched() || std::strcmp(cdal_build_name(),"1.0.0.4014")!=0)
+    if (!focus::reviewedLayout(cdal_build_matched(), cdal_build_name()))
         return off("unverified transfer ABI or layout");
     auto offset=[](U symbol) -> P {
         Q value{};

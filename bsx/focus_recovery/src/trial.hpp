@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include <cstdint>
+#include <string_view>
 
 namespace focus {
 using U = std::uint32_t;
 using Q = std::uint64_t;
 constexpr U phaseCheck = 16, stageSave = 3, stageTransfer = 12;
+// Exact image match plus offline review of the transfer ABI and unnumbered fields.
+// A successful ID lookup or a general BSX sign-off alone is insufficient.
+constexpr bool reviewedLayout(bool exact, std::string_view build) {
+    return exact && (build == "1.0.0.4014" || build == "1.0.0.4090");
+}
 struct Choice {
     U row{}, definition{};
     const char* name{};

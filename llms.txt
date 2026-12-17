@@ -49,6 +49,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 ## BSX and BSX Lua
 
+- [Host compatibility](bsx/lua/README.md) explains how to check a script’s Lua API after a program update.
 - [Focused player reads and character changes](bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) cover Lua identity and coordinates after [world readiness](bsx/EVENTS.md#world-readiness-api-3).
 
 - [Lua API 10 actions and abilities](docs/guides/BSX_ABILITIES.md) covers experimental action observations, equipment checks, targeting, cast timing, visual shots, on-demand thunder and damage tickets with server timing and Combat Meter feedback in development builds.

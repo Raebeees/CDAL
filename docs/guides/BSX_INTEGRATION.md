@@ -11,6 +11,8 @@ Use this guide to pick the right integration layer for your mod and plug into Bl
 | **Native C / C++ BSX plugin** | `bin64/BSX/plugins/*.dll` | Compiled plugins that want BSX events, load-order dependencies, F10 UI panels, `CoSave`, or `BSX.World/1` | Requires BSX (`BSX.asi`); BSX isolates callbacks and switches missing features off cleanly |
 | **Standalone CDAL `.asi` mod** | `bin64/*.asi` | Existing `.asi` mods or standalone hooks that need only CDAL IDs and `cdal::hooks` | Requires CDAL (`cdal.dll`) + ASI loader; no BSX or INI switches needed |
 
+After a program update, check the [Lua host and script versions](../../bsx/lua/README.md) separately from the native plugin API.
+
 On builds without `bsx_checked` in CDAL's build database, BSX leaves game events (including `FRAME` for BSX Lua) off by default unless `[BSX] UncheckedBuild=1` is set in `bin64/BSX/bsx.ini` for testing.
 
 ## 2. Integrating a C or C++ mod with BSX

@@ -907,9 +907,18 @@ void game(const fs::path& root) {
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":8})").lua_api == 8);
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":9})").lua_api == 9);
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":10})").lua_api == 10);
-    bool refused = false;
-    try { parse_manifest(R"({"name":"a","version":"1","lua_api":11})"); } catch (...) { refused = true; }
-    CHECK(refused);
+    for (const char* value : {"11", "100", "0", "01", "-1", "+1", "1.0", "11e0", "11x", "\"10\"", "2147483648"}) {
+        const auto json = std::string("{\n\"name\":\"a\",\"version\":\"1\",\"lua_api\":") + value + " }";
+        std::string error;
+        try { parse_manifest(json); } catch (const std::runtime_error& e) { error = e.what(); }
+        CHECK(error.find("script.json:2 key 'lua_api'") != std::string::npos);
+        if (std::string_view(value) == "11" || std::string_view(value) == "100") {
+            CHECK(error.find(std::string("script needs Lua API ") + value + ",") != std::string::npos);
+            CHECK(error.find("BSX.Lua.dll supports 1..10") != std::string::npos);
+        } else {
+            CHECK(error.find("expected integer 1..10") != std::string::npos);
+        }
+    }
 }
 // Synthetic objects with the checked inventory/equipment layouts. No game files.
 struct InventoryFixture {

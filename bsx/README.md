@@ -225,7 +225,7 @@ See [A save load no plugin misses (API 2)](EVENTS.md#a-save-load-no-plugin-misse
 
 ### World readiness (API 3)
 
-A save can complete while the game still controls the primary character. For quests, check [focused Lua reads](lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) at readiness. The [optional recovery plugin](EVENTS.md#experimental-character-recovery) requires a separate build. If its startup log says `CDAL not initialized`, rebuild `FocusLoadTrace` with `CDAL_SHARED` before testing a save.
+A save can complete while the game still controls the primary character. For quests, check [focused Lua reads](lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed) at readiness. The [optional recovery plugin](EVENTS.md#experimental-character-recovery) requires a separate build. If it reports an unverified layout, check [the recovery requirements](EVENTS.md#experimental-character-recovery) before testing. If its startup log says `CDAL not initialized`, rebuild `FocusLoadTrace` with `CDAL_SHARED` before testing a save.
 
 [World Controller](lua/examples/world_controller) clears waypoint slots when leaving a save. [FastLoad Companion](lua/cookbook/fastload_qol) releases its own Quick Freeze override when the next world is ready.
 

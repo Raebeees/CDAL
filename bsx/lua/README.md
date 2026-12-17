@@ -4,6 +4,8 @@ Use the [focused character observation](GAME_READS.md#focused-character-observat
 
 This optional Windows x64 plugin (`BSX.Lua.dll`) runs Lua scripts as mods (`lua_api` 1-10, Public Alpha for mod authors and early testers; `game.vfx` v2 is Experimental Test) with memory and time limits: each folder in `BSX/scripts/` holds `script.json` plus `main.lua` or `data_only` `tweaks.json` ([INTEROP.md](../../docs/guides/INTEROP.md)).
 
+After a program update, check the installed `BSX.Lua.dll` if a script reports a higher Lua API than the host supports. Older hosts can report only `expected integer 1..9`. Match the host and script versions. A database refresh cannot add Lua functions, and lowering `lua_api` can hide a missing dependency.
+
 Layout-reading helpers require the updated CDAL runtime (C API 5), an exact CDAL database and all declared IDs stored as resolved or verified. On game builds without BSX gate approval in the CDAL database, BSX leaves game events off unless `[BSX] UncheckedBuild=1` is set in `BSX/bsx.ini`.
 
 New to BSX Lua? Start with [Write your first Lua mod](FIRST_MOD.md): a step-by-step walkthrough from an empty folder to a script with a hotkey, settings and saved data.

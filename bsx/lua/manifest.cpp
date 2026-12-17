@@ -3,6 +3,7 @@
 #include "filesystem.hpp"
 #include "../src/settings.hpp"
 #include <windows.h>
+#include <charconv>
 #include <set>
 #include <stdexcept>
 
@@ -11,6 +12,7 @@ namespace {
 // Deliberately small schema parser, not a general JSON dependency. No recursion,
 // duplicate keys, unknown fields, trailing input, lossy numbers or coerced types.
 class Parser {
+    static constexpr int max_api = 10;
     std::string_view text;
     std::size_t pos = 0;
     std::string field, expected = "JSON object";
@@ -101,7 +103,7 @@ public:
                 expected = "nonempty UTF-8 string, at most 256 bytes, no control characters";
                 if (key == "needs_ids" || key == "needs_plugins" || key == "packs" || key == "uses" || key == "requires")
                     expected = "array of at most 128 unique nonempty UTF-8 strings (256 bytes each)";
-                if (key == "lua_api") expected = "integer 1..10";
+                if (key == "lua_api") expected = "integer 1.." + std::to_string(max_api);
                 if (key == "changes" || key == "native" || key == "data_only") expected = "boolean true or false";
                 if (key == "name") m.name = string();
                 else if (key == "version") m.version = string();
@@ -113,17 +115,17 @@ public:
                 else if (key == "requires") m.requires = array();
                 else if (key == "lua_api") {
                     space();
-                    if (text.substr(pos, 2) == "10") { pos += 2; m.lua_api = 10; }
-                    else if (take('1')) m.lua_api = 1;
-                    else if (take('2')) m.lua_api = 2;
-                    else if (take('3')) m.lua_api = 3;
-                    else if (take('4')) m.lua_api = 4;
-                    else if (take('5')) m.lua_api = 5;
-                    else if (take('6')) m.lua_api = 6;
-                    else if (take('7')) m.lua_api = 7;
-                    else if (take('8')) m.lua_api = 8;
-                    else if (take('9')) m.lua_api = 9;
-                    else bad();
+                    // Diagnose a future version only for a complete positive JSON integer.
+                    if (pos == text.size() || text[pos] < '1' || text[pos] > '9') bad();
+                    const auto [end, error] = std::from_chars(text.data() + pos, text.data() + text.size(), m.lua_api);
+                    if (error != std::errc{}) bad();
+                    pos = static_cast<std::size_t>(end - text.data());
+                    space();
+                    if (pos == text.size() || (text[pos] != ',' && text[pos] != '}')) bad();
+                    if (m.lua_api > max_api)
+                        bad("script needs Lua API " + std::to_string(m.lua_api) +
+                            ", this BSX.Lua.dll supports 1.." + std::to_string(max_api) +
+                            ". Check the installed Lua host and script versions.");
                 }
                 else if (key == "changes") {
                     space();

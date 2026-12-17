@@ -205,6 +205,11 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-175](#pf-175-patch-day-did-not-cross-check-enrolled-mods-against-open-pitfalls) | Patch day did not cross-check enrolled mods against open pitfalls | process | fixed |
 | [PF-176](#pf-176-patch-day-v2-wave-1-pr-bodies-omitted-the-steam-build-id-while-apisteamcmdnet-lag-caused-out-of-order-discord-patch-posts) | Patch Day v2 Wave 1 PR bodies omitted the Steam build ID while api.steamcmd.net lag caused out-of-order Discord patch posts | process | fixed |
 | [PF-177](#pf-177-wave-2-auto-merge-stalled-on-generated-file-conflicts-and-markdown-link-hygiene-false-positives) | Wave 2 auto-merge stalled on generated-file conflicts and Markdown-link hygiene false positives | tool | fixed |
+| [PF-178](#pf-178-the-4090-patch-reports-omitted-the-enrolled-mod-pitfall-review) | The 4090 patch reports omitted the enrolled mod pitfall review | process | open |
+| [PF-179](#pf-179-a-bsx-program-update-replaced-the-experimental-lua-host-while-retaining-api-10-scripts) | A BSX program update replaced the experimental Lua host while retaining API 10 scripts | tool | open |
+| [PF-180](#pf-180-private-companion-controls-and-focus-recovery-need-checks-beyond-bsx-sign-off) | Private companion controls and focus recovery need checks beyond BSX sign-off | contract | investigating |
+| [PF-181](#pf-181-ai-chart-row-numbers-changed-while-the-event-keys-stayed-the-same) | AI chart row numbers changed while the event keys stayed the same | contract | investigating |
+| [PF-182](#pf-182-an-incremental-msvc-build-reused-an-old-lua-host-after-include-changes) | An incremental MSVC build reused an old Lua host after include changes | tool | workaround |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2548,3 +2553,68 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Updated `sync_with_main()` in `tools/auto-repair-ai.py` to auto-resolve conflicts strictly limited to generated paths (`docs/reference/*` excluding `FORMAT.md`/`ENROLLMENT.md`, `include/cdal/*`, `bsx/lua/ids.lua`, `bsx/overlay/locale_tables.inc`) before running `cdal gen` and `cdal validate --check-generated` (still aborting on any non-generated conflict), made `auto_merge_pr()` re-sync and retry once if `origin/main` advances during CI, added `_sanitize_note()` in `normalize_proposal()` and `tests/test_repo_hygiene.py` to `GATE_TESTS`, and updated `test_markdown_links_point_to_files_that_exist()` in `python/tests/test_repo_hygiene.py` to strip inline backtick code spans.
 - **Check that catches it now:** `test_sync_with_main_auto_resolves_generated_file_conflicts` and `test_apply_proposal_supports_drop_signatures_and_protects_game_code` in `python/tests/test_auto_repair_ai.py`, `test_markdown_link_scanner_ignores_inline_code_spans` in `python/tests/test_repo_hygiene.py`, and Wave 2's local `GATE_TESTS` now running `tests/test_repo_hygiene.py`.
 - **Lessons:** Never stall unattended auto-merge on files that `cdal gen` immediately overwrites, keep Wave 2's local gate aligned with CI's hygiene checks, and strip inline code spans consistently across Markdown linters.
+
+### PF-178: The 4090 patch reports omitted the enrolled mod pitfall review
+
+- **Status:** open
+- **Kind:** process
+- **Reported:** 2026-12-17, comparison of the two patch descriptions with the review generator.
+- **Builds:** 1.0.0.4090, Steam build 27471360.
+- **IDs:** none
+- **What broke:** The Wave 1 and initial Wave 2 descriptions lacked the enrolled-mod pitfall section. Wave 1 also omitted the Steam build ID. The quarantine table itself did flag ID 6222 and the change to partial coverage for Custom Mounts Framework.
+- **Root cause:** The Wave 1 commit was based on `0a9a6d06c`, before the reporting changes for PF-175 and PF-176. Merging onto a newer base did not regenerate the descriptions.
+- **Fix or workaround:** Before merging, compare the proposed text with the review generated from the target branch. Refresh both descriptions if the report generator or register changed during the run. Keep the existing audit and quarantine results.
+- **Check that catches it now:** Compare both descriptions against `cdal enrolled-pitfalls` and the Steam build recorded in the database. A replay at `bf96cb96e` found 11 active matches and emitted the review in both bodies. The generator tests alone cannot establish what was posted.
+- **Lessons:** Record the generator revision and inspect the submitted text as well as the database changes.
+
+### PF-179: A BSX program update replaced the experimental Lua host while retaining API 10 scripts
+
+- **Status:** open
+- **Kind:** tool
+- **Reported:** 2026-12-17, overlay and startup logs after a program update followed by a data refresh.
+- **Builds:** 1.0.0.4090 with CDAL 0.9.2 and BSX 0.7.2.
+- **IDs:** none
+- **What broke:** The program update installed the BSX 0.7.2 release loader and Lua host over a private build. All three of `action_inspector`, `arc_beacon` and `companion_inspector` request Lua API 10. The released host rejected them at manifest validation with `expected integer 1..9`. Traveling Party separately reported an unavailable world or roster provider.
+- **Root cause:** The program package owns the loader and Lua DLL. Custom scripts remain installed. The BSX plugin API, the Lua manifest API and game database checks are separate. A data-only refresh cannot change the manifest parser.
+- **Fix or workaround:** Check the loaded host against every manifest before diagnosing script logic. Verify the service provider separately. Lowering `lua_api` cannot add the missing functions. Use compatible script versions or a validated matching host. Keep a backup of private components before a program update.
+- **Check that catches it now:** The loader and Lua DLL matched the published CDAL 0.9.2 BSX archive byte for byte. The updater backup contained the previous private pair. The installed 4090 database matched the verified data ZIP. Compare the startup summary and the three manifests with the exact release files. Check for unsupported loader settings and services as well as script errors. The host tests now distinguish a future API request from malformed JSON numbers and verify that the script stays off.
+- **Lessons:** Check the host capability and plugin pairing before replacing experimental binaries, even if the displayed BSX version is unchanged.
+
+### PF-180: Private companion controls and focus recovery need checks beyond BSX sign-off
+
+- **Status:** investigating
+- **Kind:** contract
+- **Reported:** 2026-12-17, startup log and offline review of the private controls and recovery plugin.
+- **Builds:** 1.0.0.4090 compared with 1.0.0.4014.
+- **IDs:** 131, 134, 180, 181, 6222
+- **What broke:** On 1.0.0.4090 the release loader warned that `CoSaveTrace` and `SplitActorWorldReady` were unknown. The recovery plugin passed its ID check and then rejected the transfer ABI or layout. The installed plugin only accepted 1.0.0.4014. The F10 plugin loading and CoSave becoming ready do not establish automatic focus recovery.
+- **Root cause:** The previous private walk checked for 4014, the installed Traveling Party pack had exact tables only for 3999 and 4014, and the controls require ID 6222. Wave 1 quarantined that ID. Custom Mounts Framework reported its Summon placement feature off for the same missing ID. The standard BSX event checks do not cover the private actor layouts, transfer call or site pack.
+- **Fix or workaround:** Verify ID 6222 in delivered data and replay the private pack and layout checks on the target build before enabling the walk. The optional recovery build now admits 4090 after an offline comparison of the transfer request, loader callbacks, actor scopes and title witness. The exact-match check and feature requirements remain in place. Test the matching loader, Lua host and recovery plugin together on a spare save and check the first public world-ready observation.
+- **Check that catches it now:** Inspect the final feature status after `require`, the exact pack match and the loaded database. Wave 2 restored 6222. Check the delivery record and installed bytes separately. Replaying the 4014 pack on 4090 found 34 unchanged bodies and flagged five sites for independent review. The private 4090 reference passed all 39 offline site checks. The focus replay compared 458 instructions in the transfer routine after accounting for relocated targets. It also checked the save witness at ID 181 and the loader callbacks for the target row, reply and restart fields. Confirm the roster and a real release back to work separately.
+- **Lessons:** Passing a shared ID check cannot establish a private call contract. Do not copy old build tables or relax a guard to make a test load.
+
+### PF-181: AI chart row numbers changed while the event keys stayed the same
+
+- **Status:** investigating
+- **Kind:** contract
+- **Reported:** 2026-12-17, offline replay of private companion observations against the game archives after patch day.
+- **Builds:** 1.0.0.4090 compared with the chart used for 1.0.0.4014.
+- **IDs:** none
+- **What broke:** The program and node counts matched, yet the chart digest and several bindings changed. Both OnSummonMercenaryEnd bindings moved from program 2133 to 2131. The wait decision moved from 757 to 758. A trace matching the old parent rows could miss role and leader observations.
+- **Root cause:** The serialized chart can reorder programs, predicates and value rows without changing the executable contracts or event keys. The formation conjunction moved from 597 to 608, its negated role from 235 to 234, and the outer alternative for group 317 from 377 to 376.
+- **Fix or workaround:** Match the chart digest and resolve events by profile, package, state and event key before interpreting a program index. Check each predicate and its operands. Keep the two sets of trace labels separate. Unknown charts require a fresh review.
+- **Check that catches it now:** Replay both summon-end bindings and the two exit routes. Compare wait, position, movement level and resident schedule records. The private 4090 replay found the same position action and walk and jog keys. Verify that only the appropriate parent rows increment the trace counters.
+- **Lessons:** An executable check cannot validate separately shipped AI data. A missing counter alone cannot prove rejection, dismissal or an interrupted order.
+
+### PF-182: An incremental MSVC build reused an old Lua host after include changes
+
+- **Status:** workaround
+- **Kind:** tool
+- **Reported:** 2026-12-17, private companion package verification after a game update.
+- **Builds:** 1.0.0.4090 test build, Visual Studio 2022 Release x64.
+- **IDs:** none
+- **What broke:** MSBuild reported success and the existing tests passed after changes to included companion files. The staged Lua DLL still lacked the new build name and trace labels. Its output timestamp predated those edits. The packaging check stopped before installation.
+- **Root cause:** The incremental build reused earlier outputs. MSBuild warned with MSB8029 that intermediate or output paths under the temporary directory can interfere with incremental builds. The exact dependency tracking failure was not isolated.
+- **Fix or workaround:** Rebuild affected libraries, modules and test executables from clean inputs. In disposable build directories, explicitly rebuild each affected target when project references are disabled.
+- **Check that catches it now:** Before packaging, check that the compiled host and tests contain the new build-specific behavior, verify the expected imports, run the rebuilt tests and compare the packaged hashes with the checked outputs.
+- **Lessons:** A passing test run can describe the previous build. Confirm which binaries ran before treating it as evidence for a new patch.

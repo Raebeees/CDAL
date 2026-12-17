@@ -88,6 +88,10 @@ The two scanners (`cdal.hpp` with `cdal-resolve`, and `python/cdal_tools/pattern
 
 ## BSX events, services and self-test traces
 
+After a program update, compare the installed Lua host with the retained manifests. Keep malformed versions distinct from unsupported integer versions. Test both before running scripts. If MSBuild reports MSB8029, rebuild affected targets and verify a changed behavior in the staged DLL before packaging (PF-182).
+
+Before extending `focus::reviewedLayout`, compare the transfer arguments, loader decisions, save witness, lock and roster reads against the previous verified image. Check exact and fallback matches separately and keep the opt-in plugin disabled on unknown layouts. Run a manual title load and a primary-character control on a spare save before claiming live recovery.
+
 For title loads, observe a single LoadSlot entry. Use the shared implementation only after proving the stored jump and keep every CoSave token, caller, read and fingerprint check. A non-save event cannot repair a missing witness. With split readiness enabled, recheck local ownership and require fresh input and camera on the focused actor. In the optional recovery build, keep the world closed during the initial hold. Only a matching, independently ready transfer may inherit the public save generation. Preserve the native request counter. Keep `CDAL_SHARED` private to both recovery targets so `cdal::Feature::require` uses the initialized runtime. Check that `FocusLoadTrace.dll` imports `cdal_require`. Run `shared_header`, `bsx_world_ready`, `bsx_cosave` and `bsx_focus_recovery` with `CDAL_BUILD_BSX_FOCUS_RECOVERY=ON`.
 
 Keep the deferred queue in accepted order across plugins, including while a plugin loads. A worker removing a subscription or hotkey waits for every callback of that plugin, even callbacks inside `unsubscribe`. Only callback callers can have a circular wait. Exercise both paths with `bsx_dispatch`.

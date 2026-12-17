@@ -22,6 +22,12 @@ Trial run(U number=slot, U row=3) {
     return t;
 }
 void policyChecks() {
+    for (const auto* build : {"1.0.0.4014", "1.0.0.4090"}) {
+        CHECK(focus::reviewedLayout(true, build));
+        CHECK(!focus::reviewedLayout(false, build));
+    }
+    for (const auto* build : {"", "1.0.0.4084", "1.0.0.4090-test", "1.0.0.4091"})
+        CHECK(!focus::reviewedLayout(true, build));
     for (U number:{0u,1u,106u,107u}) for(U row:{3u,5u}) {
         auto t=run(number,row);
         CHECK(t.observed && t.fallback && !t.invalid && t.desired.row==row);
