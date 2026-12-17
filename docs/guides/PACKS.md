@@ -167,7 +167,7 @@ bool start() {
 
 From C, or any language that can call a DLL: `cdal_pack_open("my-mod", NULL, &pack)`, then `cdal_pack_lookup(pack, id, &info)` (its `info.status` and `info.address`), `cdal_pack_address`, `cdal_pack_require` and `cdal_pack_close`. See `include/cdal/cdal.h`.
 
-For scanning, `ptr` or `expect` needs CDAL 0.5, `read sub32` 0.7, `func_start` or `find_in_func` 0.8, `find_ptr` 0.9 and [read store32](../reference/FORMAT.md#store-displacement) 0.9.2. List the requirement on your mod page (step 5).
+For scanning, `ptr` or `expect` needs CDAL 0.5, `read sub32` 0.7, `func_start` or `find_in_func` 0.8, [`find_ptr`](../reference/FORMAT.md#pointer-lookup-op-find_ptr) 0.9 (vtable scans also need independent RTTI or a direct code reference) and [read store32](../reference/FORMAT.md#store-displacement) 0.9.2. List the requirement on your mod page (step 5).
 
 Several packs can be open at once, next to CDAL's own database. Opening one costs nothing on a game version the pack has a file for, and one pass over the game's code (about a second) on a version it hasn't.
 

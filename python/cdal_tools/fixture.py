@@ -206,12 +206,19 @@ def checks_dbs() -> tuple[bytes, bytes]:
     second = binfmt.Sig(signature_text("DE AD BE EF 11 22"), recipe_text(parse_ops([])), 1)         # 0x1410
     to_global = binfmt.Sig(signature_text("48 8B 05 ?? ?? ?? ?? 48 8B 48 30 C3"),
                            recipe_text(parse_ops(["rip 3 7"])), -1)                      # 0x2040, in .data
+    slot0 = binfmt.Sig(to_global.pattern, "find_ptr", -1)
+    slot1 = binfmt.Sig("55 41 56 E8 ?? ?? ?? ?? 41 5E 5D", "find_ptr; add -8", -1)
+    base = binfmt.Sig("rtti .?AVBase@test@@", "", -1)
+    writer = binfmt.Sig("48 8D 05 ?? ?? ?? ?? 48 89 01", "rip 3 7", -1)
     scan = [binfmt.Entry(1, "Check::Disagree", "function", sigs=[direct, second]),
             binfmt.Entry(2, "Check::Agree", "function", sigs=[direct, direct]),
             binfmt.Entry(3, "Check::DataInCode", "data", sigs=[direct]),
             binfmt.Entry(4, "Check::FunctionInData", "function", sigs=[to_global]),
             binfmt.Entry(5, "Check::DataInData", "data", sigs=[to_global]),
-            binfmt.Entry(6, "Check::Withheld", "function", sigs=[direct])]
+            binfmt.Entry(6, "Check::Withheld", "function", sigs=[direct]),
+            binfmt.Entry(7, "Check::SlotsOnly", "vtable", sigs=[slot0, slot1]),
+            binfmt.Entry(8, "Check::WithRTTI", "vtable", sigs=[slot1, base]),
+            binfmt.Entry(9, "Check::WithWriter", "vtable", sigs=[writer, slot1])]
     exact = [binfmt.Entry(1, "Check::Outside", "function", sigs=[], status="resolved", value=SIZE_OF_IMAGE),
              binfmt.Entry(2, "Check::BigOffset", "offset", sigs=[], status="resolved", value=SIZE_OF_IMAGE + 5),
              binfmt.Entry(3, "Check::Inside", "function", sigs=[], status="resolved", value=0x1300),
@@ -219,7 +226,9 @@ def checks_dbs() -> tuple[bytes, bytes]:
              binfmt.Entry(5, "Check::ScanFallback", "function", sigs=[direct]),
              # Withheld on this build (quarantined, held or unavailable): sourcedb._entries writes no signatures,
              # so cdal.dll fails closed even with scanning allowed, while cdal-signatures still scans for it.
-             binfmt.Entry(6, "Check::Withheld", "function", sigs=[])]
+             binfmt.Entry(6, "Check::Withheld", "function", sigs=[]),
+             binfmt.Entry(7, "Check::Stored", "vtable", sigs=[slot0, slot1], status="resolved", value=0x2548),
+             binfmt.Entry(8, "Check::Missing", "vtable", sigs=[slot1])]
     return (binfmt.write(binfmt.CdalFile("signatures", 0, 0, 0, scan)),
             binfmt.write(binfmt.CdalFile("future-data", TIMESTAMP, SIZE_OF_IMAGE, binfmt.FLAG_HAS_VALUES, exact,
                                        checked_ids=[2, 3, 4])))

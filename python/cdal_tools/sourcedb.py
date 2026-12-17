@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import binfmt
-from .pattern import PatternError, is_rtti, parse_ops, produces_value, recipe_text, signature_text
+from .pattern import PatternError, Resolution, is_rtti, parse_ops, produces_value, recipe_text, signature_text
 from .pattern import uses_find_ptr as _uses_find_ptr
 from .pattern import uses_store32 as _uses_store32
 from .pattern import uses_func_ops as _uses_func_ops
@@ -52,6 +52,41 @@ class Symbol:
     # the argument registers a function takes and the register it returns in. Both optional (FORMAT.md).
     rechecked_builds: list[str] = field(default_factory=list)
     contract: dict | None = None
+
+
+def scan_agreement(sym: Symbol, results: list[Resolution]) -> Resolution:
+    """Combine raw signature hits without treating correlated slots as independent evidence."""
+    matched = [i for i, r in enumerate(results) if r.ok]
+    if not matched:
+        why = "; ".join(f"sig {i}: {r.error} ({r.matches} matches)" for i, r in enumerate(results))
+        return Resolution(False, error=why or "no signatures")
+    if len({results[i].value for i in matched}) != 1:
+        values = ", ".join(f"0x{results[i].value:X}" for i in matched)
+        return Resolution(False, error="signatures disagree: " + values)
+    error = vtable_scan_error(sym, matched)
+    return Resolution(False, error=error) if error else results[matched[0]]
+
+
+def vtable_scan_error(sym: Symbol, matched: list[int]) -> str:
+    """Check agreeing scan hits only. Slot positions can all shift together (PF-168).
+    Keep in sync with detail::VtableEvidence in cdal.hpp."""
+    if sym.kind != "vtable":
+        return ""
+    slots = False
+    for i in matched:
+        sig = sym.signatures[i]
+        ops = parse_ops(sig.ops)
+        if _uses_find_ptr(ops):
+            slots = True  # includes the old first slot and chained lookups
+        elif sig.index is None:
+            if is_rtti(sig.pattern) and not ops:
+                return ""
+            # An expect after rip only checks bytes. Arithmetic after rip can
+            # itself assume a slot number, so it cannot confirm the start.
+            last = next((o.kind for o in reversed(ops) if o.kind != "expect"), None)
+            if last == "rip":
+                return ""
+    return "vtable find_ptr needs an agreeing RTTI or direct RIP reference" if slots else ""
 
 
 @dataclass

@@ -47,15 +47,13 @@ def resolve_symbol(sym: sourcedb.Symbol, img: pe.Image, funcs, allow_hooked: boo
     if results is None:
         results = [resolve_signature(img, g.pattern, parse_ops(g.ops), g.index, allow_hooked=allow_hooked)
                    for g in sym.signatures]
-    good = [r for r in results if r.ok]
-    agree = len({r.value for r in good}) <= 1
-    misplaced = audit.misplaced(img, funcs, sym.kind, good[0].value) if good and agree else None
-    if good and agree and not misplaced:
-        return good[0].value, "", results
-    why = f"0x{good[0].value:X} {misplaced}" if misplaced else \
-        "signatures disagree: " + ", ".join(f"0x{r.value:X}" for r in good) if good else \
-        "; ".join(f"sig {i}: {r.error} ({r.matches} matches)" for i, r in enumerate(results)) or "no signatures"
-    return None, why, results
+    hit = sourcedb.scan_agreement(sym, results)
+    if not hit.ok:
+        return None, hit.error, results
+    misplaced = audit.misplaced(img, funcs, sym.kind, hit.value)
+    if misplaced:
+        return None, f"0x{hit.value:X} {misplaced}", results
+    return hit.value, "", results
 
 
 def resolve_all(db: sourcedb.SourceDB, img: pe.Image, ids=None, allow_hooked: bool = True, funcs=None,

@@ -730,6 +730,8 @@ def resolved_firmly(sym, value: int, match_meta: dict | None) -> bool:
     if not agree or len(agree) != len(m["values"]):
         return False
     agree = [i for i in agree if not _supplemental(sym.signatures[i])]
+    if sourcedb.vtable_scan_error(sym, agree):
+        return False
     if len({sym.signatures[i].pattern for i in agree}) >= 2:
         return True
     for i in agree:
@@ -851,7 +853,8 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
                        prev_img: pe.Image, match_meta: dict, build: str | None = None,
                        prev_match_meta: dict | None = None, views: tuple | None = None,
                        shared=None, tier0: set[str] | None = None) -> list[Finding]:
-    """Two ways a value can be wrong although every check of where it lands passes (PF-012, PF-072):
+    """A value can be wrong although every check of where it lands passes (PF-012, PF-072, PF-168).
+    A vtable confirmed only by slot positions needs review even when the slots agree. Other checks:
 
     1. Every signature that agrees on it is an `rtti ... ptr` slot signature, and that class's vtable changed size
        since the previous build: the slot may hold another function now (5168 on 1.0.0.3840 landed on a shared
@@ -909,11 +912,13 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
             continue
         v = values[sid]
         agree = _agreeing(sym, m, v)
+        error = sourcedb.vtable_scan_error(sym, agree)
+        why = [error] if error else []
         proof = sym.game_code or {}
         if build in proof.get("checked_builds", []) and proof.get("signature") not in agree:
             pv = prev.values.get(sid)
             out.append(Finding(sid, sym.name, sym.kind, pv.value if pv else None, v,
-                               [f"game_code.signature does not reproduce the value on its checked build {build}"]))
+                               why + [f"game_code.signature does not reproduce the value on its checked build {build}"]))
             continue
         # Two offsets into one registration loop can move together to a different
         # class. A previous named proof is stronger evidence than the count.
@@ -925,12 +930,12 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
             if (pv is not None and pm is not None and _current_recipes(sym, pm)
                     and index in _agreeing(sym, pm, pv.value)):
                 out.append(Finding(sid, sym.name, sym.kind, pv.value, v,
-                                   ["lost the named game-code proof and only byte patterns agree"]))
+                                   why + ["lost the named game-code proof and only byte patterns agree"]))
                 continue
         backup_only = len(agree) == 1 and _supplemental(sym.signatures[agree[0]])
         if not agree or (sym.kind == "offset" and not backup_only):
             continue
-        why, cleared = [], []
+        cleared = []
         data_check = None
         # a slot signature that checks the slot function's own bytes (`expect` after its `ptr`) corroborates itself
         classes = {None if _guarded(sym.signatures[i]) else _slot_signature(sym.signatures[i]) for i in agree}

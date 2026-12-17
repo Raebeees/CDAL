@@ -302,7 +302,7 @@ Players install CDAL once: the `CDAL/` folder, plus `cdal.dll` if any plugin use
 | Your mod uses | Say |
 |---|---|
 | a site pack recipe with [read store32](../reference/FORMAT.md#store-displacement) | requires CDAL 0.9.2 |
-| a site pack recipe with `find_ptr` ([FORMAT.md](../reference/FORMAT.md#pointer-lookup-op-find_ptr)) | requires CDAL 0.9 |
+| a site pack recipe with `find_ptr` ([vtable restrictions](../reference/FORMAT.md#pointer-lookup-op-find_ptr)) | requires CDAL 0.9 |
 | direct C calls to `cdal_build_flags` or `cdal_set_crash_context`, or a pack recipe with `func_start` or `find_in_func` ([FORMAT.md](../reference/FORMAT.md#function-ops-func_start-find_in_func)) | requires CDAL 0.8 |
 | `cdal_build_supports` / `cdal::Library::build_supports`, or a site pack recipe with `read sub32` ([FORMAT.md](../reference/FORMAT.md)) | requires CDAL 0.7 |
 | `cdal::hooks::read_original` / `cdal_read_original` | requires CDAL 0.6 |

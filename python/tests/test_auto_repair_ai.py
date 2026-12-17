@@ -33,6 +33,15 @@ def load_runner():
 ar = load_runner()
 
 
+def test_wave_two_keeps_raw_slot_hits_only_as_evidence(tmp_path, fixture_exe):
+    root = tmp_path / "db"
+    fixture.write_source_db(root)
+    report = ar.resolve_values(root, fixture_exe, None)
+    assert report["meta"]["ids"]["24"]["values"] == {"0": "0x2548"}
+    assert "24" not in report["values"]
+    assert report["values"]["25"] == "0x1200"  # function, not a vtable
+
+
 # --- Queue and batches (no images needed) -------------------------------------------------------------------
 
 def mini_db(tmp_path, quarantined, values=None, prev_values=None, names=None):

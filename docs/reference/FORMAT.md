@@ -208,6 +208,10 @@ A `cdal.dll` before 0.8 rejects a recipe with either op, so that signature gives
 
 It fails closed when no matching pointer or more than one is found, with `"find_ptr: no pointer to the cursor in data sections"` and `"find_ptr: pointer to the cursor is not unique in data sections"`. On a match behind another mod's hook jump, `find_ptr` itself is allowed because it scans data sections and reads zero hooked bytes, though `func_start; find_ptr` stays refused (after `func_start` the cursor offset is unknown). C++ and Python implement it the same way.
 
+**Vtable scans.** A unique pointer locates a slot. Inserting a virtual function can move every slot by the same amount, including the former first slot. When a matching recipe for a `vtable` ID uses `find_ptr` anywhere, the scanner also requires a matching, unindexed signature without `find_ptr` that gives the same address. Use the class's primary RTTI signature with no operations, or a code reference whose last cursor movement is `rip` (trailing `expect` checks are fine). Check that the reference assigns this class's table. An adjustment after `rip` does not qualify. Disagreement still rejects the ID.
+
+Individual hits remain visible in match data even when the ID fails with `vtable find_ptr needs an agreeing RTTI or direct RIP reference`. Exact stored values and other ID kinds keep their usual lookup rules. The binary format is unchanged and older scanners that support `find_ptr` can still accept slot-only results. For those versions, leave the slot route out of distributed packs.
+
 A `cdal.dll` before 0.9 rejects a recipe with `find_ptr`, so that signature gives nothing there and the ID's other signatures still work. `validate` refuses an ID in `db/symbols` whose every signature relies on `find_ptr` (or `func_start` / `find_in_func`); keep a fallback signature without them. Site packs may use `find_ptr`; such a pack needs CDAL 0.9 ([MOD_AUTHORS.md](../guides/MOD_AUTHORS.md#what-to-ship)).
 
 ## Classes (`cdal_tools rtti`, `find_vtable`, `class_name`)

@@ -18,6 +18,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 
+def test_slot_based_vtables_have_a_direct_route():
+    """A slot-only signature set cannot confirm the vtable's start on any build (PF-168)."""
+    from cdal_tools import sourcedb
+
+    for sym in sourcedb.load(REPO / "db").symbols:
+        if not sym.retired and sym.kind == "vtable":
+            error = sourcedb.vtable_scan_error(sym, list(range(len(sym.signatures))))
+            assert not error, f"{sym.id} {sym.name}: {error}"
+
+
 def test_auto_repaired_offsets_leave_the_field_free_to_move():
     """PF-133 also applies to direct byte patterns, including the optional second recipe."""
     from cdal_tools import repair, sourcedb
@@ -53,6 +63,35 @@ def test_named_registrations_select_the_correct_classes():
         assert builds["1.0.0.3999"].values[sid].value == old
         assert builds["1.0.0.4014"].values[sid].value == new
     assert builds["1.0.0.2976"].values[2012].value == 0x7D71A0
+
+
+def test_character_manager_constructor_checks_the_store():
+    """PF-126, PF-168: two constructors share their prefix. Only one initializes the final members."""
+    import struct
+
+    from cdal_tools import fixture, pattern, pe, sourcedb
+
+    sym = sourcedb.load(REPO / "db").by_id()[65]
+    sig = sym.signatures[sym.game_code["signature"]]
+    ops = pattern.parse_ops(sig.ops)
+    raw = bytearray(fixture.build_image())
+    # Extend the fixture's first two .pdata entries to cover both synthetic constructors.
+    for i, (start, target) in enumerate(((0x1100, 0x2100), (0x1200, 0x2548))):
+        struct.pack_into("<I", raw, 0x2704 + i * 12, start + 0xF0)
+        lea = start + 0x13
+        prefix = b"\x48\x8d\x05" + struct.pack("<i", target - lea - 7) + bytes.fromhex(
+            "48 89 03 31 C9 48 89 8B 80 00 00 00 89 8B 88 00 00 00")
+        raw[lea:lea + len(prefix)] = prefix
+    tail = bytes.fromhex(sig.pattern)
+    raw[0x12B0:0x12B0 + len(tail)] = tail
+
+    def scan():
+        return pattern.resolve_signature(pe.map_image(bytes(raw)), sig.pattern, ops, allow_hooked=False)
+
+    hit = scan()
+    assert hit.ok and hit.matches == 1 and hit.value == 0x2548
+    raw[0x1213 + 9] = 0x01  # mov [rcx], rax instead of mov [rbx], rax
+    assert not scan().ok
 
 
 def test_row_key_has_separate_loaders_and_an_older_runtime_route():

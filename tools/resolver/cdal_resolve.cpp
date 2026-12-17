@@ -9,7 +9,7 @@
 // scans it with prefetch() (one pass for all byte patterns, batch passes for rtti and str signatures) and,
 // unless --allow-hooked, Options::allow_hooked = false: the exe on disk has no other mod's hooks, so a match
 // behind one could only be the wrong place. Every signature's own result is written, and each ID's value when
-// the signatures that match agree; `cdal resolve` then applies its own checks (a value in the wrong kind of
+// all hits agree and any vtable slot has direct support. Python also checks placement (a value in the wrong kind of
 // place) exactly as for its Python scan.
 //
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
@@ -210,15 +210,24 @@ int main(int argc, char** argv) {
                 matched.push_back(k);
                 values.insert(results[k].value);
             }
-        const bool ok = !matched.empty() && values.size() == 1;
+        bool ok = !matched.empty() && values.size() == 1;
         std::string why;
+        if (ok && e.kind == cdal::Kind::VTable) {
+            cdal::detail::VtableEvidence evidence;
+            const auto sigs = lib.database()->signatures(e);
+            for (const auto k : matched) evidence.add(sigs[k]);
+            if (const auto error = evidence.error()) {
+                ok = false;
+                why = error;
+            }
+        }
         if (results.empty()) {
             why = "no signatures";
-        } else if (!matched.empty() && !ok) {
+        } else if (values.size() > 1) {
             why = "signatures disagree: ";
             for (std::size_t k = 0; k < matched.size(); ++k)
                 why += (k ? ", " : "") + cdal::detail::hex(results[matched[k]].value);
-        } else if (!ok) {
+        } else if (matched.empty()) {
             for (std::size_t k = 0; k < results.size(); ++k)
                 why += (k ? "; " : "") + std::string("sig ") + std::to_string(k) + ": " + results[k].error + " (" +
                        std::to_string(results[k].matches) + " matches)";

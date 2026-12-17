@@ -2168,6 +2168,34 @@ struct SignatureRef {
     std::int32_t index = -1;
 };
 
+namespace detail {
+// A slot insertion can shift every find_ptr result by the same amount, even
+// the old slot zero. Only consider signatures that actually matched the same
+// address. See sourcedb.vtable_scan_error and PF-168.
+struct VtableEvidence {
+    bool slot = false;
+    bool direct = false;
+
+    void add(const SignatureRef& sig) {
+        const auto recipe = Recipe::parse(sig.recipe);
+        if (!recipe) return;
+        const auto& ops = recipe->ops();
+        if (std::any_of(ops.begin(), ops.end(), [](const Op& op) { return op.type == Op::Type::FindPtr; })) {
+            slot = true;
+        } else if (sig.index < 0) {
+            const auto last = std::find_if(ops.rbegin(), ops.rend(),
+                                           [](const Op& op) { return op.type != Op::Type::Expect; });
+            if ((is_rtti(sig.pattern) && ops.empty()) || (last != ops.rend() && last->type == Op::Type::Rip))
+                direct = true;
+        }
+    }
+
+    const char* error() const {
+        return slot && !direct ? "vtable find_ptr needs an agreeing RTTI or direct RIP reference" : nullptr;
+    }
+};
+}  // namespace detail
+
 struct EntryView {
     std::uint32_t id = 0;
     Kind kind = Kind::Unknown;
@@ -3110,6 +3138,7 @@ private:
             r.error = "no value for this game build and no signature";
         } else {
             r.error = "no signature matched";
+            detail::VtableEvidence evidence;
             for (const auto& s : db_->signatures(e)) {
                 Resolution res;
                 if (detail::is_rtti(s.pattern)) {
@@ -3192,6 +3221,7 @@ private:
                         r.error = "signatures disagree: " + detail::hex(r.value) + ", " + detail::hex(res.value);
                         break;
                     }
+                    if (e.kind == Kind::VTable) evidence.add(s);
                     if (!r.ok) {
                         r.ok = true;
                         r.status = Status::Scanned;
@@ -3207,6 +3237,12 @@ private:
                     r.hooked = res.hooked;
                     r.error = res.ok ? "recipe result does not fit entry kind" : res.error;
                 }
+            }
+            if (r.ok && evidence.error()) {
+                r.ok = false;
+                r.status = Status::Missing;
+                r.value = 0;
+                r.error = evidence.error();
             }
             remember(r);
         }
@@ -3238,7 +3274,8 @@ private:
         const auto dir = directory_ / "cache";
         cache_path_ = dir / name;
         // Version 1 could remember a false unique match after filtering a patch from a capped scan.
-        cache_header_ = "cdal-scan-cache 2 " + detail::hex(image_.timestamp()) + " " +
+        // Version 2 could accept a vtable from shifted slot pointers alone.
+        cache_header_ = "cdal-scan-cache 3 " + detail::hex(image_.timestamp()) + " " +
                         detail::hex(image_.size_of_image()) + " " + detail::hex(hash);
         // Files for this executable and an older database: their results may be stale.
         for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();

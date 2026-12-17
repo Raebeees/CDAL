@@ -89,6 +89,13 @@ int main(int argc, char** argv) {
     CHECK(doc.find("\"name\": \"Test::Direct\", \"kind\": \"function\", \"ok\": true, \"value\": \"0x1300\"") !=
           std::string::npos);
     CHECK(doc.find("\"name\": \"Test::Missing\", \"kind\": \"function\", \"ok\": false") != std::string::npos);
+    const fs::path safety = work / "safety.json";
+    CHECK(run(q(exe) + " " + q(image) + " " + q(fixture / "checks/scan/cdal-signatures.cdal") +
+              " -o " + q(safety)) == 0);
+    const auto safety_doc = slurp(safety);
+    CHECK(safety_doc.find("\"Check::SlotsOnly\", \"kind\": \"vtable\", \"ok\": false, \"error\": "
+                          "\"vtable find_ptr needs an agreeing RTTI or direct RIP reference\"") != std::string::npos);
+    CHECK(safety_doc.find("\"Check::WithRTTI\", \"kind\": \"vtable\", \"ok\": true") != std::string::npos);
     CHECK(slurp(work / "progress.json").find("\"phase\": \"done\"") != std::string::npos);
     {
         std::ofstream bad(work / "truncated.exe", std::ios::binary);

@@ -144,6 +144,8 @@ Typical reasons in `missing`: `no value for this game build` (the database has n
 
 For a dword store with an implicit zero field offset, [read store32](../reference/FORMAT.md#store-displacement) decodes the instruction. It needs a scanner that supports this operation.
 
+A [vtable scan using `find_ptr`](../reference/FORMAT.md#pointer-lookup-op-find_ptr) can fail even when several raw slots agree. Check the ID result before using it. Stored exact-build values bypass the scan.
+
 Recipes (`cdal::Recipe::parse`) take the ops in [FORMAT.md](../reference/FORMAT.md); `func_start` and `find_in_func <pattern>` (CDAL 0.8) find a place through the function around the cursor as `.pdata` lists it, and `find_ptr` (CDAL 0.9) finds the one 8-aligned 64-bit pointer to the cursor in readable data sections, each failing closed with the reason in `Resolution::error`. `cdal::Image::pdata_rva()` and `pdata_count()` give the exception directory. A `cdal.dll` older than the op rejects such a recipe, so keep a signature without it in a pack that must run on older ones.
 
 ## Site packs: `cdal::Pack` (CDAL 0.4)

@@ -159,6 +159,35 @@ static void test_safety_checks(const fs::path& dir) {
             CHECK(!withheld.ok && withheld.matches == 0);
             CHECK(withheld.error == "no value for this game build and no signature");
             CHECK(!lib.build_supports(6));
+            CHECK(lib.lookup(7).ok && lib.lookup(7).value == 0x2548);
+            CHECK(!lib.lookup(8).ok);  // plain missing still scans and needs direct evidence
+        }
+    }
+    const auto why = "vtable find_ptr needs an agreeing RTTI or direct RIP reference";
+    for (bool shifted : {false, true}) {
+        // Point the writer at Base. Insert a new first slot, moving both old slots by eight bytes.
+        const std::int32_t disp = 0x2548 - 0x1507;
+        std::memcpy(img.data() + 0x1503, &disp, sizeof disp);
+        if (shifted) {
+            std::memmove(img.data() + 0x2550, img.data() + 0x2548, 16);
+            std::memcpy(img.data() + 0x2548, img.data() + 0x2348, 8);
+        }
+        cdal::Options opt;
+        opt.directory = dir / "checks" / "scan";
+        opt.module_base = img.data();
+        opt.module_size = img.size();
+        cdal::Library lib;
+        CHECK(lib.init(opt));
+        lib.prefetch();
+        const auto hits = lib.resolve_signatures(7);
+        CHECK(hits.size() == 2 && hits[0].ok && hits[1].ok && hits[0].value == hits[1].value &&
+              hits[0].value == (shifted ? 0x2550u : 0x2548u));
+        const auto slots = lib.lookup(7);
+        CHECK(!slots.ok && slots.value == 0 && slots.error == why);
+        for (auto id : {8u, 9u}) {
+            const auto checked = lib.lookup(id);
+            if (shifted) CHECK(!checked.ok && checked.error.find("signatures disagree") != std::string::npos);
+            else CHECK(checked.ok && checked.value == 0x2548);
         }
     }
 }
@@ -1144,11 +1173,12 @@ static void test_scan_cache(const fs::path& dir) {
         for (const auto& [id, want] : expected) CHECK(lib.lookup(id).ok == want.has_value());
         const auto lines = read_lines(first_file);
         CHECK(lines.size() == expected.size() + 1);
-        CHECK(!lines.empty() && lines[0].rfind("cdal-scan-cache 2 0x6A1B2C3D ", 0) == 0);
+        CHECK(!lines.empty() && lines[0].rfind("cdal-scan-cache 3 0x6A1B2C3D ", 0) == 0);
     }
-    {   // Even valid lines from a version 1 scan may contain false unique results.
+    for (const auto old : {"cdal-scan-cache 1", "cdal-scan-cache 2"}) {
+        // Old scans could remember false unique results or shifted vtable starts.
         auto lines = read_lines(first_file);
-        lines.front().replace(0, std::strlen("cdal-scan-cache 2"), "cdal-scan-cache 1");
+        lines.front().replace(0, std::strlen("cdal-scan-cache 3"), old);
         std::ofstream f(first_file, std::ios::binary | std::ios::trunc);
         for (const auto& line : lines) f << line << '\n';
         f.close();
@@ -1217,7 +1247,7 @@ static void test_scan_cache(const fs::path& dir) {
         CHECK(lib.cached() == 0);
         CHECK(lib.lookup(2).ok);
         const auto lines = read_lines(file);
-        CHECK(lines.size() == 2 && lines[0].rfind("cdal-scan-cache 2 ", 0) == 0);
+        CHECK(lines.size() == 2 && lines[0].rfind("cdal-scan-cache 3 ", 0) == 0);
     }
     std::error_code ec;
     fs::remove_all(work, ec);

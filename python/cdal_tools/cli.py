@@ -317,7 +317,7 @@ def cmd_resolve(args) -> int:
     failures = 0
     import time
 
-    from . import native, scan
+    from . import native, repair, scan
 
     syms = [s for s in sorted(db.symbols, key=lambda s: s.id) if not s.retired]
     # Every signature on its own: with cdal-resolve when it is built (native.py), else the Python scanner.
@@ -337,30 +337,23 @@ def cmd_resolve(args) -> int:
                 failed[s.id] = "no signatures"
                 print(f"  FAIL  {s.id:>6} {s.name:<48} no signatures")
             continue
-        results = by_id[s.id]
-        good = [r for r in results if r.ok]
-        agree = len({r.value for r in good}) <= 1
+        value, why, results = repair.resolve_symbol(s, img, funcs, results=by_id[s.id])
         if args.match_meta:
             meta_out[str(s.id)] = audit.match_entry(s, results)
-        # A value in the wrong kind of place is wrong whatever the build (a data ID in code): refuse it.
-        misplaced = audit.misplaced(img, funcs, s.kind, good[0].value) if good and agree else None
-        if good and agree and not misplaced:
-            values[s.id] = good[0].value
-            note = "  (behind another mod's hook)" if any(r.hooked for r in good) else ""
-            if prev and s.id in prev.values and prev.values[s.id].value != good[0].value:
+        if value is not None:
+            values[s.id] = value
+            note = "  (behind another mod's hook)" if any(r.ok and r.hooked for r in results) else ""
+            if prev and s.id in prev.values and prev.values[s.id].value != value:
                 note += f"  (was 0x{prev.values[s.id].value:X} in {prev.build})"
             if s.game_code and isinstance(s.game_code.get("signature"), int) \
                     and s.game_code["signature"] < len(results) and not results[s.game_code["signature"]].ok:
                 # Found through another signature, but the one that finds it from the game's code alone broke.
                 game_code_broken.append(s.id)
                 note += "  (game-code signature broke)"
-            print(f"  ok    {s.id:>6} {s.name:<48} 0x{good[0].value:X}{note}")
-            progress.note(s.id, s.name, True, f"0x{good[0].value:X}{note}")
+            print(f"  ok    {s.id:>6} {s.name:<48} 0x{value:X}{note}")
+            progress.note(s.id, s.name, True, f"0x{value:X}{note}")
         else:
             failures += 1
-            why = f"0x{good[0].value:X} {misplaced}" if misplaced else \
-                "signatures disagree: " + ", ".join(f"0x{r.value:X}" for r in good) if good else \
-                "; ".join(f"sig {i}: {r.error} ({r.matches} matches)" for i, r in enumerate(results))
             print(f"  FAIL  {s.id:>6} {s.name:<48} {why}")
             progress.note(s.id, s.name, False, why)
             failed[s.id] = why

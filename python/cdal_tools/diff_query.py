@@ -13,6 +13,7 @@ RVAs, as numbers or "0x..." strings. Commands:
 
   disasm-pair  {"old": RVA, "new": RVA, "count": 24}, or {"sym": ID}: both builds' instructions (the new RVA
                from the new build's value, else the function matching)
+  vtable-evidence  {"sym": ID, "new": RVA} or {"old": RVA, "new": RVA}: inspect nearby table starts
   vtable-diff  {"class": ".?AVName@pa@@"} or a demangled name: each vtable's slots on both builds, aligned
   xrefs-both   {"old": RVA, "new": RVA} or {"sym": ID}: what calls, jumps to, reads or points at it, on both
   strings-both {"text": "...", "limit": 50}: the strings containing it, with the code that uses them, on both
@@ -52,6 +53,7 @@ class Session:
         self.old_img, self.new_img = old_img, new_img
         self.old_build, self.new_build = old_build, new_build
         self.db = db
+        self._vtable_indexes = None
         say = log or (lambda s: None)
         t0 = time.monotonic()
         if shared is None:
@@ -141,6 +143,24 @@ class Session:
             if c.type == name or c.name == name:
                 return c
         return None
+
+    def cmd_vtable_evidence(self, req: dict) -> dict:
+        from . import vtable_evidence as vt
+
+        # Do not use _pair: the proposed address must come from the caller.
+        new = _rva(req["new"])
+        if "sym" in req:
+            sid = int(req["sym"])
+            sym = self.db.by_id().get(sid) if self.db else None
+            old = self._value("old", sid)
+            if not sym or sym.kind != "vtable" or old is None:
+                raise ValueError(f"ID {sid} has no old vtable value")
+        else:
+            old = _rva(req["old"])
+        if self._vtable_indexes is None:
+            self._vtable_indexes = (vt.Index(self.shared.md, self.shared.old_codemap),
+                                    vt.Index(self.shared.md, self.shared.new_codemap))
+        return vt.compare(*self._vtable_indexes, self.shared.matching, old, new)
 
     def cmd_vtable_diff(self, req: dict) -> dict:
         from . import match

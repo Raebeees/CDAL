@@ -28,7 +28,7 @@ from itertools import islice
 from pathlib import Path
 
 from . import binfmt, headergen, pe, sourcedb
-from .pattern import Pattern, header_base, parse_ops, resolve_signature, run_ops, signature_text
+from .pattern import Pattern, header_base, parse_ops, resolve_signature, run_ops, signature_text, uses_find_ptr
 from .request import Functions, _disassembler, _insn_tokens, _wild_ranges, make_signature
 from .rtti import _data_ranges, _read_name
 
@@ -871,7 +871,18 @@ def resolve(db_dir: Path, img: pe.Image) -> ResolveResult:
         g = s.signatures[0]
         ops = parse_ops(g.ops)
         key = signature_text(g.pattern)
-        if key.startswith("rtti "):
+        if s.kind == "vtable" and any(uses_find_ptr(sig.ops) for sig in s.signatures):
+            # A hand-written pack can supply several ways to find a table.
+            # Check every one before recording a value for an exact-build file.
+            results = [resolve_signature(img, sig.pattern, parse_ops(sig.ops), sig.index) for sig in s.signatures]
+            r = sourcedb.scan_agreement(s, results)
+            if r.ok:
+                if funcs is None:
+                    funcs = Functions(img)
+                if funcs.containing(r.value) is not None:
+                    out.failed[s.id] = "vtable lands inside a function"
+                    continue
+        elif key.startswith("rtti "):
             if key not in hits:
                 hits[key] = resolve_signature(img, g.pattern, [])
             r = run_ops(img, hits[key].value, ops) if hits[key].ok else hits[key]
