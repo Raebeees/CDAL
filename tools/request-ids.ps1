@@ -147,6 +147,40 @@ function Write-Journal([string]$bin, $entries) {
     ConvertTo-Json -InputObject @($entries) | Set-Content (Get-Journal $bin) -Encoding UTF8
 }
 
+function Set-AsideCreatedDirs([string]$bin, [string[]]$beforeDirs, [string]$outDir) {
+    $existing = @($beforeDirs | Where-Object { $_ })
+    $keep = @("CDAL", "_cdal_request_aside", "_cdal_lab_aside")
+    $created = @(Get-ChildItem -LiteralPath $bin -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notin $existing -and $_.Name -notin $keep })
+    if (-not $created.Count) { return @() }
+    $destRoot = Join-Path $outDir "bin64-created"
+    New-Item -ItemType Directory -Force -Path $destRoot | Out-Null
+    $moved = @()
+    foreach ($dir in $created) {
+        $dest = Join-Path $destRoot $dir.Name
+        if (Test-Path -LiteralPath $dest) {
+            $n = 2
+            while (Test-Path -LiteralPath ("$dest-$n")) { $n++ }
+            $dest = "$dest-$n"
+        }
+        try {
+            $srcRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($dir.FullName))
+            $dstRoot = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($dest))
+            if ($srcRoot -ieq $dstRoot) {
+                Move-Item -LiteralPath $dir.FullName -Destination $dest
+            } else {
+                Copy-Item -LiteralPath $dir.FullName -Destination $dest -Recurse -Force
+                Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+            }
+            Say "  Set aside folder $($dir.Name) created in bin64 during the run (saved in $dest)."
+            $moved += $dir.Name
+        } catch {
+            Warn "Could not set aside folder $($dir.Name) created in bin64: $($_.Exception.Message)"
+        }
+    }
+    return $moved
+}
+
 function Stop-Game([System.Diagnostics.Process]$p) {
     if ($p.HasExited) { return }
     if ($ForceClose) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(15000) | Out-Null; Say "  The game was force-closed."; Start-Sleep -Seconds 3; return }
@@ -311,6 +345,7 @@ if ($Collect) {
     $plan = @()
     $started = Get-Date
     $before = @(Get-ChildItem $bin -File | ForEach-Object { $_.Name })
+    $beforeDirs = @(Get-ChildItem -LiteralPath $bin -Directory | ForEach-Object { $_.Name })
     try {
         # Put the collector and your files in, and the other .asi mods aside. Journal first, then move.
         $aside = Join-Path $bin "_cdal_request_aside"
@@ -412,6 +447,8 @@ if ($Collect) {
                 Say "  Removed $($left.Name), which $stem wrote during the run."
             }
         }
+        # Folders a mod created inside bin64 during the run (PF-029) are set aside into the run's output folder.
+        Set-AsideCreatedDirs $bin $beforeDirs $Out | Out-Null
     }
 }
 

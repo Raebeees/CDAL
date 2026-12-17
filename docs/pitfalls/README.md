@@ -41,10 +41,10 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-011](#pf-011-ids-that-named-the-wrong-thing) | IDs that named the wrong thing | contract | fixed |
 | [PF-012](#pf-012-vtable-slots-shifted-by-one) | Vtable slots shifted by one | layout | fixed |
 | [PF-013](#pf-013-bsx-held-its-checked-contracts-after-an-item-row-grew) | BSX held its checked contracts after an item row grew | layout | fixed |
-| [PF-014](#pf-014-bsx-stays-off-on-205) | BSX stays off on 2.05 | contract | investigating |
+| [PF-014](#pf-014-bsx-stays-off-on-205) | BSX stays off on 2.05 | contract | fixed |
 | [PF-015](#pf-015-the-game-hung-at-start-after-a-windows-update) | The game hung at start after a Windows update | hook | fixed |
 | [PF-016](#pf-016-two-mods-hook-the-frame-timer-without-cdal) | Two mods hook the frame timer without CDAL | other mod | workaround |
-| [PF-017](#pf-017-a-hang-blamed-on-fastload-came-from-another-mod) | A hang blamed on FastLoad came from another mod | other mod | not fixable yet |
+| [PF-017](#pf-017-a-hang-blamed-on-fastload-came-from-another-mod) | A hang blamed on FastLoad came from another mod | other mod | workaround |
 | [PF-018](#pf-018-cdal-hooks-on-a-function-another-mod-already-detours) | CDAL hooks on a function another mod already detours | hook | workaround |
 | [PF-019](#pf-019-the-sdks-studio-command-line-closed-at-once-when-double-clicked) | The SDK's Studio command line closed at once when double-clicked | tool | fixed |
 | [PF-020](#pf-020-patch-day-didnt-run-or-ran-twice) | Patch day didn't run, or ran twice | process | fixed |
@@ -55,8 +55,8 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-025](#pf-025-a-second-game-start-filed-the-running-session-as-ended) | A second game start filed the running session as ended | tool | fixed |
 | [PF-026](#pf-026-hang-notes-on-every-start-of-a-slow-pc) | Hang notes on every start of a slow PC | tool | fixed |
 | [PF-027](#pf-027-outside-hook-notes-name-win32udll) | Outside-hook notes name win32u.dll | hook | fixed |
-| [PF-028](#pf-028-a-mod-crashes-the-games-crash-reporter-because-it-runs-there-too) | A mod crashes the game's crash reporter because it runs there too | other mod | open |
-| [PF-029](#pf-029-a-mod-makes-its-own-folder-in-bin64-and-the-lab-left-it-behind) | A mod makes its own folder in bin64, and the lab left it behind | tool | open |
+| [PF-028](#pf-028-a-mod-crashes-the-games-crash-reporter-because-it-runs-there-too) | A mod crashes the game's crash reporter because it runs there too | other mod | workaround |
+| [PF-029](#pf-029-a-mod-makes-its-own-folder-in-bin64-and-the-lab-left-it-behind) | A mod makes its own folder in bin64, and the lab left it behind | tool | fixed |
 | [PF-030](#pf-030-four-205-values-were-a-neighbouring-function-and-one-repair-left-a-mods-site) | Four 2.05 values were a neighbouring function, and one repair left a mod's site | value | fixed |
 | [PF-031](#pf-031-game-build-1003732-broke-29-signatures-one-landed-on-a-shared-stub-and-one-function-changed-meaning) | Game build 1.0.0.3732 broke 29 signatures, one landed on a shared stub, and one function changed meaning | value | fixed |
 | [PF-032](#pf-032-three-authors-asked-to-be-left-out-of-cdal) | Three authors asked to be left out of CDAL | process | fixed |
@@ -381,14 +381,14 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 
 ### PF-014: BSX stays off on 2.05
 
-- **Status:** investigating
+- **Status:** fixed
 - **Kind:** contract
 - **Reported:** 2026-11-13, on patch day for 2.05.
 - **Builds:** 1.0.0.3663 (2.05), 1.0.0.3732
 - **IDs:** 180, 246, 247, 248, 450, 451, 765, 767, 768, 770, 775, 776, 777, 5689, 5690
 - **What broke:** BSX's contracts on 2.05 are not checked yet (Lua definition tables also changed shape), so 13 BSX-required IDs are held without a value and BSX's game features stay off. CDAL itself works.
 - **Root cause:** A game change, and the rule that BSX only runs on contracts checked for that build.
-- **Fix or workaround:** CDAL's data first shipped with these IDs held off. On 2026-11-20 every value was stored on 1.0.0.3663 (from the two runs of 2026-11-18 below) and on 1.0.0.3732 (two more agreeing runs, with new signatures for 180, 246, 247, 767, 768 and 770 that also give the 3576 values), and the hold was replaced by a per-build gate: BSX turns on no game event on a build whose file lacks `bsx_checked` ([BSX on a new build](../maintainers/MAINTAINING.md#bsx-on-a-new-build), [PF-036](#pf-036-a-bsx-hold-did-not-carry-over-to-the-next-game-build)). 451 is `changed-meaning` on both 2.05 builds; the new IDs 5689 `DefinitionTable::RowEntries` (+0x20) and 5690 `DefinitionEntry::Row` (+0x08) describe the 2.05 tables, and BSX Lua's reader uses them when 451 has no value, so scripts that list 451 keep working. Still needed: the in-game session per `bsx/STATUS.md`, then `bsx_checked` in each 2.05 build file. Earlier record: on 2026-11-18 two independent offline runs compared all 13 on 1.0.0.3663 with 1.0.0.3576 and gave the same result for each: 180 is at 0x8825B0, 246 at 0x71C37F0 and 247 at 0x8830BB; the offsets moved (248 to +0x24C, 776 to +0x1A8, 777 to +0x370, 450 to +0x28); the constants were renumbered (775 is 0x19, 765 is 0xB40, 767 is 0xB80, 768 is 0x8EC); 770 is at 0x6F3E1C0 with kind 0x838. A second pair of runs on the tables' readers gave the 2.05 reader the same shape twice: the u32 count at manager +0x28 bounds the ordinal, the directory pointer is at manager +0x20, an entry is 0x18 bytes, the row pointer is at entry +0x08, and the ordinal still indexes the directory directly. The row offsets 452 to 457 keep their values. On 1.0.0.3732 (2026-11-20) 180 is at 0x882CD0, 246 at 0x71C9930, 247 at 0x8837DB and 770 at 0x6F441C0 (proved by the `TrocTrUseItemReserveSlotReq` vtable its static initializer stores there); the offsets and constants are as on 3663.
+- **Fix or workaround:** CDAL's data first shipped with these IDs held off. On 2026-11-20 every value was stored on 1.0.0.3663 (from the two runs of 2026-11-18 below) and on 1.0.0.3732 (two more agreeing runs, with new signatures for 180, 246, 247, 767, 768 and 770 that also give the 3576 values), and the hold was replaced by a per-build gate: BSX turns on no game event on a build whose file lacks `bsx_checked` ([BSX on a new build](../maintainers/MAINTAINING.md#bsx-on-a-new-build), [PF-036](#pf-036-a-bsx-hold-did-not-carry-over-to-the-next-game-build)). 451 is `changed-meaning` on both 2.05 builds; the new IDs 5689 `DefinitionTable::RowEntries` (+0x20) and 5690 `DefinitionEntry::Row` (+0x08) describe the 2.05 tables, and BSX Lua's reader uses them when 451 has no value, so scripts that list 451 keep working. On 2026-12-11 (#654), both `db/builds/1.0.0.3663.json` and `db/builds/1.0.0.3732.json` (alongside `1.0.0.3840`) recorded `bsx_checked` from the automated and hand-played sessions logged in `bsx/STATUS.md`, with zero held or quarantined BSX IDs remaining. Earlier record: on 2026-11-18 two independent offline runs compared all 13 on 1.0.0.3663 with 1.0.0.3576 and gave the same result for each: 180 is at 0x8825B0, 246 at 0x71C37F0 and 247 at 0x8830BB; the offsets moved (248 to +0x24C, 776 to +0x1A8, 777 to +0x370, 450 to +0x28); the constants were renumbered (775 is 0x19, 765 is 0xB40, 767 is 0xB80, 768 is 0x8EC); 770 is at 0x6F3E1C0 with kind 0x838. A second pair of runs on the tables' readers gave the 2.05 reader the same shape twice: the u32 count at manager +0x28 bounds the ordinal, the directory pointer is at manager +0x20, an entry is 0x18 bytes, the row pointer is at entry +0x08, and the ordinal still indexes the directory directly. The row offsets 452 to 457 keep their values. On 1.0.0.3732 (2026-11-20) 180 is at 0x882CD0, 246 at 0x71C9930, 247 at 0x8837DB and 770 at 0x6F441C0 (proved by the `TrocTrUseItemReserveSlotReq` vtable its static initializer stores there); the offsets and constants are as on 3663.
 - **Check that catches it now:** the BSX gate (`bsx_checked`, flags bit 3 in the compiled data), `test_build_gates.py`, and the `### BSX` section of the patch-day report, which runs `lua-bytes` on every Lua example.
 - **Lessons:** Ship the data, hold the feature: never let one part's unchecked contract hold back everyone's addresses.
 
@@ -420,14 +420,14 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 
 ### PF-017: A hang blamed on FastLoad came from another mod
 
-- **Status:** not fixable yet
+- **Status:** workaround
 - **Kind:** other mod
 - **Reported:** 2026-11-07, as a FastLoad clash with Ambient Sounds Control.
 - **Builds:** 1.0.0.3576
 - **IDs:** none
 - **What broke:** The game hung at the splash with Ambient Sounds Control 1.0.38 or later and FastLoad. It hangs the same way with a FastLoad that does nothing, and without FastLoad: the newer versions' D3D12 panel spins in a start-up present loop.
 - **Root cause:** In the other mod, not in CDAL or FastLoad.
-- **Fix or workaround:** Use version 1.0.34 of that mod until its author fixes it. CDAL can't fix it.
+- **Fix or workaround:** Use version 1.0.34 or a later fixed build of that mod (newer builds reached the world in 1.0.0.3663 and 1.0.0.3732 lab runs). CDAL can't fix bugs inside another mod.
 - **Check that catches it now:** the lesson is a test order. A hang note (`CDAL\hang-*.txt`, from the hang watchdog) should name the mod on the stuck thread's stack and say whether it spins; not yet checked in game for this case, which is one of the in-game steps in [Testing hang notes in game](../maintainers/MAINTAINING.md#testing-hang-notes-in-game).
 - **Lessons:** Before blaming a mod, test with a build of it that does nothing, then without it, and read the splash window as a splash, not a title screen.
 
@@ -563,28 +563,28 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 
 ### PF-028: A mod crashes the game's crash reporter because it runs there too
 
-- **Status:** open
+- **Status:** workaround
 - **Kind:** other mod
 - **Reported:** 2026-11-17, by the Laptop lab (Windows Error Reporting).
 - **Builds:** 1.0.0.3663
 - **IDs:** none
 - **What broke:** `crashpad_handler.exe` crashed with an access violation in `SuperAxiomForce.asi` (0xc0000005 at offset 0x2253) while a 30-mod lab batch ran. The game kept running.
 - **Root cause:** In the other mod: the ASI loader also loads every `.asi` into `crashpad_handler.exe`, and this mod doesn't check which process it is in.
-- **Fix or workaround:** The game is not affected, but its crash reports may be lost while it happens. The mod's author needs a process check ([PORTING.md](../agents/PORTING.md) step 3).
-- **Check that catches it now:** none in CDAL; crashpad isn't the game, so CDAL can't see it.
+- **Fix or workaround:** The game is not affected, but its crash reports may be lost while it happens. The mod's author needs a process check ([PORTING.md](../agents/PORTING.md) step 3). `tools/mod-lab.ps1` now checks Windows Application Error events for `crashpad_handler.exe` after each run (recording `crashpad_crashes` and a note in `run.json`), and `tools/cdal-diagnostics.ps1` records `crashpad_crash_events` and flags faulting mod DLLs/ASIs in `summary.md` (`Things to look at`).
+- **Check that catches it now:** `cdal-studio check` and `port-scan` flag missing `in_game_process()` checks on CDAL ports; `tools/mod-lab.ps1` and `tools/cdal-diagnostics.ps1` detect `crashpad_handler.exe` crashes in the Windows Application log (covered by `tests/powershell/lab-cleanup.Tests.ps1` and `tests/powershell/diagnostics.Tests.ps1`).
 - **Lessons:** AGENTS.md rule 2 matters for third-party mods too; check Windows' error log for crashpad in lab runs.
 
 ### PF-029: A mod makes its own folder in bin64, and the lab left it behind
 
-- **Status:** open
+- **Status:** fixed
 - **Kind:** tool
 - **Reported:** 2026-11-18, by the Laptop lab (report tool 1.1).
 - **Builds:** 1.0.0.3663
 - **IDs:** none
 - **What broke:** KC- Gilded Compass 1.2.2 creates `bin64\KC - Gilded Compass\` at run time and loads its `Gilded Compass Core.asi` from there itself (its log: "Gilded Compass core loaded from the KC - Gilded Compass folder"). After the lab run the folder stayed in bin64, and the report tool listed the core as a mod.
 - **Root cause:** `request-ids.ps1` undoes only the files it placed (its journal), not folders a mod creates during the run.
-- **Fix or workaround:** Remove the folder by hand. The lab should list bin64's folders before a run and set new ones aside after it.
-- **Check that catches it now:** none.
+- **Fix or workaround:** `tools/request-ids.ps1` now snapshots top-level directories in `bin64` before the run and moves any newly created directories (excluding `CDAL`, `_cdal_request_aside`, and `_cdal_lab_aside`, with cross-volume copy+remove fallback) into `<Out>\bin64-created\` in its `finally` cleanup. `tools/mod-lab.ps1` harvests `.log` and `.txt` files from `bin64-created` into `modlogs\`, notes the folder names in `run.json`, and removes the temporary copy so batch runs do not duplicate mod binaries across lab folders.
+- **Check that catches it now:** `tests/powershell/lab-cleanup.Tests.ps1` verifies that folders created inside `bin64` during a run are moved out of `bin64` and that logs written inside them are still captured into `modlogs\`.
 - **Lessons:** A lab run must leave bin64 as it found it, including what the mod itself wrote.
 
 ### PF-030: Four 2.05 values were a neighbouring function, and one repair left a mod's site
@@ -1159,12 +1159,12 @@ Offline follow-up on 2026-12-12 showed that late registration could restore `.pr
 - **Status:** investigating
 - **Kind:** hook
 - **Reported:** 2026-11-25, during a manual playtest on 1.0.0.3732 with `BSX` + `BSX.Lua` active.
-- **Builds:** 1.0.0.3732, 1.0.0.3840 (worked on 1.0.0.3460)
+- **Builds:** 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 (worked on 1.0.0.3460)
 - **IDs:** 34, 35, 187, 188, 5760, 6139
 - **What broke:** Manually unequipping and re-equipping gear from the in-game inventory screen succeeded in-game, and `game.equipment_snapshot()` + `game.equipment.unequip` / `equip` worked on 1.0.0.3732, yet all four event streams (`EQUIP`, `UNEQUIP`, `EQUIP_APPLIED`, `UNEQUIP_APPLIED`) stayed at 0 events in Lua callbacks.
 - **Root cause:** Offline disassembly on 1.0.0.3840 confirmed that `TrocTrEquipItemAck::Receive` (`5760`) calls `ClientEquipSlotActorComponent::EquipAck` (`6139`), which reconciles `[component+0xA0]` slot storage directly via the slot-copy helper (`AckSlotCopy`) instead of calling `CommonEquipSlotActorComponent::InsertSlot` (`187`), whose sole direct caller is slot 13's helper (`0x23C3750`).
-- **Fix or workaround:** `bsx/src/completion.cpp` now also hooks `ClientEquipSlotActorComponent::EquipAck` (`6139`) and runs `CompletionState::apply_slot_diff` across `[storage]` before/after the ack (skipping tags already handled by `187`/`188` inside the same call). Automated lab testing on `1.0.0.3840` (`2026-11-28`) verified clean hook installation (`exe+0xB0D000`) with `0` crashes and `0` errors; a manual UI inventory equip/unequip trace on `1.0.0.3840` remains pending before marking fixed. Meanwhile polling `game.equipment_snapshot()` remains a safe fallback on older builds without `6139`.
-- **Check that catches it now:** `bsx_completion_tests` (`bsx/tests/test_completion.cpp` `apply_slot_diff` batch reconciliation test) plus pending live `1.0.0.3840` inventory trace.
+- **Fix or workaround:** `bsx/src/completion.cpp` now also hooks `ClientEquipSlotActorComponent::EquipAck` (`6139`) and runs `CompletionState::apply_slot_diff` across `[storage]` before/after the ack (skipping tags already handled by `187`/`188` inside the same call). Automated lab testing on `1.0.0.3840` (`2026-11-28`) verified clean hook installation (`exe+0xB0D000`), and hand-played verification on `1.0.0.3999` (`2026-12-10`, `bsx/STATUS.md`) confirmed live `UNEQUIP_APPLIED` (`tag=22`) and `EQUIP_APPLIED` (`tag=0`) delivery (`smoke` passed 12/12 checks). Request-side `EQUIP` / `UNEQUIP` (`34` / `35`) still recorded `0` on manual UI equip/unequip on `1.0.0.3850` (`2026-11-30`) and remain under investigation for manual inventory UI callers; use `EQUIP_APPLIED` / `UNEQUIP_APPLIED` (or poll `game.equipment_snapshot()` on older builds without `6139`).
+- **Check that catches it now:** `bsx_completion_tests` (`bsx/tests/test_completion.cpp` `apply_slot_diff` batch reconciliation test) and the live `1.0.0.3999` `smoke` pass for `EQUIP_APPLIED` / `UNEQUIP_APPLIED`; manual UI request-path trace for `EQUIP` / `UNEQUIP` (`34` / `35`) remains pending.
 - **Lessons:** Confirming that programmatic `game.equipment` calls work does not prove manual UI interactions still hit the same hooked request/slot paths across 2.05 patches.
 
 ### PF-072: Game build 1.0.0.3840 broke 869 signatures and grew vtables under slot signatures

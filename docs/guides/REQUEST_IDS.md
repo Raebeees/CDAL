@@ -41,7 +41,7 @@ Then it checks each address against CDAL (a pattern whose matches all load one a
    2. Use every feature of your mod at least once. Some mods place a hook only the first time a feature is used, so this is how the tool sees them all. The window shows how many places it has found so far.
    3. Close the game the normal way, or press Enter in the PowerShell window. After Enter the tool asks the game to close and says whether it did; a game that hasn't closed after 30 s is stopped.
 
-   Afterwards it puts your other mods back and removes the collector, even if something went wrong (if the PC crashed, the next run puts them back first).
+   Afterwards it puts your other mods back, removes the collector, and moves any new folders your mod created in `bin64` into the output folder (`bin64-created\`), even if something went wrong (if the PC crashed, the next run puts set-aside files back first).
 7. **Read the result.** It prints one line per address: `have` with the ID that covers it, or `NEW` for one CDAL doesn't have yet.
 8. **Describe the new addresses.** For each `NEW` line it asks what the game does there and what your mod does with it, in a few words, for example "applies fall damage; I scale it". Press Enter to skip one.
 9. **File the request.**

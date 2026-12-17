@@ -845,20 +845,46 @@ try {
     # ---- 6. Crashes ----------------------------------------------------------------------------
     Step 6 "Looking for recent crashes of the game"
     $crashes = @()
+    $crashpadCrashes = @()
     try {
-        $events = Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = @("Application Error", "Application Hang", "Windows Error Reporting"); StartTime = (Get-Date).AddDays(-14) } -ErrorAction Stop |
-            Where-Object { $_.Message -match "(?i)CrimsonDesert\.exe" } | Select-Object -First 15
-        foreach ($e in $events) {
+        $allEvents = @(Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = @("Application Error", "Application Hang", "Windows Error Reporting"); StartTime = (Get-Date).AddDays(-14) } -ErrorAction Stop)
+        foreach ($e in ($allEvents | Where-Object { $_.Message -match "(?i)CrimsonDesert\.exe" } | Select-Object -First 15)) {
             $crashes += [ordered]@{ time = $e.TimeCreated.ToString("yyyy-MM-dd HH:mm:ss"); source = $e.ProviderName; id = $e.Id; message = (Protect-Text $e.Message) }
+        }
+        $binPrefix = $bin64.TrimEnd('\', '/') + '\'
+        foreach ($e in ($allEvents | Where-Object {
+                $app = if ($_.Id -eq 1000 -and $_.Properties -and $_.Properties.Count -ge 11) { "$($_.Properties[0].Value)" } else { "" }
+                $appPath = if ($_.Id -eq 1000 -and $_.Properties -and $_.Properties.Count -ge 11) { "$($_.Properties[10].Value)" } else { "" }
+                $mod = if ($_.Id -eq 1000 -and $_.Properties -and $_.Properties.Count -ge 4) { "$($_.Properties[3].Value)" } else { "" }
+                $msg = "$($_.Message)"
+                if ($app -ine "crashpad_handler.exe" -and $msg -notmatch "(?i)crashpad_handler\.exe") { return $false }
+                if ($appPath) { return $appPath.StartsWith($binPrefix, [StringComparison]::OrdinalIgnoreCase) }
+                $modName = if ($mod) { $mod } else { [regex]::Match($msg, '(?im)^Faulting module name:\s*([^,\r\n]+)').Groups[1].Value.Trim() }
+                return ($msg -match [regex]::Escape($binPrefix)) -or
+                       ($modName -and ($modName -like "*.asi" -or ($script:bin64Names -and $script:bin64Names.Contains($modName.ToLowerInvariant()))))
+            } | Select-Object -First 10)) {
+            $modName = if ($e.Id -eq 1000 -and $e.Properties -and $e.Properties.Count -ge 4) { "$($e.Properties[3].Value)".Trim() }
+                       else { [regex]::Match("$($e.Message)", '(?im)^Faulting module name:\s*([^,\r\n]+)').Groups[1].Value.Trim() }
+            $cpEntry = [ordered]@{ time = $e.TimeCreated.ToString("yyyy-MM-dd HH:mm:ss"); source = $e.ProviderName; id = $e.Id; message = (Protect-Text $e.Message) }
+            if ($modName) { $cpEntry.faulting_module = (Protect-Text $modName) }
+            $crashpadCrashes += $cpEntry
         }
     } catch { }
     $facts.crash_events = $crashes
+    $facts.crashpad_crash_events = $crashpadCrashes
     if ($crashes.Count) {
         Ok "$($crashes.Count) crash or hang event(s) in the last 14 days, newest $($crashes[0].time)"
         $faults = @($crashes | Where-Object { $_.source -eq "Application Error" } | ForEach-Object { [regex]::Match($_.message, '(?im)^Faulting module name: ([^,\r\n]+)').Groups[1].Value } | Where-Object { $_ })
         if ($faults.Count) { Info "crashed in: $(($faults | Select-Object -Unique) -join ', ')" }
     } else {
         Info "no crash events for $exeName in the last 14 days"
+    }
+    if ($crashpadCrashes.Count) {
+        $cpFaults = @($crashpadCrashes | ForEach-Object { $_.faulting_module } | Where-Object { $_ -and -not (Test-WindowsDll $_) -and $_ -ine "crashpad_handler.exe" } | Select-Object -Unique)
+        Info "$($crashpadCrashes.Count) crashpad_handler.exe event(s) in the last 14 days$(if ($cpFaults.Count) { '; faulting module(s): ' + ($cpFaults -join ', ') })"
+        if ($cpFaults.Count) {
+            $problems.Add("The game's crash reporter (crashpad_handler.exe) crashed in $($cpFaults -join ', ') (last 14 days). That mod likely runs in crashpad_handler.exe because it lacks a CrimsonDesert.exe process check (PF-028); the game itself is unaffected, but game crash reports may be lost.")
+        }
     }
 
     # Only crash dump files (.dmp/.mdmp) of the game itself: Windows' CrashDumps folder and the game's
@@ -1006,6 +1032,10 @@ try {
     $summary.Add("## Crashes (last 14 days)")
     if ($facts.crash_reporter_last_crash) { $summary.Add("- The game's crash reporter last recorded a crash at $($facts.crash_reporter_last_crash) (UTC).") }
     if ($crashes.Count) { foreach ($c in $crashes) { $summary.Add("- $($c.time) $($c.source): " + (($c.message -split "`n")[0..2] -join " ").Trim()) } } else { $summary.Add("- none") }
+    if ($crashpadCrashes.Count) {
+        $summary.Add("- Crash reporter (crashpad_handler.exe) events:")
+        foreach ($c in $crashpadCrashes) { $summary.Add("  - $($c.time) $($c.source): " + (($c.message -split "`n")[0..2] -join " ").Trim()) }
+    }
     $summary.Add("")
     $summary.Add("## In this zip")
     $summary.Add("- summary.md (this file), diagnostics.json (everything above in detail), bin64-files.csv")
