@@ -196,6 +196,23 @@ def main(args: list[str]) -> None:
         doc = {"repository": os.environ.get("PUBLIC_REPO", ""), "generation": generation(root), "records": records}
         save_ledger(doc)
         path.write_text(json.dumps(doc), encoding="utf-8")
+    elif step == "record":
+        # Immediately publish a single verified build's receipt (newest build first) before older builds finish.
+        if not path.is_file():
+            return
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        changed = False
+        for b in builds:
+            file = folder / f"{b}.json"
+            if not file.is_file():
+                continue
+            result = receipt(b, json.loads(file.read_text(encoding="utf-8")))
+            if result["state"] == "available":
+                doc["records"][b] = result
+                changed = True
+        if changed:
+            save_ledger(doc)
+            path.write_text(json.dumps(doc), encoding="utf-8")
     elif step == "finish":
         doc = json.loads(path.read_text(encoding="utf-8"))
         failed = []

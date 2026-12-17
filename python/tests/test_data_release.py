@@ -177,3 +177,26 @@ gh() {
     assert "python -m cdal_tools.delivery finish" in WORKFLOW
     site = _WORKFLOW.with_name("site.yml").read_text(encoding="utf-8")
     assert 'workflows: ["Data release"]' in site and "types: [completed]" in site
+
+
+def test_newest_build_is_recorded_immediately_before_older_builds_upload(bash, tmp_path):
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        (tmp_path / name).write_text("x")
+    (tmp_path / "docs/reference").mkdir(parents=True)
+    (tmp_path / "docs/reference/ids.json").write_text("{}")
+    runner_temp = tmp_path / "rtemp"
+    (runner_temp / "cdal-delivery").mkdir(parents=True)
+    (runner_temp / "cdal-delivery/pending.json").write_text("{}")
+    mocks = """
+git() { printf '%s\\n' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; }
+python() { printf 'python %s\\n' "$*" >> calls; }
+zip() { return 0; }
+gh() { printf 'gh %s\\n' "$*" >> calls; return 0; }
+"""
+    result = _run(bash, mocks + _script("Compile and publish"), tmp_path, PUBLIC_REPO="",
+                  BUILDS="1.0.0.3424 1.0.0.3392", RUNNER_TEMP=runner_temp.as_posix())
+    assert result.returncode == 0, result.stderr
+    lines = (tmp_path / "calls").read_text().splitlines()
+    rec_new = next(i for i, line in enumerate(lines) if "delivery record 1.0.0.3424" in line)
+    up_old = next(i for i, line in enumerate(lines) if "release upload data-1.0.0.3392" in line)
+    assert rec_new < up_old

@@ -1085,17 +1085,88 @@ def test_all_tiers_runs_tier0_first_then_remaining_tiers(tmp_path, monkeypatch):
             self.merged = bool(a.auto_merge)
 
         def main(self):
-            seen.append((self.a.max_tier, self.a.pr))
+            seen.append((self.a.max_tier, self.a.enrolled_only, self.a.pr))
             return ar.EXIT_OK
 
     monkeypatch.setattr(ar, "Runner", FakeRunner)
     rc = ar.main(["--build", NEW, "--repo", str(tmp_path), "--all-tiers", "--auto-merge", "--pr", "https://x/1"])
     assert rc == ar.EXIT_OK
-    assert seen == [(0, "https://x/1"), (2, None)]
+    assert seen == [(0, True, "https://x/1"), (0, False, None), (2, False, None)]
     w2 = json.loads((tmp_path / "CDAL" / "wave2-status.json").read_text(encoding="utf-8"))
-    assert w2["state"] == "done" and w2["build"] == NEW and w2["phases_total"] == 2
+    assert w2["state"] == "done" and w2["build"] == NEW and w2["phases_total"] == 3
     step = json.loads((tmp_path / "CDAL" / "patch-day-step.json").read_text(encoding="utf-8"))
     assert step["wave"] == 2 and step["state"] == "done"
+
+
+def test_colliding_old_signature_can_be_retired_for_latest_game():
+    sig_old_bad = {"pattern": "AA BB CC DD", "ops": ["expect 0 48"]}
+    sig_proof = {"pattern": "11 22 33 44", "ops": ["expect 0 40"]}
+    sig_new = {"pattern": "55 66 77 88", "ops": ["expect 0 48"]}
+
+    before = ar.Snapshot(
+        symbols={65: {"id": 65, "kind": "function", "signatures": [sig_old_bad, sig_proof],
+                      "game_code": {"signature": 1}}},
+        files={65: "combat.json"},
+        build_doc={"build": NEW, "values": {}, "quarantined": {"65": "signatures disagree"}},
+    )
+    after = ar.Snapshot(
+        symbols={65: {"id": 65, "kind": "function", "signatures": [sig_new, sig_proof],
+                      "game_code": {"signature": 1}}},
+        files={65: "combat.json"},
+        build_doc={"build": NEW, "values": {"65": {"value": "0x2000", "status": "resolved"}}, "quarantined": {}},
+    )
+    base_new_meta = {"ids": {"65": {"values": {"0": "0x9999"}}}}
+
+    # Allowed: sig 0 collided on new (0x9999 != 0x2000) and is not game_code.signature.
+    assert ar.check_structure(before, after, {65}, NEW, base_new_meta=base_new_meta) == []
+    dropped = ar.dropped_colliding_ids(before, after, {65}, base_new_meta)
+    assert dropped == {65}
+
+    # Older build loses its match cleanly (no wrong hits) -> allowed because older builds store their own values.
+    base = {"stored": [], "new": {"values": {}, "meta": base_new_meta},
+            "previous": {"values": {65: 0x1000}, "meta": {"ids": {"65": {"values": {"0": "0x1000"}}}}}}
+    now_clean = {"new": {"values": {65: 0x2000}, "meta": {"ids": {"65": {"values": {"0": "0x2000"}}}}},
+                 "previous": {"values": {}, "meta": {"ids": {"65": {"values": {}}}}}}
+    assert ar.check_values(after, {65}, base, now_clean, {65: "function"}, {65: 0x1000},
+                           dropped_colliding=dropped) == []
+
+    # Still rejected if any signature hits a WRONG address on previous.
+    now_wrong_prev = {"new": now_clean["new"],
+                      "previous": {"values": {65: 0xDEAD}, "meta": {"ids": {"65": {"values": {"0": "0xDEAD"}}}}}}
+    assert ar.check_values(after, {65}, base, now_wrong_prev, {65: "function"}, {65: 0x1000},
+                           dropped_colliding=dropped)
+
+    # Still rejected if sig 0 did NOT collide on new.
+    assert ar.check_structure(before, after, {65}, NEW, base_new_meta={"ids": {"65": {"values": {}}}})
+
+    # Still rejected if dropping game_code.signature even when it collided.
+    after_drop_proof = ar.Snapshot(
+        symbols={65: {"id": 65, "kind": "function", "signatures": [sig_old_bad, sig_new],
+                      "game_code": {"signature": 1}}},
+        files={65: "combat.json"},
+        build_doc=after.build_doc,
+    )
+    assert ar.check_structure(before, after_drop_proof, {65}, NEW,
+                              base_new_meta={"ids": {"65": {"values": {"1": "0x9999"}}}})
+
+
+def test_apply_proposal_supports_drop_signatures_and_protects_game_code():
+    sym = {"id": 65, "signatures": [{"pattern": "AA", "ops": []}, {"pattern": "BB", "ops": []}, {"pattern": "CC", "ops": []}],
+           "game_code": {"signature": 1}}
+    prop = ar.normalize_proposal({"action": "repair", "value": "0x2000",
+                                  "signatures": [{"pattern": "DD", "ops": []}],
+                                  "drop_signatures": [0]}, NEW)
+    updated = ar.apply_proposal(sym, prop, NEW)
+    assert [s["pattern"] for s in updated["signatures"]] == ["DD", "BB", "CC"]
+    # sig 0 dropped (gc_idx 1 -> 0), then 1 new sig prepended (gc_idx 0 -> 1) -> still points at "BB".
+    assert updated["game_code"]["signature"] == 1
+    assert updated["signatures"][updated["game_code"]["signature"]]["pattern"] == "BB"
+
+    bad = ar.normalize_proposal({"action": "repair", "value": "0x2000",
+                                 "signatures": [{"pattern": "DD", "ops": []}],
+                                 "drop_signatures": [1]}, NEW)
+    with pytest.raises(ValueError, match="game_code.signature"):
+        ar.apply_proposal(sym, bad, NEW)
 
 
 def test_wave2_progress_updates_status_step_and_plan(tmp_path):

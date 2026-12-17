@@ -585,8 +585,15 @@ def test_preview_needs_opt_ins_and_the_builtin_worker(tmp_path, monkeypatch):
     token = patch_preview.start_preview(*args)
     assert token and len(launches) == 1
     assert "--preview-only" in launches[0][0][0] and token in launches[0][0][0]
+    assert "--enrolled-only" not in launches[0][0][0]
     assert launches[0][1]["close_fds"]
     assert json.loads((Path(token) / "request.json").read_text())["inputs"]["new_image"] == patch_preview.digest(img)
+    # When the tier 0 queue includes enrolled-mod IDs, CI research targets enrolled mods first.
+    queue.write_text(json.dumps({"build": "b1", "previous_build": "b0",
+                                 "queue": [{"tier": 0, "enrolled_mods": ["Core Mod"]}]}))
+    token2 = patch_preview.start_preview(*args)
+    assert token2 and len(launches) == 2
+    assert "--enrolled-only" in launches[1][0][0]
 
 
 @pytest.mark.parametrize("old_adapter,new_adapter,expected", [(True, False, ["Core Mod"]), (True, True, []),

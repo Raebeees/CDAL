@@ -52,6 +52,8 @@ def start_preview(run, head, branch, queue_file, prev, image, prev_image) -> str
         cmd = [run.py, "-u", str(script), "--preview-only", str(folder), "--repo", str(run.repo),
                "--build", run.build, "--previous", prev, "--queue", str(queue_file),
                "--new-image", str(image), "--previous-image", str(prev_image)]
+        if any(row.get("tier") == 0 and row.get("enrolled_mods") for row in queue["queue"]):
+            cmd.append("--enrolled-only")
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         log = folder / "worker.log"
         with log.open("a", encoding="utf-8") as f:

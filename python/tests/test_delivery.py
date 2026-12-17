@@ -125,6 +125,32 @@ def test_failure_per_build_retry_retains_success(monkeypatch, tmp_path):
     assert ledger[BUILD] == OK and ledger[OTHER] == {**OK, "build": OTHER}
 
 
+def test_record_publishes_verified_build_immediately_before_older_builds_finish(monkeypatch, tmp_path):
+    monkeypatch.setenv("RUNNER_TEMP", str(tmp_path))
+    monkeypatch.setenv("GITHUB_REPOSITORY", "work/repo")
+    monkeypatch.setenv("GH_TOKEN", "test")
+    monkeypatch.setattr(delivery, "generation", lambda root: "9" * 40)
+    snapshots = []
+    ledger = {}
+
+    def fake_save(doc):
+        ledger.update(doc["records"])
+        snapshots.append(dict(doc["records"]))
+
+    monkeypatch.setattr(delivery, "read_ledger", lambda *args: ledger.copy())
+    monkeypatch.setattr(delivery, "save_ledger", fake_save)
+    monkeypatch.setattr(delivery, "verify", lambda b, revision: {**OK, "build": b})
+    delivery.main(["begin", BUILD, OTHER])
+    delivery.main(["verify", BUILD, REV])
+    delivery.main(["record", BUILD])
+    # Latest build is already published as available while older build is still publishing.
+    assert snapshots[-1][BUILD] == OK
+    assert snapshots[-1][OTHER]["state"] == "publishing"
+    delivery.main(["verify", OTHER, REV])
+    delivery.main(["finish", BUILD, OTHER])
+    assert snapshots[-1][BUILD] == OK and snapshots[-1][OTHER] == {**OK, "build": OTHER}
+
+
 def test_single_file_branch_publication(monkeypatch):
     calls = []
 
