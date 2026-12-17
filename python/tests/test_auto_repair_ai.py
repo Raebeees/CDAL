@@ -282,7 +282,8 @@ def repo(tmp_path, monkeypatch, pack_images):
     (tmp_path / "temp").mkdir()
     for k in ("CDAL_BUILD", "CDAL_REPAIR_QUEUE", "CDAL_PREVIOUS_BUILD", "CDAL_REPAIR_BRANCH", "CDAL_REPAIR_PR",
               "CDAL_NEW_IMAGE", "CDAL_PREVIOUS_IMAGE", "CDAL_REPO", "CDAL_NATIVE_RESOLVER", "CDAL_PREVIEW_DIR",
-              "CDAL_REPAIR_ENGINE", "CDAL_REPAIR_MODEL", "CDAL_REPAIR_EFFORT", "CDAL_AGY_BIN", "CDAL_CLAUDE_BIN"):
+              "CDAL_REPAIR_ENGINE", "CDAL_REPAIR_MODEL", "CDAL_REPAIR_EFFORT", "CDAL_REPAIR_WORKERS",
+              "CDAL_REPAIR_BATCH_SIZE", "CDAL_AGY_BIN", "CDAL_CLAUDE_BIN"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", GUARD], ".")])
     monkeypatch.setattr(ar, "native_resolver", lambda repo: None)
@@ -297,9 +298,10 @@ GUARD = ("import pathlib, sys; t = ''.join(p.read_text() for p in pathlib.Path('
 def run(repo, mode, *extra):
     import os
     os.environ["FAKE_MODE"] = mode
+    worker_args = () if ("--workers" in extra or "--preview-only" in extra) else ("--workers", "1")
     return ar.main(["--build", NEW, "--repo", str(repo["work"]), "--new-image", str(repo["new_image"]),
                     "--previous-image", str(repo["old_image"]), "--claude-bin", str(repo["tmp"] / "claude.py"),
-                    "--max-tier", "2", *extra])
+                    "--max-tier", "2", *worker_args, *extra])
 
 
 def remote_log(repo):
@@ -528,28 +530,39 @@ def test_the_gate_tests_run_in_a_python_with_pytest(monkeypatch):
 
 # --- Defaults, the tier summary, --min-mods and the cost of a resumed call ---------------------------------
 
-def test_defaults_are_tier_0_one_worker_and_agy_default_models(monkeypatch):
-    for k in ("CDAL_REPAIR_ENGINE", "CDAL_REPAIR_MODEL", "CDAL_REPAIR_EFFORT"):
+def test_defaults_are_tier_0_parallel_neon_and_overrideable(monkeypatch):
+    for k in ("CDAL_REPAIR_ENGINE", "CDAL_REPAIR_MODEL", "CDAL_REPAIR_EFFORT",
+              "CDAL_REPAIR_WORKERS", "CDAL_REPAIR_BATCH_SIZE"):
         monkeypatch.delenv(k, raising=False)
     a = ar.parse(["--build", NEW, "--repo", "/tmp"])
-    assert (a.engine, a.max_tier, a.enrolled_only, a.workers, a.min_mods, a.model) == (
-        "agy", 0, False, 1, 0, "gemini-4-neon-xhigh")
+    assert (a.engine, a.max_tier, a.enrolled_only, a.workers, a.batch_size, a.min_mods, a.model) == (
+        "agy", 0, False, 6, 6, 0, "gemini-4-neon-high")
     assert ar.parse(["--build", NEW, "--repo", "/tmp", "--enrolled-only"]).enrolled_only is True
-    b = ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3"])
-    assert (b.engine, b.workers, b.model) == ("agy", 3, "gemini-4-neon-high")
+    serial = ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "1"])
+    assert (serial.engine, serial.workers, serial.model) == ("agy", 1, "gemini-4-neon-xhigh")
+    prev = ar.parse(["--build", NEW, "--repo", "/tmp", "--preview-only", "/tmp/prev"])
+    assert (prev.workers, prev.batch_size) == (1, 6)
+    monkeypatch.setenv("CDAL_REPAIR_WORKERS", "4")
+    monkeypatch.setenv("CDAL_REPAIR_BATCH_SIZE", "8")
+    env_p = ar.parse(["--build", NEW, "--repo", "/tmp"])
+    assert (env_p.workers, env_p.batch_size, env_p.model) == (4, 8, "gemini-4-neon-high")
+    monkeypatch.delenv("CDAL_REPAIR_WORKERS")
+    monkeypatch.delenv("CDAL_REPAIR_BATCH_SIZE")
     assert ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3", "--model", "gemini-4-carbon-high"]).model == "gemini-4-carbon-high"
-    c = ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude"])
+    c = ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude", "--workers", "1"])
     assert (c.engine, c.workers, c.model) == ("claude", 1, None)
-    d = ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude", "--workers", "3"])
-    assert (d.engine, d.workers, d.model) == ("claude", 3, "sonnet")
+    d = ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude"])
+    assert (d.engine, d.workers, d.model) == ("claude", 6, "sonnet")
     assert ar.parse(["--build", NEW, "--repo", "/tmp", "--engine", "claude", "--workers", "3", "--model", "opus"]).model == "opus"
     # Passing --claude-bin explicitly selects claude when --engine and CDAL_REPAIR_ENGINE are unset.
-    e = ar.parse(["--build", NEW, "--repo", "/tmp", "--claude-bin", "/tmp/claude.py"])
+    e = ar.parse(["--build", NEW, "--repo", "/tmp", "--claude-bin", "/tmp/claude.py", "--workers", "1"])
     assert (e.engine, e.model) == ("claude", None)
     monkeypatch.setenv("CDAL_REPAIR_ENGINE", "claude")
     assert ar.parse(["--build", NEW, "--repo", "/tmp"]).engine == "claude"
     with pytest.raises(SystemExit):
         ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "11"])
+    with pytest.raises(SystemExit):
+        ar.parse(["--build", NEW, "--repo", "/tmp", "--batch-size", "0"])
     assert "Bash(" + sys.executable + " *)" in ar.CLAUDE_TOOLS
     assert not {"Edit", "Write"} & set(ar.RESEARCH_TOOLS)
 
@@ -998,7 +1011,7 @@ def run_agy(repo, mode, *extra):
 
 
 def test_agy_serial_batch_commits_and_retries_with_conversation(repo):
-    assert run_agy(repo, "wrong,good") == 0
+    assert run_agy(repo, "wrong,good", "--workers", "1") == 0
     assert remote_log(repo)[0] == "Repair 1.0.0.2 Tier 2 batch 1 (+3 repaired, 1 classified)"
     c = calls(repo)
     assert len(c) == 2
@@ -1017,7 +1030,8 @@ def test_agy_serial_batch_commits_and_retries_with_conversation(repo):
 
 def test_agy_parallel_workers_enforce_read_only_worktree_and_neon_high(repo, monkeypatch):
     monkeypatch.setenv("FAKE_PLAN", json.dumps(good_plan()))
-    assert run_agy(repo, "research", "--workers", "3", "--batch-size", "4") == 0
+    # Default workers (6) and batch size (6) run parallel read-only gemini-4-neon-high workers automatically.
+    assert run_agy(repo, "research") == 0
     doc = remote_build(repo)
     assert {k: doc["values"][k]["value"] for k in ("1", "6")} == {"1": "0x1180", "6": "0x2080"}
     assert "2" not in doc["values"]
