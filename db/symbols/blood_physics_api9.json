@@ -1346,9 +1346,27 @@
       "name": "pa::ServerTransformSyncActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x60E4BE8 on 1.0.0.3999; RTTI names are no longer present, anchored on the constructor.",
+      "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x60E4BE8 on 1.0.0.3999; RTTI names are no longer present, anchored on the constructor. Unchanged at 0x60E8858 on 1.0.0.4090 (checked offline against 1.0.0.4084). Both the constructor (0xE57C730 via thunk 0x3034FD0) and scalar-deleting destructor (0xE57D8A0 via thunk 0x30350F0, slot 0 of 0x60E8858) still store 0x60E8858 and vtable-evidence matches 32 prefix slots with no conflict; only the constructor's lea rdx, [rbx+0x518] immediate was obfuscated by the protector (0x2C8B4DF4 ^ 0x2C8B48EC = 0x518).",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4090: constructor (relocated body of thunk 0x3034FD0) storing vtable at [rbx] and zeroing [rbx+0x510], stopping before the protector-obfuscated +0x518 offset computation; unique on 1.0.0.4084 and 1.0.0.4090"
+        },
+        {
+          "pattern": "48 89 1A C7 42 08 00 00 03 00 4C 89 42 10 48 8D 42 18 48 89 44 24 ?? 44 89 00 C7 40 04 00 00 03 00 C7 40 08 FF FF FF FF",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4090: sub-object initialization inside constructor (thunk 0x3034FD0) unwound via func_start and find_in_func to the [rbx] vtable store; unique on 1.0.0.4084 and 1.0.0.4090"
+        },
         {
           "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00 48 8D 93 18 05 00 00",
           "ops": [
@@ -1372,7 +1390,7 @@
           "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["rtti", "cdal resolve"]}
+      "game_code": {"signature": 3, "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["rtti", "cdal resolve"]}
     },
     {
       "id": 6223,

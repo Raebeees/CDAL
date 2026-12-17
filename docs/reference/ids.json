@@ -101,7 +101,7 @@
    "build": "1.0.0.4090",
    "pe_timestamp": "0x6B2386B5",
    "size_of_image": "0x13C1F000",
-   "values": 5235
+   "values": 5240
   }
  ],
  "ids": [
@@ -495146,12 +495146,12 @@
    "kind": "vtable",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x60E4BE8 on 1.0.0.3999; RTTI names are no longer present, anchored on the constructor.",
+   "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x60E4BE8 on 1.0.0.3999; RTTI names are no longer present, anchored on the constructor. Unchanged at 0x60E8858 on 1.0.0.4090 (checked offline against 1.0.0.4084). Both the constructor (0xE57C730 via thunk 0x3034FD0) and scalar-deleting destructor (0xE57D8A0 via thunk 0x30350F0, slot 0 of 0x60E8858) still store 0x60E8858 and vtable-evidence matches 32 prefix slots with no conflict; only the constructor's lea rdx, [rbx+0x518] immediate was obfuscated by the protector (0x2C8B4DF4 ^ 0x2C8B48EC = 0x518).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 1,
+    "signature": 3,
     "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).",
     "checked_builds": [
      "1.0.0.3850"
@@ -495163,6 +495163,22 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00",
+     "ops": [
+      "add 0x13",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 89 1A C7 42 08 00 00 03 00 4C 89 42 10 48 8D 42 18 48 89 44 24 ?? 44 89 00 C7 40 04 00 00 03 00 C7 40 08 FF FF FF FF",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00",
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00 48 8D 93 18 05 00 00",
      "ops": [
@@ -495212,10 +495228,10 @@
      "value": "0x60E8858",
      "status": "resolved"
     },
-    "1.0.0.4090": null
-   },
-   "why_none": {
-    "1.0.0.4090": "quarantined"
+    "1.0.0.4090": {
+     "value": "0x60E8858",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -503114,7 +503130,7 @@
    "kind": "data",
    "area": "remote_catch",
    "retired": false,
-   "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x82C69BE, 3850 0x84163CE, 3999 0x802D7CE) that passes the 32-bit name hash 0x6DCE9B68 in r8d and sets the default float value 20.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x82C69BE, 3850 0x84163CE, 3999 0x802D7CE) that passes the 32-bit name hash 0x6DCE9B68 in r8d and sets the default float value 20.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13). Checked offline on 1.0.0.4090: object stays at 0x6FCD650; its protected static initializer (thunk 0x9AED0 -> 0x801E0A0) now obfuscates hash 0x6DCE9B68 as 0xC4107203 - [0x11564152] (0x5641D69B) = 0x6DCE9B68 and still writes 20.0f to +0x38/+0x3C.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -503122,7 +503138,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 2,
     "how": "Static initializer passes unique hash 0x6DCE9B68 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 20.0f; rip 9 13 resolves the object start.",
     "checked_builds": [
      "1.0.0.3840",
@@ -503136,6 +503152,26 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "41 B8 76 0E 22 8A 48 8D 0D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -8",
+      "ptr 0",
+      "expect E9",
+      "call",
+      "find_in_func 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 8D 0D ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 41 80 7D 00 06 48 0F 45 C1 C5 7A 10 00",
+     "ops": [
+      "rip 3 7",
+      "add -0x38"
+     ]
+    },
     {
      "pattern": "41 B8 68 9B CE 6D 48 8D 0D ?? ?? ?? ??",
      "ops": [
@@ -503175,10 +503211,10 @@
      "value": "0x6FCD650",
      "status": "resolved"
     },
-    "1.0.0.4090": null
-   },
-   "why_none": {
-    "1.0.0.4090": "quarantined"
+    "1.0.0.4090": {
+     "value": "0x6FCD650",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -517009,7 +517045,7 @@
    "kind": "code",
    "area": "remote_catch",
    "retired": false,
-   "description": "8-byte vmovss dword ptr [rip+disp32], xmm0 instruction in the static initializer for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), writing the stock float into object+0x38 (first of two consecutive vmovss stores at +0x38 and +0x3C) for remote-catch limit (protected section .reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).",
+   "description": "8-byte vmovss dword ptr [rip+disp32], xmm0 instruction in the static initializer for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), writing the stock float into object+0x38 (first of two consecutive vmovss stores at +0x38 and +0x3C) for remote-catch limit (protected section .reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19). Checked offline on 1.0.0.4090: static initializer moved to 0x801E0A0 (via .CRT$XCU thunk 0x9AED0) with hash 0x6DCE9B68 hidden as 0xC4107203 - 0x5641D69B; the 8-byte vmovss store to 0x6FCD688 (+0x38) is at 0x801E10E.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -517017,7 +517053,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Anchored by the 32-bit GlobalVariableFloat registration hash for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), find_in_func locates the paired vmovss dword ptr [rip+disp32], xmm0 store at +0x29.",
     "checked_builds": [
      "1.0.0.3840",
@@ -517031,6 +517067,19 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "41 B8 76 0E 22 8A 48 8D 0D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -8",
+      "ptr 0",
+      "expect E9",
+      "call",
+      "find_in_func C5 FA 11 05 ?? ?? ?? ?? C5 FA 11 05 ?? ?? ?? ?? 48 8D 3D",
+      "expect C5 FA 11 05 ?? ?? ?? ??"
+     ]
+    },
     {
      "pattern": "41 B8 68 9B CE 6D 48 8D 0D ?? ?? ?? ??",
      "ops": [
@@ -517078,10 +517127,10 @@
      "value": "0x7FADF07",
      "status": "resolved"
     },
-    "1.0.0.4090": null
-   },
-   "why_none": {
-    "1.0.0.4090": "quarantined"
+    "1.0.0.4090": {
+     "value": "0x801E10E",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -518113,7 +518162,7 @@
    "kind": "vtable",
    "area": "character_appearance",
    "retired": false,
-   "description": "Primary offset-0 vtable of pa::CustomizationSaveData, written to [rcx] in its constructor immediately before initializing the _meshData field container at [rcx+0x28]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "description": "Primary offset-0 vtable of pa::CustomizationSaveData, written to [rcx] in its constructor immediately before initializing the _meshData field container at [rcx+0x28]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Unchanged at 0x5E7D820 on 1.0.0.4090 (checked offline against 1.0.0.4084). Both the matched constructor (0xB68DCB0 via thunk 0x1B4CD90, initializing _meshData at +0x28 and _decorationData at +0x48) and destructor (0xB6905E0 via thunk 0x1B4D000, slot 0 of 0x5E7D820) store 0x5E7D820, and vtable-evidence matches 32 prefix slots with no conflict; only the constructor's mov r8d, 1 before loading _meshData was obfuscated by the protector (0xF8EC8349 - 0xF8EC8348 = 1).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -518121,7 +518170,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 2,
     "how": "Constructor storing vtable at [rcx] immediately before initializing [rcx+0x28] and loading \"_meshData\" on 1.0.0.4014.",
     "checked_builds": [
      "1.0.0.4014"
@@ -518133,6 +518182,20 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 28 48 89 1E 48 89 5E 08 48 89 4E 10 89 5E 18 41 B9 FF FF 02 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 79 48",
+     "ops": [
+      "add 0x1C",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 28 48 89 1E 48 89 5E 08 48 89 4E 10 89 5E 18 41 B9 FF FF 02 00 41 B8 01 00 00 00",
      "ops": [
@@ -518163,10 +518226,10 @@
      "value": "0x5E7D820",
      "status": "resolved"
     },
-    "1.0.0.4090": null
-   },
-   "why_none": {
-    "1.0.0.4090": "quarantined"
+    "1.0.0.4090": {
+     "value": "0x5E7D820",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -522154,7 +522217,7 @@
    "kind": "offset",
    "area": "actor",
    "retired": false,
-   "description": "Byte offset (+0x78) of the ClientRemoteCatchActorComponent pointer inside the actor component table reached through Actor::Components (195). Read by ConditionData_CheckRemoteCatched::Evaluate (4761) via mov rbx, qword ptr [rax+0x78] after loading [actor+0x68]. Pointer can be null for actors without a remote-catch component; read-only observation, and lifetime/thread safety outside the actor read lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "description": "Byte offset (+0x78) of the ClientRemoteCatchActorComponent pointer inside the actor component table reached through Actor::Components (195). Read by ConditionData_CheckRemoteCatched::Evaluate (4761) via mov rbx, qword ptr [rax+0x78] after loading [actor+0x68]. Pointer can be null for actors without a remote-catch component; read-only observation, and lifetime/thread safety outside the actor read lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32). Checked offline on 1.0.0.4090: offset stays +0x78 inside ConditionData_CheckRemoteCatched::Evaluate (4761, thunk 0x25B9AB0 -> body 0xCD33650); the protector rewrote the following lea rdx,[rcx+8] into a hidden-constant sub/lea.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -522162,7 +522225,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "ConditionData factory case 0xB9 resolves ConditionData_CheckRemoteCatched::Evaluate (4761), which follows [actor+0x68] (Actor::Components, 195) and loads ClientRemoteCatchActorComponent from +0x78.",
     "checked_builds": [
      "1.0.0.4014"
@@ -522174,6 +522237,22 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+     "ops": [
+      "func_start",
+      "find_in_func BA B9 00 00 00 48 8B C8 E8",
+      "add 0x8",
+      "rip 1 5",
+      "add 0x30",
+      "rip 2 6",
+      "ptr 0xA8",
+      "expect E9",
+      "rip 1 5",
+      "find_in_func 48 8B 41 68 48 8B 58 ?? 48 85 DB 74",
+      "read u8 7"
+     ]
+    },
     {
      "pattern": "str [ConditionData]: Condition이 비어있습니다.",
      "ops": [
@@ -522223,10 +522302,10 @@
      "value": "0x78",
      "status": "resolved"
     },
-    "1.0.0.4090": null
-   },
-   "why_none": {
-    "1.0.0.4090": "quarantined"
+    "1.0.0.4090": {
+     "value": "0x78",
+     "status": "resolved"
+    }
    }
   },
   {

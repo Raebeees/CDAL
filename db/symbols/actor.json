@@ -2995,9 +2995,26 @@
       "id": 6572,
       "name": "ActorComponents::RemoteCatch",
       "kind": "offset",
-      "description": "Byte offset (+0x78) of the ClientRemoteCatchActorComponent pointer inside the actor component table reached through Actor::Components (195). Read by ConditionData_CheckRemoteCatched::Evaluate (4761) via mov rbx, qword ptr [rax+0x78] after loading [actor+0x68]. Pointer can be null for actors without a remote-catch component; read-only observation, and lifetime/thread safety outside the actor read lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "description": "Byte offset (+0x78) of the ClientRemoteCatchActorComponent pointer inside the actor component table reached through Actor::Components (195). Read by ConditionData_CheckRemoteCatched::Evaluate (4761) via mov rbx, qword ptr [rax+0x78] after loading [actor+0x68]. Pointer can be null for actors without a remote-catch component; read-only observation, and lifetime/thread safety outside the actor read lock are not established. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32). Checked offline on 1.0.0.4090: offset stays +0x78 inside ConditionData_CheckRemoteCatched::Evaluate (4761, thunk 0x25B9AB0 -> body 0xCD33650); the protector rewrote the following lea rdx,[rcx+8] into a hidden-constant sub/lea.",
       "seen_in": "1.0.0.4014",
       "signatures": [
+        {
+          "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+          "ops": [
+            "func_start",
+            "find_in_func BA B9 00 00 00 48 8B C8 E8",
+            "add 0x8",
+            "rip 1 5",
+            "add 0x30",
+            "rip 2 6",
+            "ptr 0xA8",
+            "expect E9",
+            "rip 1 5",
+            "find_in_func 48 8B 41 68 48 8B 58 ?? 48 85 DB 74",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4084 and 1.0.0.4090: ConditionData factory case 0xB9 -> ConditionData_CheckRemoteCatched::Evaluate (4761) reading [ActorComponents+0x78] without depending on the protector-rewritten lea rdx,[rcx+8] after je"
+        },
         {
           "pattern": "str [ConditionData]: Condition이 비어있습니다.",
           "ops": [
@@ -3026,18 +3043,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.4014: legacy direct byte pattern in ConditionData_CheckRemoteCatched::Evaluate reading [ActorComponents+0x78]"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "ConditionData factory case 0xB9 resolves ConditionData_CheckRemoteCatched::Evaluate (4761), which follows [actor+0x68] (Actor::Components, 195) and loads ClientRemoteCatchActorComponent from +0x78.",
-        "checked_builds": [
-          "1.0.0.4014"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "cdal disasm",
-          "capstone"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "ConditionData factory case 0xB9 resolves ConditionData_CheckRemoteCatched::Evaluate (4761), which follows [actor+0x68] (Actor::Components, 195) and loads ClientRemoteCatchActorComponent from +0x78.", "checked_builds": ["1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal disasm", "capstone"]}
     },
     {
       "id": 6576,

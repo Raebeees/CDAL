@@ -288,9 +288,31 @@
       "id": 6330,
       "name": "pa::GlobalVariableFloat::Instance_6DCE9B68",
       "kind": "data",
-      "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x82C69BE, 3850 0x84163CE, 3999 0x802D7CE) that passes the 32-bit name hash 0x6DCE9B68 in r8d and sets the default float value 20.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x82C69BE, 3850 0x84163CE, 3999 0x802D7CE) that passes the 32-bit name hash 0x6DCE9B68 in r8d and sets the default float value 20.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13). Checked offline on 1.0.0.4090: object stays at 0x6FCD650; its protected static initializer (thunk 0x9AED0 -> 0x801E0A0) now obfuscates hash 0x6DCE9B68 as 0xC4107203 - [0x11564152] (0x5641D69B) = 0x6DCE9B68 and still writes 20.0f to +0x38/+0x3C.",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
+        {
+          "pattern": "41 B8 76 0E 22 8A 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -8",
+            "ptr 0",
+            "expect E9",
+            "call",
+            "find_in_func 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4084 and 1.0.0.4090: adjacent .CRT$XCU static-initializer entry before pa::GlobalVariableFloat::Instance_8A220E76 (6329) -> jmp thunk -> lea rcx,[object]"
+        },
+        {
+          "pattern": "48 8D 0D ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 41 80 7D 00 06 48 0F 45 C1 C5 7A 10 00",
+          "ops": [
+            "rip 3 7",
+            "add -0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4084 and 1.0.0.4090: RemoteCatchFunctions::EvaluatePositionAndState (1115) loading object+0x38 (paired with Instance_8A220E76+0x38), minus 0x38 to object start"
+        },
         {
           "pattern": "41 B8 68 9B CE 6D 48 8D 0D ?? ?? ?? ??",
           "ops": [
@@ -299,20 +321,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: static initializer mov r8d, 0x6DCE9B68; lea rcx, [object]"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Static initializer passes unique hash 0x6DCE9B68 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 20.0f; rip 9 13 resolves the object start.",
-        "checked_builds": [
-          "1.0.0.3840",
-          "1.0.0.3850",
-          "1.0.0.3999"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "cdal disasm",
-          "capstone"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "Static initializer passes unique hash 0x6DCE9B68 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 20.0f; rip 9 13 resolves the object start.", "checked_builds": ["1.0.0.3840", "1.0.0.3850", "1.0.0.3999"], "agreed_runs": 2, "tools": ["cdal disasm", "capstone"]}
     },
     {
       "id": 6331,
@@ -1979,9 +1988,23 @@
       "id": 6503,
       "name": "pa::GlobalVariableFloat::Instance_6DCE9B68_CtorValueStore",
       "kind": "code",
-      "description": "8-byte vmovss dword ptr [rip+disp32], xmm0 instruction in the static initializer for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), writing the stock float into object+0x38 (first of two consecutive vmovss stores at +0x38 and +0x3C) for remote-catch limit (protected section .reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).",
+      "description": "8-byte vmovss dword ptr [rip+disp32], xmm0 instruction in the static initializer for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), writing the stock float into object+0x38 (first of two consecutive vmovss stores at +0x38 and +0x3C) for remote-catch limit (protected section .reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19). Checked offline on 1.0.0.4090: static initializer moved to 0x801E0A0 (via .CRT$XCU thunk 0x9AED0) with hash 0x6DCE9B68 hidden as 0xC4107203 - 0x5641D69B; the 8-byte vmovss store to 0x6FCD688 (+0x38) is at 0x801E10E.",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
+        {
+          "pattern": "41 B8 76 0E 22 8A 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -8",
+            "ptr 0",
+            "expect E9",
+            "call",
+            "find_in_func C5 FA 11 05 ?? ?? ?? ?? C5 FA 11 05 ?? ?? ?? ?? 48 8D 3D",
+            "expect C5 FA 11 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4084 and 1.0.0.4090: adjacent .CRT$XCU static-initializer entry before pa::GlobalVariableFloat::Instance_8A220E76 (6329) -> jmp thunk -> paired vmovss store to object+0x38"
+        },
         {
           "pattern": "41 B8 68 9B CE 6D 48 8D 0D ?? ?? ?? ??",
           "ops": [
@@ -1999,20 +2022,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback without find_in_func for static-initializer vmovss store of pa::GlobalVariableFloat::Instance_6DCE9B68 (6330)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Anchored by the 32-bit GlobalVariableFloat registration hash for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), find_in_func locates the paired vmovss dword ptr [rip+disp32], xmm0 store at +0x29.",
-        "checked_builds": [
-          "1.0.0.3840",
-          "1.0.0.3850",
-          "1.0.0.3999"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "cdal disasm",
-          "capstone"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Anchored by the 32-bit GlobalVariableFloat registration hash for pa::GlobalVariableFloat::Instance_6DCE9B68 (6330), find_in_func locates the paired vmovss dword ptr [rip+disp32], xmm0 store at +0x29.", "checked_builds": ["1.0.0.3840", "1.0.0.3850", "1.0.0.3999"], "agreed_runs": 2, "tools": ["cdal disasm", "capstone"]}
     },
     {
       "id": 6504,

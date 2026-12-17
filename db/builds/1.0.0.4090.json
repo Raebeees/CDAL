@@ -19187,6 +19187,10 @@
       "value": "0x5EE3228",
       "status": "resolved"
     },
+    "6222": {
+      "value": "0x60E8858",
+      "status": "resolved"
+    },
     "6223": {
       "value": "0x3042860",
       "status": "resolved"
@@ -19605,6 +19609,10 @@
     },
     "6329": {
       "value": "0x6FCD6A0",
+      "status": "resolved"
+    },
+    "6330": {
+      "value": "0x6FCD650",
       "status": "resolved"
     },
     "6331": {
@@ -20295,6 +20303,10 @@
       "value": "0x9B037",
       "status": "resolved"
     },
+    "6503": {
+      "value": "0x801E10E",
+      "status": "resolved"
+    },
     "6504": {
       "value": "0x8076037",
       "status": "resolved"
@@ -20345,6 +20357,10 @@
     },
     "6516": {
       "value": "0x5CF45C8",
+      "status": "resolved"
+    },
+    "6517": {
+      "value": "0x5E7D820",
       "status": "resolved"
     },
     "6518": {
@@ -20561,6 +20577,10 @@
     },
     "6571": {
       "value": "0x2296260",
+      "status": "resolved"
+    },
+    "6572": {
+      "value": "0x78",
       "status": "resolved"
     },
     "6573": {
@@ -21156,12 +21176,7 @@
     "2013": "no signature matches on this build",
     "2759": "flagged by the audit: not the start of an instruction",
     "5173": "no signature matches on this build",
-    "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value",
-    "6222": "flagged by the audit: signature count dropped from 2 to 1 supplemental signature",
-    "6330": "no signature matches on this build",
-    "6503": "no signature matches on this build",
-    "6517": "no signature matches on this build",
-    "6572": "no signature matches on this build"
+    "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value"
   },
   "adapters": {
     "39": {

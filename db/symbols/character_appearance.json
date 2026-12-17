@@ -697,9 +697,25 @@
       "id": 6517,
       "name": "pa::CustomizationSaveData::vftable",
       "kind": "vtable",
-      "description": "Primary offset-0 vtable of pa::CustomizationSaveData, written to [rcx] in its constructor immediately before initializing the _meshData field container at [rcx+0x28]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "description": "Primary offset-0 vtable of pa::CustomizationSaveData, written to [rcx] in its constructor immediately before initializing the _meshData field container at [rcx+0x28]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Unchanged at 0x5E7D820 on 1.0.0.4090 (checked offline against 1.0.0.4084). Both the matched constructor (0xB68DCB0 via thunk 0x1B4CD90, initializing _meshData at +0x28 and _decorationData at +0x48) and destructor (0xB6905E0 via thunk 0x1B4D000, slot 0 of 0x5E7D820) store 0x5E7D820, and vtable-evidence matches 32 prefix slots with no conflict; only the constructor's mov r8d, 1 before loading _meshData was obfuscated by the protector (0xF8EC8349 - 0xF8EC8348 = 1).",
       "seen_in": "1.0.0.4014",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 28 48 89 1E 48 89 5E 08 48 89 4E 10 89 5E 18 41 B9 FF FF 02 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4090: constructor (relocated body of thunk 0x1B4CD90) storing vtable at [rcx] before initializing _meshData at [rcx+0x28], stopping before the protector-obfuscated mov r8d, 1; unique on 1.0.0.4084 and 1.0.0.4090"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 79 48",
+          "ops": [
+            "add 0x1C",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4090: destructor (relocated body of thunk 0x1B4D000, slot 0 of 0x5E7D820) storing vtable at [rcx] before freeing [rcx+0x48]; unique on 1.0.0.4084 and 1.0.0.4090"
+        },
         {
           "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 28 48 89 1E 48 89 5E 08 48 89 4E 10 89 5E 18 41 B9 FF FF 02 00 41 B8 01 00 00 00",
           "ops": [
@@ -708,18 +724,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.4014: constructor storing CustomizationSaveData vtable at [rcx] before initializing _meshData at [rcx+0x28]"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Constructor storing vtable at [rcx] immediately before initializing [rcx+0x28] and loading \"_meshData\" on 1.0.0.4014.",
-        "checked_builds": [
-          "1.0.0.4014"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "cdal disasm",
-          "capstone"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "Constructor storing vtable at [rcx] immediately before initializing [rcx+0x28] and loading \"_meshData\" on 1.0.0.4014.", "checked_builds": ["1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal disasm", "capstone"]}
     },
     {
       "id": 6527,
