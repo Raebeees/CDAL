@@ -82,11 +82,38 @@ def repair_in_progress(pulls: list[dict], repository: str, build: str) -> bool:
 
 # Where patch day is (tools/patch-status.ps1 writes patch-day.json on the work repository's patch-day-status branch).
 PATCH_DAY_STATES = ("running", "failed", "finished")
+PATCH_DAY_PROGRESS_STAGES = ("initial", "analyzed")
+PATCH_DAY_MOD_STATUSES = ("ok", "partly", "broken")
+_PATCH_DAY_MOD_KEY = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
+
+
+def _patch_day_progress(raw) -> dict | None:
+    """Strictly project public Wave 1 progress: stage, integer ID counts, and enrolled mod ok/partly/broken states."""
+    if not isinstance(raw, dict):
+        return None
+    stage = raw.get("stage")
+    if stage not in PATCH_DAY_PROGRESS_STAGES:
+        return None
+    counts = {}
+    for k in ("resolved", "total", "quarantined"):
+        v = raw.get(k)
+        if not isinstance(v, int) or isinstance(v, bool) or v < 0:
+            return None
+        counts[k] = v
+    out: dict = {"stage": stage, **counts}
+    raw_mods = raw.get("mods")
+    if isinstance(raw_mods, dict):
+        mod_map = {k: v for k, v in sorted(raw_mods.items())
+                   if isinstance(k, str) and _PATCH_DAY_MOD_KEY.fullmatch(k) and v in PATCH_DAY_MOD_STATUSES}
+        if mod_map:
+            out["mods"] = mod_map
+    return out
 
 
 def patch_day_status(doc) -> dict | None:
-    """Only the exe version, the state and whether Wave 2 repairs are open (`repairs_open`, a boolean) of
-    patch-day.json may leave GitHub: never its detail, counts, Steam build or time.
+    """Only the exe version, the state, whether Wave 2 repairs are open (`repairs_open`, a boolean) and optional
+    sanitized Wave 1 `progress` (counts + enrolled mod statuses) of patch-day.json may leave GitHub: never its
+    detail, error text, Steam build or time.
 
     None for anything that isn't a version-1 status with a numeric four-part version and a known state."""
     if not isinstance(doc, dict) or doc.get("cdal_patch_status") != 1:
@@ -95,7 +122,11 @@ def patch_day_status(doc) -> dict | None:
     if (not isinstance(version, str) or not re.fullmatch(r"[0-9]{1,5}(?:\.[0-9]{1,5}){3}", version)
             or state not in PATCH_DAY_STATES):
         return None
-    return {"version": version, "state": state, "repairs_open": doc.get("repairs_open") is True}
+    out: dict = {"version": version, "state": state, "repairs_open": doc.get("repairs_open") is True}
+    progress = _patch_day_progress(doc.get("progress"))
+    if progress is not None:
+        out["progress"] = progress
+    return out
 
 
 STATUSES = ("ok", "partly", "broken", "unchecked", "nopatterns", "none", "outdated")
@@ -731,9 +762,18 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                  "ids": {k: ids[k] for k in ("found", "total", "gone", "held", "lost")}, "lost_why": dict(ids["lost_why"]),
                  "rescue": {v: sum((m.get("update") or {}).get("verdict") == v for m in rows) for v in RESCUE}}
     pending = latest != published
-    state = patch_day["state"] if pending and patch_day and patch_day.get("version") == latest else None
+    matches_latest = bool(pending and patch_day and patch_day.get("version") == latest)
+    state = patch_day["state"] if matches_latest else None
     if state not in PATCH_DAY_STATES:
         state = None
+    progress = None
+    if matches_latest and (raw_prog := _patch_day_progress(patch_day.get("progress"))):
+        progress = {k: v for k, v in raw_prog.items() if k != "mods"}
+        public_keys = {m["key"] for m in rows if m["group"] == "enrolled"}
+        if raw_prog.get("mods"):
+            filtered = {k: v for k, v in raw_prog["mods"].items() if k in public_keys}
+            if filtered:
+                progress["mods"] = filtered
     # Wave 1 is live, Wave 2 isn't done: IDs on the published build are still under review (quarantined, not
     # changed meaning, removed or held), or a repair/<build> pull request is open.
     under_review = int(patch["lost_why"].get("quarantined", 0)) if patch else 0
@@ -748,8 +788,11 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
         patch["tier0_under_review"] = tier0_under_review
         patch["background_under_review"] = max(0, under_review - tier0_under_review)
     repairing = bool(published) and not pending and (open_ or tier0_under_review > 0)
-    return {"latest_game": {"version": latest, "cdal_update_pending": pending, "patch_day": state,
-                            "repairs_in_progress": repairing}, "patch": patch,
+    latest_game = {"version": latest, "cdal_update_pending": pending, "patch_day": state,
+                   "repairs_in_progress": repairing}
+    if progress is not None:
+        latest_game["progress"] = progress
+    return {"latest_game": latest_game, "patch": patch,
             "builds": [{"build": b.build, "date": updated(b)} for b in builds],
             "mods": rows, "summary": summary, "credits": credit_data(db),
             "pattern_mods": {"total": sum(m["group"] == "scanned" for m in rows),

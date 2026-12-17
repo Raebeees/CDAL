@@ -83,7 +83,8 @@ def test_launch_during_scan_ends_running_status_and_releases_slot(offline_cli, t
 
     candidate.check_game.side_effect = game_started
     assert invoke("late") == pd.EXIT_BUSY
-    assert [c.args[0] for c in candidate.publish_status.call_args_list] == ["running", "failed"]
+    assert [c.args[0] for c in candidate.publish_status.call_args_list] == ["running", "running", "failed"]
+    assert candidate.publish_status.call_args_list[1].kwargs["progress"]["stage"] == "initial"
     assert not slot.exists() and not remote.created
 
 

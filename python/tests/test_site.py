@@ -2027,6 +2027,58 @@ def test_patch_day_status_projects_repairs_open_as_a_boolean_only():
     assert site.patch_day_status({**doc, "repairs_open": "yes"})["repairs_open"] is False
 
 
+def test_wave1_progress_projects_strictly_filters_enrolled_and_renders_on_hub(site_db, tmp_path):
+    doc = {
+        "cdal_patch_status": 1, "exe": "3.0.0.0", "state": "failed",
+        "detail": "private error C:\\secret\\path",
+        "progress": {
+            "stage": "analyzed", "resolved": 5098, "total": 5207, "quarantined": 109,
+            "error": "private must drop",
+            "mods": {
+                "enrolled": "partly",
+                "scanned": "broken",           # third-party scanned mod: must be filtered out
+                "unlisted-private": "broken",  # unknown key: must be filtered out
+                "BAD KEY": "ok",               # invalid key: must be dropped
+                "other-bad": "invalid-state",  # invalid status: must be dropped
+            },
+        },
+    }
+    projected = site.patch_day_status(doc)
+    assert projected == {
+        "version": "3.0.0.0", "state": "failed", "repairs_open": False,
+        "progress": {
+            "stage": "analyzed", "resolved": 5098, "total": 5207, "quarantined": 109,
+            "mods": {"enrolled": "partly", "scanned": "broken", "unlisted-private": "broken"},
+        },
+    }
+    # Invalid progress payloads are silently dropped while keeping version/state.
+    for bad in ({"stage": "error", "resolved": 1, "total": 2, "quarantined": 0},
+                {"stage": "initial", "resolved": True, "total": 2, "quarantined": 0},
+                {"stage": "initial", "resolved": -1, "total": 2, "quarantined": 0}):
+        assert "progress" not in site.patch_day_status({**doc, "progress": bad})
+    out = tmp_path / "hub"
+    data = site.write(site_db, out, patch_day=projected)
+    assert data["latest_game"]["progress"] == {
+        "stage": "analyzed", "resolved": 5098, "total": 5207, "quarantined": 109,
+        "mods": {"enrolled": "partly"},
+    }
+    for name in ("index.html", "mods.html"):
+        html = (out / name).read_text(encoding="utf-8")
+        assert "Updating Now" in html
+        assert "5,098" in html and "5,207" in html
+        assert "109" in html and "quarantined and being repaired" in html
+        assert "Enrolled" in html and "Partial" in html
+        assert "private" not in html and "unlisted-private" not in html and "Download status unknown" not in html
+        assert "\u2014" not in html
+    assert "Preview 3.0.0.0" in (out / "mods.html").read_text(encoding="utf-8")
+    # Initial-stage scan wording renders cleanly before quarantine counts exist.
+    init_html = site_hub._pending_notice({
+        "version": "3.0.0.0", "cdal_update_pending": True, "patch_day": "running",
+        "progress": {"stage": "initial", "resolved": 5166, "total": 5207, "quarantined": 0, "mods": {"enrolled": "ok"}},
+    })
+    assert "Initial Wave 1 scan" in init_html and "5,166" in init_html and "41" in init_html and "Working" in init_html
+
+
 def _quarantine(db, sid="5", reason="no signature matches on this build"):
     b = next(x for x in db.builds if x.build == "2.0")
     b.meta["quarantined"] = {sid: reason}

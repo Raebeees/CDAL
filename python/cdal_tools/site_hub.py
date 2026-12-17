@@ -241,6 +241,16 @@ input[type="search"]:focus, input[type="text"]:focus, select:focus { border-colo
 .notice.warn { border-left-color: var(--warn); background: var(--warn-bg); }
 .notice.fail { border-left-color: var(--fail); background: var(--fail-bg); }
 .notice .muted { color: var(--muted); }
+.notice.notice-stack { flex-direction: column; align-items: stretch; gap: 8px; }
+.notice-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.progress-stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
+.progress-mods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mod-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
+  border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); font-size: 12px;
+}
+.mod-chip a { color: inherit; text-decoration: none; font-weight: 500; }
+.mod-chip a:hover { text-decoration: underline; }
 
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
@@ -1051,22 +1061,103 @@ def _ids_breakdown(stats: dict) -> str:
     return f'\n      <div class="kpi-sub" id="ids-breakdown">{body}</div>'
 
 
-def _pending_notice(latest_game: dict | None, patch: dict | None = None) -> str:
+_PREVIEW_MOD_META = {
+    "broken": (0, "fail", "Broken"),
+    "partly": (1, "warn", "Partial"),
+    "ok": (2, "ok", "Working"),
+}
+
+
+def _progress_details(ver: str, progress: dict | None, enrolled: list[dict] | None = None) -> str:
+    """Render public Wave 1 ID progress counts and preliminary enrolled-mod statuses (never error text)."""
+    if not isinstance(progress, dict) or progress.get("stage") not in ("initial", "analyzed"):
+        return ""
+    stage = progress["stage"]
+    resolved = int(progress.get("resolved") or 0)
+    total = int(progress.get("total") or 0)
+    quarantined = int(progress.get("quarantined") or 0)
+    if stage == "analyzed":
+        stats_parts = [f"<span><strong>{resolved:,}</strong> / {total:,} IDs resolved</span>"]
+        if quarantined > 0:
+            stats_parts.append(f"<span><strong>{quarantined:,}</strong> quarantined and being repaired</span>")
+        else:
+            stats_parts.append("<span><strong>0</strong> quarantined</span>")
+    else:
+        remaining = max(0, total - resolved)
+        stats_parts = [f"<span>Initial Wave 1 scan: <strong>{resolved:,}</strong> / {total:,} IDs resolved</span>"]
+        if remaining > 0:
+            stats_parts.append(f"<span><strong>{remaining:,}</strong> not yet resolved (audit &amp; repairs running)</span>")
+    out = [f'<div class="progress-stats" id="wave1-progress">{" &middot; ".join(stats_parts)}</div>']
+    mod_states = progress.get("mods")
+    if isinstance(mod_states, dict) and mod_states:
+        by_key = ({m["key"]: m for m in enrolled if isinstance(m, dict) and m.get("key")}
+                  if enrolled is not None else None)
+        items = []
+        counts = {"ok": 0, "partly": 0, "broken": 0}
+        for key, st in mod_states.items():
+            if st not in _PREVIEW_MOD_META:
+                continue
+            if by_key is not None:
+                m = by_key.get(key)
+                if m is None:
+                    continue
+                name = str(m.get("name") or key)
+                nexus = str(m.get("nexus") or "")
+            else:
+                name = str(key)
+                nexus = ""
+            counts[st] += 1
+            order, tone, label = _PREVIEW_MOD_META[st]
+            items.append((order, name.casefold(), name, nexus, tone, label))
+        if items:
+            items.sort(key=lambda x: (x[0], x[1]))
+            chips = []
+            for _, _, name, nexus, tone, label in items:
+                title_html = (f'<a href="{escape(nexus)}" target="_blank" rel="noopener">{escape(name)}</a>'
+                              if nexus else f'<span>{escape(name)}</span>')
+                chips.append(f'<span class="mod-chip">{title_html}<span class="badge {tone}">{label}</span></span>')
+            summary = (f'Enrolled mods on <strong>{ver}</strong> (preliminary): '
+                       f'<strong>{counts["ok"]}</strong> working &middot; '
+                       f'<strong>{counts["partly"]}</strong> partial &middot; '
+                       f'<strong>{counts["broken"]}</strong> broken')
+            out.append(
+                f'<div id="wave1-mods">'
+                f'<div class="kpi-sub">{summary}</div>'
+                f'<div class="progress-mods">{"".join(chips)}</div>'
+                f'<div class="kpi-sub">Preliminary Wave 1 status while verification and repairs run. '
+                f'Updates automatically as quarantined IDs are repaired.</div>'
+                f'</div>'
+            )
+    return "".join(out)
+
+
+def _pending_notice(
+    latest_game: dict | None,
+    patch: dict | None = None,
+    enrolled: list[dict] | None = None,
+) -> str:
     if latest_game and not latest_game.get("cdal_update_pending") and latest_game.get("repairs_in_progress"):
         return _repairs_notice(latest_game, patch) + _background_notice(latest_game, patch)
     if not latest_game or not latest_game.get("cdal_update_pending"):
         return _background_notice(latest_game, patch)
     ver = escape(latest_game.get("version") or "")
     pd = latest_game.get("patch_day")
+    details = _progress_details(ver, latest_game.get("progress"), enrolled)
     if pd in ("running", "failed"):
         cls = "notice warn"
         badge = '<span class="badge warn">Updating Now</span>'
         msg = f"CDAL update in progress for game version <strong>{ver}</strong>."
+        if details:
+            return (f'\n  <div class="{cls} notice-stack" id="pending-update">'
+                    f'<div class="notice-head"><div>{msg}</div>{badge}</div>{details}</div>')
         return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
     if pd == "finished":
         cls = "notice warn"
         badge = '<span class="badge warn">Ready to Merge</span>'
         msg = f"CDAL update for game version <strong>{ver}</strong> completed checks and is awaiting merge."
+        if details:
+            return (f'\n  <div class="{cls} notice-stack" id="pending-update">'
+                    f'<div class="notice-head"><div>{msg}</div>{badge}</div>{details}</div>')
         return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
     delivery = latest_game.get("delivery")
     if delivery in ("unknown", "publishing", "failed", "checking"):
@@ -1099,7 +1190,7 @@ def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
         )
         return ("warn", "Awaiting BSX check", hover)
     tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
-    label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else st)
+    label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else ("Broken" if st == "broken" else st))
     hover = ""
     if st == "ok" and (ad := bstat.get("adapted")):
         ids = f"{ad} CDAL ID{'s' if ad != 1 else ''}" if isinstance(ad, int) and ad > 0 else "CDAL IDs"
@@ -1173,7 +1264,7 @@ def _build_overview(
             '<a href="mods.html">See enrollment steps &rarr;</a></div></div>'
         )
 
-    pending_html = _pending_notice(latest_game, patch)
+    pending_html = _pending_notice(latest_game, patch, enrolled)
 
     body = f"""{pending_html}
   <section class="grid-4" aria-label="Ecosystem metrics">
@@ -3716,12 +3807,22 @@ def _build_mods(
     enrolled: list[dict],
     builds: list[dict],
     stats: dict,
+    latest_game: dict | None = None,
+    patch: dict | None = None,
     **shell_kw,
 ) -> str:
     newest = builds[0] if builds else None
     prev = builds[1] if len(builds) > 1 else newest
     newest_id = newest["build"] if newest else ""
     prev_id = prev["build"] if prev else ""
+    preview_ver = ""
+    preview_mods: dict[str, str] = {}
+    if (latest_game and latest_game.get("cdal_update_pending")
+            and isinstance(latest_game.get("progress"), dict)
+            and isinstance(latest_game["progress"].get("mods"), dict)
+            and latest_game["progress"]["mods"]):
+        preview_ver = str(latest_game.get("version") or "")
+        preview_mods = dict(latest_game["progress"]["mods"])
 
     def fmt_st(bstat: dict) -> str:
         st = bstat.get("status", "unchecked")
@@ -3730,6 +3831,14 @@ def _build_mods(
             lbl = "Some features off"
         title = f' title="{escape(hover, quote=True)}"' if hover else ""
         return f'<span class="badge {cls}"{title}>{escape(lbl)}</span>'
+
+    def fmt_preview(key: str) -> str:
+        st = preview_mods.get(key)
+        if st not in _PREVIEW_MOD_META:
+            return '<span class="badge">Pending</span>'
+        _, tone, lbl = _PREVIEW_MOD_META[st]
+        hover = f"Preliminary Wave 1 check on {preview_ver} while repairs and verification are in progress."
+        return f'<span class="badge {tone}" title="{escape(hover, quote=True)}">{lbl}</span>'
 
     rows = []
     for idx, m in enumerate(enrolled):
@@ -3747,22 +3856,26 @@ def _build_mods(
         b0 = (m.get("builds") or {}).get(prev_id, {}) if prev_id else {}
         search_q = f"{mod_name} {author}".lower()
         hidden_cls = ' class="mods-row-hidden"' if idx >= 10 else ""
+        preview_td = f"\n          <td>{fmt_preview(str(m['key']))}</td>" if preview_mods else ""
         rows.append(f"""<tr{hidden_cls} data-q="{escape(search_q, quote=True)}">
           <td><strong>{mod_link}</strong>{req_link}{_site_pack_note(m)}</td>
           <td>{escape(author)}</td>
           <td class="num">{feat_cnt} features</td>
-          <td class="num">{id_cnt} IDs</td>
+          <td class="num">{id_cnt} IDs</td>{preview_td}
           <td>{fmt_st(b1)}</td>
           <td>{fmt_st(b0)}</td>
         </tr>""")
-    tbody_rows = "".join(rows) or '<tr><td colspan="6" style="color:var(--muted)">No mods enrolled yet.</td></tr>'
+    colspan = 7 if preview_mods else 6
+    tbody_rows = "".join(rows) or f'<tr><td colspan="{colspan}" style="color:var(--muted)">No mods enrolled yet.</td></tr>'
 
+    col_preview = f'<th>Preview {escape(preview_ver)}</th>' if preview_mods else ""
     col_new = f'On {escape(newest_id)}' if newest_id else "Current Build"
     col_prev = f'On {escape(prev_id)}' if prev_id else "Previous Build"
     discord_url = shell_kw.get("discord_url", "https://discord.gg/Ucyp39ayUX")
     pager_hidden = "" if len(enrolled) > 10 else " hidden"
+    pending_html = _pending_notice(latest_game, patch, enrolled)
 
-    body = f"""
+    body = f"""{pending_html}
   <div class="notice">
     <div><strong>Opt-in Enrolled Directory:</strong> Only mods enrolled by their authors appear here, using declared CDAL IDs rather than heuristic third-party scans. Bundled BSX Lua examples are in <a href="examples.html">Examples &amp; Cookbook</a>.</div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -3779,7 +3892,7 @@ def _build_mods(
   <div class="tbl-wrap">
     <table class="mods-table">
       <thead>
-        <tr><th>Mod</th><th>Author</th><th>Declared Features</th><th>IDs</th><th>{col_new}</th><th>{col_prev}</th></tr>
+        <tr><th>Mod</th><th>Author</th><th>Declared Features</th><th>IDs</th>{col_preview}<th>{col_new}</th><th>{col_prev}</th></tr>
       </thead>
       <tbody id="mods-tbody">{tbody_rows}</tbody>
     </table>
@@ -5538,7 +5651,7 @@ def build_site_files(
         "report-api.html": _build_report_api(clean_api, stats, **shell_kw),
         "examples.html": _build_examples(clean_examples, stats, **shell_kw),
         "game-builds.html": _build_game_builds(builds, stats, **shell_kw),
-        "mods.html": _build_mods(enrolled, builds, stats, **shell_kw),
+        "mods.html": _build_mods(enrolled, builds, stats, data.get("latest_game"), data.get("patch"), **shell_kw),
         "requests.html": _build_requests(stats, **shell_kw),
     }
     return files, stats

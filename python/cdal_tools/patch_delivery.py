@@ -56,6 +56,8 @@ def begin(run, slug, title, body, previous_resolved, blockers, queue, image, pre
             "queue": queue, "auto_merge": run.o.auto_merge, "auto_repair_ai": run.o.auto_repair_ai,
             "research_during_ci": run.o.research_during_ci,
             "image": str(image), "prev_image": str(prev_image)}
+    if getattr(run, "_progress", None):
+        data["progress"] = run._progress
     if message:
         # Record the proposed tree before committing. A crash after git commit is recoverable
         # only if the resulting single-parent commit contains exactly the staged changes.
@@ -90,6 +92,8 @@ def deliver(run, slug, data=None):
     if not re.fullmatch(r"[0-9a-f]{40}", data["head"]):
         raise pd.Failure("Invalid pending commit.")
     run.result.update({**data["result"], "run_id": run.o.run_id, "pending": True})
+    if data.get("progress") and not getattr(run, "_progress", None):
+        run._progress = data["progress"]
     build = run.build
     branch = f"build/{build}"
     repair = f"repair/{build}"

@@ -414,8 +414,35 @@ def test_publish_status_passes_the_repairs_fields(monkeypatch, tmp_path):
     assert seen["CDAL_REPAIRS"] == "{}"
     text = (pd.REPO / "tools" / "patch-status.ps1").read_text(encoding="utf-8")
     assert "[string]$Repairs" in text and '$fields["repairs_open"] = $true' in text
+    assert "[string]$Progress" in text and '$fields["progress"] = $progObj' in text
     # The watcher must not publish a second, possibly stale "finished" over this report.
     assert 'Publish-Status "finished"' not in (pd.REPO / "tools" / "patch-watch.ps1").read_text(encoding="utf-8")
+
+
+def test_wave1_progress_and_retention_across_later_status(monkeypatch, tmp_path):
+    root = _mods_db(tmp_path, [1, 2, 3], [2, 3])
+    bpath = root / "builds" / "1.0.0.2.json"
+    bdoc = json.loads(bpath.read_text(encoding="utf-8"))
+    bdoc["quarantined"] = {"1": "no signature matches on this build"}
+    bpath.write_text(json.dumps(bdoc), encoding="utf-8")
+    prog = pd.wave1_progress(root, "1.0.0.2", "analyzed")
+    assert prog == {"stage": "analyzed", "resolved": 2, "total": 3, "quarantined": 1,
+                    "mods": {"core-mod": "broken", "side-mod": "ok"}}
+    assert pd.wave1_progress(root, "1.0.0.2", "unknown") == {}
+    # publish_progress stores _progress so a later failed/finished publish keeps the public Wave 1 snapshot.
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "patch-status.ps1").write_text("")
+    seen = []
+    monkeypatch.setattr(pd.os, "name", "nt")
+    monkeypatch.setattr(pd.subprocess, "run", lambda cmd, **kw: seen.append(dict(kw["env"])) or
+                        type("R", (), {"stdout": "", "returncode": 0})())
+    run = pd.Run.__new__(pd.Run)
+    run.repo, run.build, run.steam_build, run.result = tmp_path, "1.0.0.2", "1", {"published": True}
+    run.publish_progress(root, "1.0.0.2", "analyzed")
+    run.publish_status("failed", "private internal error")
+    assert len(seen) == 2
+    assert json.loads(seen[0]["CDAL_PROGRESS"]) == prog
+    assert json.loads(seen[1]["CDAL_PROGRESS"]) == prog and seen[1]["CDAL_STATE"] == "failed"
 
 
 def test_enrolled_missing_quick_scan_orders_broken_and_core_first(tmp_path):

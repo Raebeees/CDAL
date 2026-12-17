@@ -703,6 +703,32 @@ def enrolled_transitions(db_root: Path, previous: str | None, build: str) -> lis
                   for m in enrolled)
 
 
+def wave1_progress(db_root: Path, build: str, stage: str) -> dict:
+    """Public Wave 1 progress snapshot for patch-day.json: resolved/total/quarantined counts and enrolled mod
+    statuses (ok/partly/broken). Contains no errors, file paths, ID names, or non-enrolled mods."""
+    if stage not in ("initial", "analyzed"):
+        return {}
+    from . import mods, sourcedb
+
+    db = sourcedb.load(db_root)
+    counts = {b.build: ids for b, ids in mods.id_counts(db)}
+    builds = {b.build: b for b in db.builds}
+    if build not in builds or build not in counts:
+        return {}
+    ids = counts[build]
+    enrolled = mods.load(db)
+    states = mods.build_statuses(db, enrolled, builds=[builds[build]])
+    mod_states = {m.key: st for m in sorted(enrolled, key=lambda x: x.key)
+                  if (st := states[m.key][build]["status"]) in ("ok", "partly", "broken")}
+    return {
+        "stage": stage,
+        "resolved": int(ids["found"]),
+        "total": int(ids["total"]),
+        "quarantined": int(ids["lost_why"].get("quarantined", 0)),
+        "mods": mod_states,
+    }
+
+
 def newly_broken(transitions) -> list[str]:
     return [name for name, old, new in transitions if old in ("ok", "partly") and new == "broken"]
 
@@ -1124,24 +1150,41 @@ class Run:
                     "`cdal patch-day`). Nothing to update.")
             self.say(f"Closed issue #{n}.")
 
-    def publish_status(self, state: str, detail: str = "", extra: dict | None = None) -> None:
+    def publish_status(self, state: str, detail: str = "", extra: dict | None = None,
+                       progress: dict | None = None) -> None:
         """tools/patch-status.ps1 (work repository only): the status page and the Discord bot's patch post. `extra`
-        (repairs_fields) adds repairs_open, quarantined, tier0 and tier1 to patch-day.json."""
+        (repairs_fields) adds repairs_open, quarantined, tier0 and tier1 to patch-day.json; `progress`
+        (wave1_progress) carries public Wave 1 resolved/quarantined counts and enrolled mod preview states."""
         tool = self.repo / "tools" / "patch-status.ps1"
         if os.name != "nt" or not tool.exists() or not self.build:
             return
+        prog = progress if progress is not None else getattr(self, "_progress", None)
         ps = (". $env:CDAL_TOOL; $w = Publish-PatchDayStatus -RepoDir $env:CDAL_REPO -Version $env:CDAL_VERSION "
               "-SteamBuild $env:CDAL_STEAM -State $env:CDAL_STATE -Detail $env:CDAL_DETAIL "
-              "-Repairs $env:CDAL_REPAIRS; if ($w) { $w }")
+              "-Repairs $env:CDAL_REPAIRS -Progress $env:CDAL_PROGRESS; if ($w) { $w }")
         r = self.remote_call(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
                              env={"CDAL_TOOL": str(tool), "CDAL_REPO": str(self.repo),
                                 "CDAL_VERSION": self.build, "CDAL_STEAM": self.steam_build or "",
                                 "CDAL_STATE": state, "CDAL_DETAIL": detail[:500],
-                                "CDAL_REPAIRS": json.dumps(extra or {})})
+                                "CDAL_REPAIRS": json.dumps(extra or {}),
+                                "CDAL_PROGRESS": json.dumps(prog or {})})
         why = r.stdout.strip() or (r.stderr.strip() or f"exit {r.returncode}" if r.returncode else "")
         if why:
             # Not say(), and not "[patch-day]": that is patch day's own line.
             print(f"[patch-status] Status page and Discord bot: {why}.", flush=True)
+
+    def publish_progress(self, db_root: Path, build: str, stage: str) -> None:
+        """Best-effort Wave 1 progress publication to patch-day-status so the Hub updates right away."""
+        if not self.result.get("published"):
+            return
+        try:
+            prog = wave1_progress(db_root, build, stage)
+        except Exception:
+            return
+        if not prog:
+            return
+        self._progress = prog
+        self.publish_status("running", progress=prog)
 
     def start_progress_window(self) -> None:
         app = self.repo / "tools" / "patch-progress.pyw"
@@ -1455,6 +1498,7 @@ class Run:
             self.status.plan(what, "done", detail)
             for line in format_enrolled_quick_scan(hits, total_enrolled):
                 self.say(line)
+            self.publish_progress(db, build, "initial")
             return s
 
         disk = wt / "disk"
@@ -1565,6 +1609,8 @@ class Run:
         queue = (analysis or {}).get("queue") or []
         self.result.update({"resolved": stored, "quarantined": len((analysis or {}).get("quarantined") or {}),
                             "repaired": len((analysis or {}).get("applied") or [])})
+        if analysis is not None:
+            self.publish_progress(db, build, "analyzed")
 
         # --- Generate, validate, BSX Lua bytes, site packs ---
         self.status.plan("Generate and validate", "running", log=self.logs / "validate.log")
