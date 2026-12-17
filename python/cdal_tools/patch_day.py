@@ -863,7 +863,7 @@ def _queue_rows(queue: list[dict], limit: int) -> list[str]:
 
 def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolved: int, source: str,
                check_line: str, lua_note: str, blockers: list[str], auto_merge: bool, issue: int | None,
-               report_name: str, transitions=(), enrolled_pitfalls=()) -> str:
+               report_name: str, transitions=(), enrolled_pitfalls=(), steam_build: str | None = None) -> str:
     """The build pull request's description: what the build keeps, what is quarantined by tier, and whether it
     may merge by itself. The whole report stays in dumps\\report-<build>.md."""
     from . import pitfalls
@@ -872,7 +872,8 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
     queue = a.get("queue") or []
     t = tier_counts(queue)
     prev = a.get("previous_build") or "the previous build"
-    out = [f"Game build {build}, from {source}, against {prev}.", "",
+    steam_note = f" Steam build `{steam_build}`." if steam_build else ""
+    out = [f"Game build {build}, from {source}, against {prev}.{steam_note}", "",
            f"- **{resolved}** values stored ({previous_resolved} on {prev})",
            f"- **{len(a.get('applied') or [])}** repaired by `cdal patch-analyze --apply-safe` and kept, "
            f"{len(a.get('reverted') or {})} reverted",
@@ -1688,7 +1689,7 @@ class Run:
         report_name = f"report-{build}.md"
         issue = None if o.no_pull_request else self.issue(slug)
         body = wave1_body(build, analysis, stored, prev_resolved, source, check_line, lua_note, blockers,
-                          o.auto_merge, issue, report_name, transitions, ep)
+                          o.auto_merge, issue, report_name, transitions, ep, steam_build=self.steam_build)
         if o.rehearse:
             copy = self.dumps / f"rehearsal-{build}.md"
             copy.write_text(full_text, encoding="utf-8")

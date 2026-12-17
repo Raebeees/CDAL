@@ -241,14 +241,15 @@ def test_the_build_body_is_compact_tiered_and_closes_the_issue():
               "nexus_mods": 900 - k if k % 3 == 1 else 0, "why": ["broken: no signature matches " * 4],
               "suggestion": {"value": "0x1000", "confidence": "high", "status": "found"}} for k in range(900)]
     body = pd.wave1_body("1.0.0.3840", _analysis(queue=queue), 4100, 4899, "the exe on disk", "In-game check: ok.",
-                         "Lua ok.", [], True, 63, "report-1.0.0.3840.md")
+                         "Lua ok.", [], True, 63, "report-1.0.0.3840.md", steam_build="26949954")
     assert len(body) < 65536
+    assert "against 1.0.0.3732. Steam build `26949954`." in body
     assert "Closes #63." in body and "merges itself once CI passes" in body
     assert "**300** for BSX and enrolled mods (tier 0)" in body
     assert "### Tier 1: used by scanned Nexus mods (most used first)" in body
     blocked = pd.wave1_body("1.0.0.3840", _analysis(), 4100, 4899, "the exe on disk", "", "", ["CI"], False, None,
                             "r.md")
-    assert "`-AutoMerge` would not merge this:** CI." in blocked and "Closes" not in blocked
+    assert "`-AutoMerge` would not merge this:** CI." in blocked and "Closes" not in blocked and "Steam build" not in blocked
 
 
 def test_the_repair_pull_request():

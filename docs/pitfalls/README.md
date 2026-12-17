@@ -203,6 +203,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-173](#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely) | Enrolled site-pack mods showed Requirements met when their pack failed completely | other mod | open |
 | [PF-174](#pf-174-published-nexus-archive-lagged-repository-fixes-on-an-enrolled-bsx-lua-script) | Published Nexus archive lagged repository fixes on an enrolled BSX Lua script | process | fixed |
 | [PF-175](#pf-175-patch-day-did-not-cross-check-enrolled-mods-against-open-pitfalls) | Patch day did not cross-check enrolled mods against open pitfalls | process | fixed |
+| [PF-176](#pf-176-patch-day-v2-wave-1-pr-bodies-omitted-the-steam-build-id-while-apisteamcmdnet-lag-caused-out-of-order-discord-patch-posts) | Patch Day v2 Wave 1 PR bodies omitted the Steam build ID while api.steamcmd.net lag caused out-of-order Discord patch posts | process | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2520,3 +2521,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Added `python/cdal_tools/pitfalls.py`, the `cdal enrolled-pitfalls` command, and automatic **Enrolled-mod pitfalls to review** sections in `dumps/report-<build>.md`, Wave 1 PR descriptions (`wave1_body`), and Wave 2 PR descriptions (`wave2_body`), plus updated `docs/maintainers/MAINTAINING.md`, `docs/agents/MAINTAINER_NOTES.md`, and `docs/agents/PORTING.md`.
 - **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` and `python/tests/test_pitfalls.py` verify that active pitfalls naming an enrolled mod or sharing one of its CDAL IDs appear in `enrolled_pitfalls()`, `wave1_body()`, and `wave2_body()`.
 - **Lessons:** Record every discovered issue on an enrolled or newly ported mod in `docs/pitfalls/README.md` and let patch day surface every active match automatically on every game update.
+
+### PF-176: Patch Day v2 Wave 1 PR bodies omitted the Steam build ID while api.steamcmd.net lag caused out-of-order Discord patch posts
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-17, `#mod-status` on Discord after `1.0.0.4084` (game `2.07.02`, Steam build `27464221`) finished before `2.07.03` (Steam build `27471346` / `27471360`).
+- **Builds:** 1.0.0.4084 and later builds handled by `cdal patch-day`.
+- **IDs:** none
+- **What broke:** When `api.steamcmd.net` lagged behind and never reported Steam build `27464221`, Crimson Bot missed `1.0.0.4084` as a patch post, emitted standalone `Update for game build 1.0.0.4084` summaries instead, left `#mod-status` action buttons above new posts until the next run, and then reported `Steam build 27311695 -> 27471346` with `Patch Notes Version 2.07.02` attached to `27471346` (which was `2.07.03`). In CDAL itself, `wave1_body()` in `python/cdal_tools/patch_day.py` also omitted ``Steam build `<id>` `` from Wave 1 pull request descriptions (unlike the v1 resolve report), so downstream PR matchers read `steam: null` and risked matching a newer Steam update to an earlier `build/<exe>` PR inside the 12-hour slack window.
+- **Root cause:** `wave1_body()` did not take or print `self.steam_build`, while `crimson-discord` relied solely on `api.steamcmd.net` for public Steam builds, allowed unclaimed pre-update patch notes belonging to an older `mods.json` `game_version` to bind permanently, and ran `ensureControls` before `updateBoard`.
+- **Fix or workaround:** Added optional `steam_build` to `wave1_body()` in `python/cdal_tools/patch_day.py` and passed `steam_build=self.steam_build` from `PatchDay.run()` so Wave 1 PR descriptions include ``Steam build `<id>`.``. Paired with fixes in `crimson-discord` to advance from CDAL main when `api.steamcmd.net` lags, exclude pre-update patch notes whose version belongs to an older build in `mods.json`, recheck tentative pre-update notes, guard `findPull` with `mods.json`, and run `ensureControls` after `updateBoard`.
+- **Check that catches it now:** `test_the_build_body_is_compact_tiered_and_closes_the_issue` in `python/tests/test_patch_day.py` verifies ``Steam build `<id>`.`` appears in `wave1_body()`, and regression tests in `crimson-discord/worker/test/bot.test.js` replay the lagged Steam build, wrong patch notes, PR binding, self-healing, and button ordering cases.
+- **Lessons:** Keep the Steam build ID in every automated build PR format that downstream tools parse, and treat third-party Steam mirrors as potentially stale relative to CDAL's own validated `main` data.
