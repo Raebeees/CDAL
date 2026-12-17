@@ -5,6 +5,7 @@
   "steam_build_id": "27464221",
   "resolved_at": "2026-12-17",
   "source": "cdal resolve",
+  "bsx_checked": "offline clean comparison against 1.0.0.4014 (audit --write-bsx-checks: 10/10 checked_ids, 0 BSX offsets/layouts/contracts changed)",
   "exe_sha256": "18fe42ad4e1f592e4610755868c6d3a02cf9bc74161e5731a6d34245adacfa23",
   "exe_size": 324255640,
   "game_version": "2.07.02",
@@ -212,6 +213,10 @@
     },
     "64": {
       "value": "0x5BAAAB8",
+      "status": "resolved"
+    },
+    "65": {
+      "value": "0x5ED0BE0",
       "status": "resolved"
     },
     "66": {
@@ -1086,6 +1091,10 @@
       "value": "0xD900D0",
       "status": "resolved"
     },
+    "347": {
+      "value": "0x2E06090",
+      "status": "resolved"
+    },
     "348": {
       "value": "0x2DAABF0",
       "status": "resolved"
@@ -1744,6 +1753,10 @@
     },
     "745": {
       "value": "0x2E6EE60",
+      "status": "resolved"
+    },
+    "746": {
+      "value": "0x2EBE3C0",
       "status": "resolved"
     },
     "747": {
@@ -20635,7 +20648,6 @@
     "6320": "changed-meaning"
   },
   "quarantined": {
-    "65": "no signature matches on this build",
     "86": "flagged by the audit: slots: 0x20 -> 0x30",
     "87": "flagged by the audit: slots: 0xF -> 0x1E",
     "90": "flagged by the audit: slots: 0x1F7 -> 0x1C0",
@@ -20648,9 +20660,7 @@
     "153": "flagged by the audit: slots: 0x345 -> 0x3AE",
     "154": "flagged by the audit: slots: 0x339 -> 0x3A2",
     "155": "flagged by the audit: slots: 0x33C -> 0x3A5",
-    "347": "auto-repair reverted: after the repair it doesn't resolve (signatures disagree: 0x2E06090, 0x2E13000, 0x2E06090)",
     "414": "flagged by the audit: slots: 0x60 -> 0x9A",
-    "746": "auto-repair reverted: after the repair it doesn't resolve (signatures disagree: 0x2EBE3C0, 0x2EB6BB0, 0x2EBE3C0)",
     "749": "flagged by the audit: slots: 0x88 -> 0x8F",
     "808": "flagged by the audit: slots: 0x8 -> 0x6",
     "1106": "flagged by the audit: slots: 0x7B -> 0x70",

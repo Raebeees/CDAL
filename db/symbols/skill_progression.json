@@ -283,15 +283,6 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
-          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
-          "ops": [
-            "rip 2 6",
-            "ptr 0x470",
-            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
-          ],
-          "source": "cdal auto-repair, 1.0.0.3999"
-        },
-        {
           "pattern": "rtti .?AVTrocTrLearnSkillReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -317,7 +308,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 1,
         "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.",
         "checked_builds": [
           "1.0.0.3663",

@@ -95,7 +95,7 @@
    "build": "1.0.0.4084",
    "pe_timestamp": "0x6B22B315",
    "size_of_image": "0x13A49000",
-   "values": 5106
+   "values": 5109
   }
  ],
  "ids": [
@@ -7275,7 +7275,7 @@
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 3,
+    "signature": 2,
     "how": "The manager's deleting destructor releases the +0x100 member and checks the +0xF0 pointer. Its unique table slot is slot zero. Slot 2 publishes CharacterInfoManager::sInstance (52). Earlier check (1.0.0.3663, 1.0.0.3732). The executable's MSVC type descriptor .?AVCharacterInfoManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3999",
@@ -7291,13 +7291,6 @@
     {
      "pattern": "rtti .?AVCharacterInfoManager@pa@@",
      "ops": []
-    },
-    {
-     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 89 8B 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF 48 89 8B 90 00 00 00 48 89 8B 98 00 00 00 48 89 8B A0 00 00 00 89 8B A8 00 00 00 C7 83 AC 00 00 00 FF FF FF FF",
-     "ops": [
-      "add 19",
-      "rip 3 7"
-     ]
     },
     {
      "pattern": "str [CharacterInfo(%#)]: ConvertItemKey(%#) insert에 실패했습니다. 확인이 필요합니다.",
@@ -7376,10 +7369,10 @@
      "value": "0x5ECCEE8",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5ED0BE0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -36869,7 +36862,7 @@
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 1,
     "how": "Primary vtable slot 2 of pa::TrocTrVaryStatCheatReq checks the context packet and decodes fields of widths 4, 4, 1, 4, 1 and 1. It passes the decoded actor and stat keys and operation fields into the server-side handler and returns the RDX status pointer.",
     "checked_builds": [
      "1.0.0.3663",
@@ -36878,14 +36871,6 @@
     "agreed_runs": 2
    },
    "signatures": [
-    {
-     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
-     "ops": [
-      "rip 2 6",
-      "ptr 0x28a0",
-      "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
-     ]
-    },
     {
      "pattern": "rtti .?AVTrocTrVaryStatCheatReq@pa@@",
      "ops": [
@@ -36969,10 +36954,10 @@
      "value": "0x2E03820",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x2E06090",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -57259,7 +57244,7 @@
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 1,
     "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.",
     "checked_builds": [
      "1.0.0.3663",
@@ -57268,14 +57253,6 @@
     "agreed_runs": 2
    },
    "signatures": [
-    {
-     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
-     "ops": [
-      "rip 2 6",
-      "ptr 0x470",
-      "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
-     ]
-    },
     {
      "pattern": "rtti .?AVTrocTrLearnSkillReq@pa@@",
      "ops": [
@@ -57359,10 +57336,10 @@
      "value": "0x2EBBB50",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x2EBE3C0",
+     "status": "resolved"
+    }
    }
   },
   {

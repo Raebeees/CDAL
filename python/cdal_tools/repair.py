@@ -527,6 +527,8 @@ class Analysis:
     wrote_build: bool = False
     bsx_checked: list[int] | None = None                     # with write_bsx_checks: what the build file got
     bsx_unchecked: list[str] | None = None
+    bsx_checked_reason: str | None = None                    # auto-set offline bsx_checked when clean
+    bsx_checked_blockers: list[str] = field(default_factory=list)
     carried: dict[int, str] = field(default_factory=dict)    # unavailable on the previous build, still no value
     adapters: dict[int, dict] = field(default_factory=dict)  # carried-forward contract adapters
     dropped_adapters: dict[int, str] = field(default_factory=dict)
@@ -555,6 +557,7 @@ class Analysis:
                 "dropped_adapters": {str(k): v for k, v in sorted(self.dropped_adapters.items())},
                 "queue": self.queue, "wrote_build": self.wrote_build,
                 "bsx_checked_ids": self.bsx_checked, "bsx_unchecked": self.bsx_unchecked,
+                "bsx_checked_reason": self.bsx_checked_reason, "bsx_checked_blockers": self.bsx_checked_blockers,
                 "first_audit": self.first_audit.to_json() if self.first_audit else None,
                 "second_audit": self.second_audit.to_json() if self.second_audit else None}
 
@@ -856,6 +859,9 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
             for sid, spec in carried_ad.items():
                 if prev_adapters[sid].get("checked") and spec["target"] in checked_set:
                     spec["checked"] = True
+            out.bsx_checked_reason, out.bsx_checked_blockers = bsx_events.offline_bsx_checked(
+                db, final, prev, last, checked_ids=out.bsx_checked, held=held
+            )
         path = _write_build(db, build, new_img.timestamp, new_img.size_of_image, final,
                             {"source": "cdal patch-analyze"}, replace=True, quarantined=out.quarantined,
                             previous=prev, adapters=carried_ad)
@@ -863,8 +869,13 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         if write_bsx_checks:
             doc = json.loads(path.read_text(encoding="utf-8"))
             doc["checked_ids"] = out.bsx_checked
+            wrote_auto_bsx = bsx_events.apply_offline_bsx_checked(doc, out.bsx_checked_reason)
             path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
             log(f"wrote {len(out.bsx_checked)} BSX checked IDs; {len(out.bsx_unchecked)} contracts held for review")
+            if wrote_auto_bsx:
+                log(f"set bsx_checked automatically: {out.bsx_checked_reason}")
+            elif out.bsx_checked_blockers:
+                log("bsx_checked left unset (in-game check needed): " + "; ".join(out.bsx_checked_blockers))
 
     # what still needs a person
     sug = {s.id: s for s in out.suggestions}

@@ -1641,9 +1641,22 @@ class Run:
         if amd.exists():
             parts.append(amd.read_text(encoding="utf-8"))
         parts += [n for n in notes]
-        parts.append(f"### BSX\n\nBSX keeps its game events off on {build} until a game session there sets "
-                     f"`bsx_checked` in db/builds/{build}.json (bsx/STATUS.md, docs/maintainers/MAINTAINING.md#bsx-on-"
-                     "a-new-build). Quarantined IDs have no value there, so their events stay off.\n\n" + lua_note)
+        build_meta = {}
+        try:
+            build_meta = json.loads((db / "builds" / f"{build}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        if build_meta.get("bsx_checked"):
+            bsx_line = f"BSX is enabled on {build} (`bsx_checked`: {build_meta['bsx_checked']})."
+        else:
+            why_off = ""
+            blockers_bsx = (analysis or {}).get("bsx_checked_blockers") or []
+            if blockers_bsx:
+                why_off = " Offline check held it off: " + "; ".join(blockers_bsx) + "."
+            bsx_line = (f"BSX keeps its game events off on {build} until an in-game check or clean Wave 2 audit sets "
+                        f"`bsx_checked` in db/builds/{build}.json (bsx/STATUS.md, docs/maintainers/MAINTAINING.md#bsx-on-"
+                        f"a-new-build). Quarantined IDs have no value there, so their events stay off.{why_off}")
+        parts.append(f"### BSX\n\n{bsx_line}\n\n" + lua_note)
         parts.append(check_line)
         full_text = "\n\n".join(p.strip() for p in parts if p) + "\n"
         prev_resolved = int(s.get("previous_resolved") or 0)

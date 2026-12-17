@@ -507,3 +507,66 @@ def test_an_older_build_takes_nothing_from_a_newer_one(tmp_path):
     path = cli._write_build(sourcedb.load(root), "older", fixture.TIMESTAMP - 2, fixture.SIZE_OF_IMAGE, {1: 0x1300},
                             {})
     assert "unavailable" not in json.loads(path.read_text())
+
+
+def test_offline_bsx_checked_requires_clean_comparison_and_blocks_changes():
+    db = sourcedb.load(REPO / "db")
+    prev = next(b for b in db.builds if b.build == "1.0.0.4014")
+    assert prev.meta.get("bsx_checked") and prev.meta.get("checked_ids")
+    values = {sid: bv.value for sid, bv in prev.values.items()}
+    res = audit.AuditResult(prev.build, True)
+    checked = list(prev.meta["checked_ids"])
+
+    # Clean minor patch with all BSX IDs, unchanged offsets/layouts/contracts -> auto-admitted
+    reason, blockers = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked)
+    assert reason and reason.startswith(bsx_events.OFFLINE_BSX_CHECKED_PREFIX) and blockers == []
+
+    # Pure vtable slots count delta on RTTI-stripped build does NOT block
+    vtable_id = db.by_name()["pa::ItemInfoManager::vftable"].id
+    res.findings = [audit.Finding(vtable_id, "pa::ItemInfoManager::vftable", "vtable", 1, 2, ["slots: 0x1E -> 0xF"])]
+    reason_vt, blockers_vt = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked)
+    assert reason_vt and blockers_vt == []
+
+    # Non-slots vtable finding DOES block
+    res.findings = [audit.Finding(vtable_id, "pa::ItemInfoManager::vftable", "vtable", 1, 2, ["now in an executable section"])]
+    reason_bad, blockers_bad = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked)
+    assert reason_bad is None and any("audit finding" in b for b in blockers_bad)
+    res.findings = []
+
+    # Any moved BSX offset DOES block
+    off_id = db.by_name()["UIGamePlayControl::Phase"].id
+    moved = {**values, off_id: values[off_id] + 8}
+    reason_off, blockers_off = bsx_events.offline_bsx_checked(db, moved, prev, res, checked_ids=checked)
+    assert reason_off is None and any("BSX offset" in b for b in blockers_off)
+
+    # Missing BSX required ID DOES block
+    miss_id = db.by_name()["Game::Update"].id
+    missing_vals = {k: v for k, v in values.items() if k != miss_id}
+    reason_miss, blockers_miss = bsx_events.offline_bsx_checked(db, missing_vals, prev, res, checked_ids=checked)
+    assert reason_miss is None and any("missing" in b for b in blockers_miss)
+
+    # Lost checked_id DOES block
+    reason_drop, blockers_drop = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked[1:])
+    assert reason_drop is None and any("checked_ids lost" in b for b in blockers_drop)
+
+    # Changed code or layout drift on a BSX ID DOES block
+    fn_id = db.by_name()["Game::Update"].id
+    res.changed_code = [audit.Finding(fn_id, "Game::Update", "function", 1, 2, ["body changed"])]
+    reason_cc, blockers_cc = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked)
+    assert reason_cc is None and any("changed code" in b for b in blockers_cc)
+    res.changed_code = []
+
+    res.layout = [layout.Drift(fn_id, "Game::Update", "function", [8], (1, 1), "field moved")]
+    reason_lay, blockers_lay = bsx_events.offline_bsx_checked(db, values, prev, res, checked_ids=checked)
+    assert reason_lay is None and any("layout drift" in b for b in blockers_lay)
+    res.layout = []
+
+    # apply_offline_bsx_checked preserves manual/in-game bsx_checked and clears stale auto offline ones
+    manual_doc = {"build": "x", "source": "cdal", "bsx_checked": "in game 2026-12-17", "values": {}}
+    assert bsx_events.apply_offline_bsx_checked(manual_doc, None) is False
+    assert manual_doc["bsx_checked"] == "in game 2026-12-17"
+    auto_doc = {"build": "x", "source": "cdal", "values": {}}
+    assert bsx_events.apply_offline_bsx_checked(auto_doc, reason) is True
+    assert auto_doc["bsx_checked"] == reason
+    assert bsx_events.apply_offline_bsx_checked(auto_doc, None) is False
+    assert "bsx_checked" not in auto_doc

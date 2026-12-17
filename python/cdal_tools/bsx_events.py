@@ -302,6 +302,171 @@ def checked_after_audit(db: SourceDB, values, previous, result) -> list[int]:
                   and names[n].id in known and names[n].id not in blocked)
 
 
+OFFLINE_BSX_CHECKED_PREFIX = "offline clean comparison against "
+
+
+def _raw_val(entry) -> int:
+    return entry.value if hasattr(entry, "value") else int(entry)
+
+
+def active_required_ids(db: SourceDB, values) -> set[int]:
+    """Stored IDs actively satisfying BSX's events, layouts, features and versioned stand-ins."""
+    names = db.by_name()
+    all_names = (
+        set(required_names())
+        | set(DEFINITION_ROWS_205)
+        | {DEFINITION_NAME_206, QUEUE_REQUEST_OUT, FINISH_AFTER_COMPLETION_BROADCAST}
+        | set(CUTSCENE_OWNER_PATH)
+    )
+    return {names[n].id for n in all_names if n in names and not names[n].retired and names[n].id in values}
+
+
+def _layout_modes(db: SourceDB, values) -> tuple[bool, ...]:
+    """Which versioned stand-in shapes a build uses, so a layout/shape transition forces an in-game check."""
+    names = db.by_name()
+
+    def has(n: str) -> bool:
+        return n in names and not names[n].retired and names[n].id in values
+
+    return (
+        not has(DEFINITION_ROWS) and all(has(n) for n in DEFINITION_ROWS_205),
+        not has(DEFINITION_NAME) and has(DEFINITION_NAME_206),
+        not has(QUEUE_REQUEST) and has(QUEUE_REQUEST_OUT),
+        not has(CUTSCENE_HANDLE) and all(has(n) for n in CUTSCENE_OWNER_PATH),
+        not has(AFTER_COMPLETION_BROADCAST) and has(FINISH_AFTER_COMPLETION_BROADCAST),
+    )
+
+
+def _is_vtable_slots_only(finding) -> bool:
+    """True when a vtable finding only notes contiguous pointer count (`slots: ...`) with same section/class.
+    RTTI-stripped builds pack adjacent vtables in .rdata, so slot count can change when link order shifts
+    while BSX only uses vtable addresses for pointer-identity checks."""
+    return getattr(finding, "kind", None) == "vtable" and bool(getattr(finding, "why", None)) and all(
+        str(w).startswith("slots: ") for w in finding.why
+    )
+
+
+def offline_bsx_checked(db: SourceDB, values, previous, result, *,
+                        checked_ids: list[int] | None = None,
+                        held: set[int] | None = None) -> tuple[str | None, list[str]]:
+    """Decide whether a minor build qualifies for automatic offline `bsx_checked` admission.
+
+    Returns `(reason, [])` only when:
+      1. `previous` already has `bsx_checked` and non-empty `checked_ids`;
+      2. `result` is a complete compared audit with zero security changes;
+      3. every required BSX ID has a stored value (`missing_required == []`) and none is `bsx_held`;
+      4. BSX's stand-in layout shapes match `previous` (no 2.05/2.06/3999-style layout switch);
+      5. 100% of `previous`'s `checked_ids` carried forward cleanly;
+      6. every active required BSX `offset` ID kept the exact same value as `previous`;
+      7. no active required BSX ID has a layout drift, strong matcher doubt, non-protector code change,
+         or non-`slots`-only audit finding.
+
+    Otherwise returns `(None, blockers)` so BSX fails closed until an in-game check signs off."""
+    blockers: list[str] = []
+    if not previous:
+        return None, ["no previous build to compare against"]
+    if not previous.meta.get("bsx_checked"):
+        blockers.append(f"previous build {previous.build} is not bsx_checked")
+    if not result or not result.compared:
+        blockers.append("audit did not compare against the previous image")
+    if result and result.incomplete:
+        blockers.append("audit was incomplete")
+    if result and result.security_changes:
+        blockers.append("executable security flags changed")
+    missing = missing_required(db, values)
+    if missing:
+        sample = ", ".join(missing[:5]) + (f" (+{len(missing) - 5} more)" if len(missing) > 5 else "")
+        blockers.append(f"{len(missing)} required BSX ID(s) missing: {sample}")
+    if held:
+        blockers.append(f"{len(held)} BSX ID(s) held in bsx_held")
+    if not missing and _layout_modes(db, values) != _layout_modes(db, previous.values):
+        blockers.append(f"BSX layout/stand-in shape changed from {previous.build}")
+    prev_checked = list(previous.meta.get("checked_ids") or [])
+    new_checked = checked_ids if checked_ids is not None else (
+        checked_after_audit(db, values, previous, result) if result else []
+    )
+    if not prev_checked:
+        blockers.append(f"previous build {previous.build} has no checked_ids baseline")
+    else:
+        dropped = sorted(set(prev_checked) - set(new_checked))
+        if dropped:
+            blockers.append(f"checked_ids lost {len(dropped)} contract(s): {', '.join(map(str, dropped[:6]))}")
+    active = active_required_ids(db, values)
+    by_id = db.by_id()
+    moved_offsets = []
+    for sid in sorted(active):
+        sym = by_id.get(sid)
+        if not sym or sym.kind != "offset":
+            continue
+        if sid not in previous.values or _raw_val(values[sid]) != previous.values[sid].value:
+            moved_offsets.append(f"{sid} {sym.name}")
+    if moved_offsets:
+        sample = ", ".join(moved_offsets[:5]) + (f" (+{len(moved_offsets) - 5} more)" if len(moved_offsets) > 5 else "")
+        blockers.append(f"{len(moved_offsets)} BSX offset(s) changed: {sample}")
+    if result:
+        bad_findings = [
+            f"{f.id} {f.name} ({'; '.join(f.why)})"
+            for f in (*result.findings, *result.relaxed)
+            if f.id in active and not _is_vtable_slots_only(f)
+        ]
+        if bad_findings:
+            sample = ", ".join(bad_findings[:4]) + (f" (+{len(bad_findings) - 4} more)" if len(bad_findings) > 4 else "")
+            blockers.append(f"{len(bad_findings)} BSX audit finding(s): {sample}")
+        bad_layout = [
+            f"{d.id} {d.name}"
+            for d in (*result.layout, *getattr(result, "layout_warnings", ()))
+            if d.id in active
+        ]
+        if bad_layout:
+            blockers.append(f"{len(bad_layout)} BSX layout drift(s): {', '.join(bad_layout[:4])}")
+        bad_doubts = [f"{d.id} {d.name}" for d in result.strong_doubts if d.id in active]
+        if bad_doubts:
+            blockers.append(f"{len(bad_doubts)} BSX high-confidence doubt(s): {', '.join(bad_doubts[:4])}")
+        bad_code = [f"{f.id} {f.name}" for f in result.changed_code if f.id in active]
+        if bad_code:
+            sample = ", ".join(bad_code[:4]) + (f" (+{len(bad_code) - 4} more)" if len(bad_code) > 4 else "")
+            blockers.append(f"{len(bad_code)} BSX function(s) changed code: {sample}")
+    if blockers:
+        return None, blockers
+    reason = (
+        f"{OFFLINE_BSX_CHECKED_PREFIX}{previous.build} "
+        f"(audit --write-bsx-checks: {len(new_checked)}/{len(prev_checked)} checked_ids, "
+        "0 BSX offsets/layouts/contracts changed)"
+    )
+    return reason, []
+
+
+def apply_offline_bsx_checked(doc: dict, reason: str | None) -> bool:
+    """Update `doc['bsx_checked']` from an offline check without overwriting a manual/in-game sign-off.
+    Clears a stale auto-generated offline `bsx_checked` when `reason` is None so a re-audit fails closed."""
+    existing = doc.get("bsx_checked")
+    is_auto = isinstance(existing, str) and existing.startswith(OFFLINE_BSX_CHECKED_PREFIX)
+    if existing and not is_auto:
+        return False
+    if not reason:
+        if is_auto:
+            doc.pop("bsx_checked", None)
+        return False
+    # Place `bsx_checked` cleanly near the top metadata (right after `source` when present).
+    ordered: dict = {}
+    placed = False
+    for k, v in doc.items():
+        if k == "bsx_checked":
+            continue
+        if k == "values" and not placed:
+            ordered["bsx_checked"] = reason
+            placed = True
+        ordered[k] = v
+        if k == "source" and not placed:
+            ordered["bsx_checked"] = reason
+            placed = True
+    if not placed:
+        ordered["bsx_checked"] = reason
+    doc.clear()
+    doc.update(ordered)
+    return True
+
+
 def audit_lines(db: SourceDB, checked: list[int]) -> list[str]:
     names = db.by_name()
     pending = [n for n in PROTOTYPE_IDS if n not in names or names[n].id not in checked]

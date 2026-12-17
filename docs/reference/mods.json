@@ -323,16 +323,16 @@
    "game_version": "2.07.02",
    "steam_build_id": "27464221",
    "pe_timestamp": "0x6B22B315",
-   "bsx_checked": false,
+   "bsx_checked": true,
    "ids": {
-    "found": 5116,
+    "found": 5119,
     "total": 5207,
     "gone": 197,
     "held": 1,
-    "lost": 91,
+    "lost": 88,
     "lost_why": {
      "held": 0,
-     "quarantined": 91,
+     "quarantined": 88,
      "changed_meaning": 0,
      "removed": 0,
      "not_found": 0
@@ -1731,8 +1731,7 @@
     },
     "1.0.0.4084": {
      "status": "ok",
-     "off": [],
-     "bsx_unchecked": true
+     "off": []
     }
    }
   },
@@ -2478,15 +2477,8 @@
      "off": []
     },
     "1.0.0.4084": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Vehicle animation",
-       "missing": [
-        "pa::CharacterInfoManager::vftable"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -5051,8 +5043,7 @@
     },
     "1.0.0.4084": {
      "status": "ok",
-     "off": [],
-     "bsx_unchecked": true
+     "off": []
     }
    }
   },
@@ -8626,15 +8617,8 @@
      "off": []
     },
     "1.0.0.4084": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Enemy radar: live tiers",
-       "missing": [
-        "pa::CharacterInfoManager::vftable"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -8763,8 +8747,7 @@
     },
     "1.0.0.4084": {
      "status": "ok",
-     "off": [],
-     "bsx_unchecked": true
+     "off": []
     }
    }
   },

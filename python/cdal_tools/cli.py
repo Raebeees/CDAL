@@ -232,6 +232,10 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     # A fresh resolve/import is not a native-contract review. Invalidate earlier
     # admission even when re-resolving the same fingerprint; audit may restore it.
     doc.pop("checked_ids", None)
+    if isinstance(doc.get("bsx_checked"), str) and doc["bsx_checked"].startswith(
+        bsx_events.OFFLINE_BSX_CHECKED_PREFIX
+    ):
+        doc.pop("bsx_checked", None)
     # Contract adapters: explicit dict replaces; otherwise preserve valid existing ones with checked=False.
     raw_adapters = doc.pop("adapters", {})
     source_adapters = adapters if adapters is not None else {
@@ -742,12 +746,24 @@ def cmd_audit(args) -> int:
             print(line)
     checked_ids = bsx_events.checked_after_audit(db, values, prev, res)
     unchecked = [n for n in bsx_events.PROTOTYPE_IDS if n not in db.by_name() or db.by_name()[n].id not in checked_ids]
+    bsx_reason, bsx_blockers = bsx_events.offline_bsx_checked(
+        db, values, prev, res, checked_ids=checked_ids, held=set(new.meta.get("bsx_held", []))
+    )
+    bsx_checked_val = new.meta.get("bsx_checked")
     if write_checked:
         path = db.root / "builds" / new.file
         doc = json.loads(path.read_text(encoding="utf-8"))
         doc["checked_ids"] = checked_ids
+        wrote_auto_bsx = bsx_events.apply_offline_bsx_checked(doc, bsx_reason)
+        bsx_checked_val = doc.get("bsx_checked")
         path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
         print(f"wrote {len(checked_ids)} BSX checked IDs to {path}; {len(unchecked)} contracts held for review")
+        if wrote_auto_bsx:
+            print(f"set bsx_checked automatically: {bsx_reason}")
+        elif bsx_checked_val:
+            print(f"kept existing bsx_checked: {bsx_checked_val}")
+        elif bsx_blockers:
+            print("bsx_checked left unset (in-game check needed): " + "; ".join(bsx_blockers))
     for c in res.security_changes:
         print(f"  security flag changed: {c}")
     print(f"{res.checked} checked, {res.same} {'unchanged' if res.compared else 'in the right kind of place'}, "
@@ -765,7 +781,8 @@ def cmd_audit(args) -> int:
         print(f"wrote {args.out}")
     if args.json:
         Path(args.json).write_text(json.dumps({**res.to_json(), "bsx_checked_ids": checked_ids,
-                                               "bsx_unchecked": unchecked}, indent=2) + "\n", encoding="utf-8")
+                                               "bsx_unchecked": unchecked, "bsx_checked": bsx_checked_val,
+                                               "bsx_checked_blockers": bsx_blockers}, indent=2) + "\n", encoding="utf-8")
     return 1 if res.blockers and args.strict else 0
 
 
