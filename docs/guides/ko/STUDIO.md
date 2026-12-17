@@ -1,9 +1,9 @@
-<!-- translated from STUDIO.md @ 2509b1fe -->
+<!-- translated from STUDIO.md @ c9b7d434 -->
 # CDAL Studio: 창 하나에서 모드 포팅하거나 시작하기
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
 
-CDAL Studio는 모드 작성자용 데스크톱 앱이에요. [기본 모드](#기본-모드와-고급-모드)로 열리고, 선택지가 세 개 있어요: 내 AI 에이전트로 모드 포팅하기, 관리자에게 포팅 요청하기, 이미 CDAL 위에 있는 모드 등록하기. [AGENTS.md](../../../AGENTS.md), [PORTING.md](../../agents/PORTING.md), [모드 등록하기](ENROLL.md)(한국어)와 포트 스캔이 하는 일을 Python이나 터미널 없이 한곳에서 해요.
+CDAL Studio는 플레이어와 모드 작성자용 데스크톱 앱이에요. 플레이어는 [플레이어 화면](#플레이어-화면)에서 CDAL을 설치하고 업데이트하고 확인해요. 작성자용으로는 [기본 모드](#기본-모드와-고급-모드)가 있고, 선택지가 세 개 있어요: 내 AI 에이전트로 모드 포팅하기, 관리자에게 포팅 요청하기, 이미 CDAL 위에 있는 모드 등록하기. [AGENTS.md](../../../AGENTS.md), [PORTING.md](../../agents/PORTING.md), [모드 등록하기](ENROLL.md)(한국어)와 포트 스캔이 하는 일을 Python이나 터미널 없이 한곳에서 해요.
 
 Public Beta 버전이에요. Studio는 모드 소스를 바꾸지 않아요: 소스를 읽고, 버튼을 눌렀을 때만 그 옆에 새 파일을 써요.
 
@@ -43,9 +43,20 @@ Studio 자체를 작업할 때는 `npm run tauri dev`가 실시간 새로 고침
 
 Command Center가 있는 관리자 PC에서는 **CDAL app update** 작업이 Studio를 바꾸는 `main` 병합마다 Studio를 다시 빌드하고 설치해요.
 
+## 플레이어 화면
+
+새로 설치한 Studio는 이 화면으로 열려요. Studio에서 이미 모드 작업을 했다면 작성자 도구로 열려요. 사이드바의 **모드 제작자 도구**와 **플레이어 화면**으로 서로 바꿀 수 있고, Studio가 선택을 기억해요.
+
+- **홈**은 Steam에서 게임을 찾고 다음에 할 일 하나만 보여 줘요: **CDAL 설치**, **업데이트**, 또는 할 일 없음. 게임에 ASI 로더가 없으면 공식 Ultimate ASI Loader를 추가해요. 이미 있는 로더는 절대 바꾸지 않아요. 사용 중인 게임 버전에 CDAL이 아직 준비되지 않았으면 빨간색으로 알려 줘요.
+- **CDAL을 쓰는 내 모드**에는 CDAL을 쓰는 내 모드가 [모드 상태 웹사이트](https://cdal-dev.github.io/status/mods.html)의 결과와 함께 나와요. **작동**은 모드에 필요한 주소가 CDAL에 있다는 뜻이지, 게임 안에서 시험했다는 뜻이 아니에요.
+- **더 보기**에는 버전, 주소 자동 업데이트, BSX 오버레이 스위치, **복구**, **제거**가 있어요. BSX와 Lua만 제거하거나 CDAL까지 제거할 수 있어요. 다른 모드와 ASI 로더는 그대로 있어요.
+- **진단**은 플레이할 때 있었던 일을 보여 줘요: 비정상 종료, 멈춤, 실행된 모드, 꺼져 있던 기능. **보고서 복사**로 Discord용으로 복사해요.
+
+설치, 업데이트, 제거하기 전에 게임을 닫으세요.
+
 ## 기본 모드와 고급 모드
 
-Studio는 **기본 모드**로 열려요. 대부분의 작성자에게 필요한 것만 보여 줘요:
+작성자 도구는 **기본 모드**로 열려요. 대부분의 작성자에게 필요한 것만 보여 줘요:
 
 1. **홈**에는 선택지가 세 개 있어요:
    - **내 AI 에이전트로 포팅.** 모드 소스 폴더를 고르세요. Studio가 소스를 읽고 모든 주소를 CDAL에 맞춰 본 뒤, **포팅**에서 모드 복사본 안에 AI 에이전트를 시작해요([다음: 포팅하기](#다음-포팅하기)).
@@ -269,6 +280,7 @@ cdal-studio doctor                         게임을 찾고 CDAL, 그 데이터,
 cdal-studio status                         설치된 것, 나온 것, 다음에 할 일
 cdal-studio install --bsx --loader         CDAL, BSX, ASI 로더를 설치하거나 업데이트(--bsx, --loader는 선택)
 cdal-studio uninstall --yes                CDAL과 BSX 제거(스크립트, 설정, 다른 모드, 로더는 유지)
+cdal-studio uninstall --bsx-only --yes     BSX와 Lua만 제거(CDAL은 유지)
 cdal-studio ids apply stat delta           ID 검색. ID 번호를 넣으면 그 ID 전체를 보여 줌
 cdal-studio scan <mod source> -o scan.md   포트 스캔 (port-scan과 같은 보고서)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

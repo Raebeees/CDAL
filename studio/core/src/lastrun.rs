@@ -111,7 +111,7 @@ pub struct NoteSummary {
     pub text: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct RunDetail {
     pub id: String,
     pub folder: String,

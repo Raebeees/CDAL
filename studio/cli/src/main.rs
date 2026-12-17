@@ -25,6 +25,7 @@ Commands:
       --game <bin64>       the game folder, if Steam doesn't know it
   uninstall              Remove CDAL and BSX; the ASI loader, other mods, and your scripts and settings stay
       --yes                required: go ahead
+      --bsx-only           remove only BSX and keep CDAL
       --delete-user-files  also delete BSX scripts and settings
       --game <bin64>       the game folder, if Steam doesn't know it
   ids [words...]         Search the CDAL IDs (an ID number shows that ID in full)
@@ -145,7 +146,7 @@ impl Args {
                 "--install" => a.install = true,
                 "--allow-deploy" => a.allow_deploy = true,
                 "--code" => a.flags.push(("--code".into(), String::new())),
-                f @ ("--pinned-addresses" | "--bsx-plugin" | "--public-ids" | "--offline" | "--bsx" | "--loader" | "--repair" | "--yes" | "--delete-user-files") => {
+                f @ ("--pinned-addresses" | "--bsx-plugin" | "--public-ids" | "--offline" | "--bsx" | "--bsx-only" | "--loader" | "--repair" | "--yes" | "--delete-user-files") => {
                     a.flags.push((f.into(), String::new()))
                 }
                 "-h" | "--help" => a.cmd = "help".into(),
@@ -312,11 +313,13 @@ fn run(a: &Args) -> Result<ExitCode, String> {
         "uninstall" => {
             let bin = game_to_change(a)?;
             let delete_user_files = a.get("--delete-user-files").is_some();
+            let bsx_only = a.get("--bsx-only").is_some();
             if a.get("--yes").is_none() {
+                let what = if bsx_only { "BSX" } else { "CDAL and BSX" };
                 let also = if delete_user_files { ", and your BSX scripts and settings" } else { "" };
-                return Err(format!("this removes CDAL and BSX from {}{also}. Add --yes to go ahead", bin.display()));
+                return Err(format!("this removes {what} from {}{also}. Add --yes to go ahead", bin.display()));
             }
-            run_updater(a, &bin, installer::Action::Uninstall { delete_user_files })
+            run_updater(a, &bin, installer::Action::Uninstall { bsx_only, delete_user_files })
         }
         "ids" => {
             let q = a.pos.join(" ");

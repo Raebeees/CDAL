@@ -1,9 +1,9 @@
-<!-- translated from STUDIO.md @ 2509b1fe -->
+<!-- translated from STUDIO.md @ c9b7d434 -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
 
-CDAL Studio ist eine Desktop-App für Mod-Autoren. Sie startet im [einfachen Modus](#einfacher-und-erweiterter-modus) mit drei Möglichkeiten: deinen Mod mit deinem KI-Agenten portieren, den Maintainer bitten, ihn zu portieren, oder einen Mod anmelden, der schon auf CDAL ist. Sie macht an einem Ort, was [AGENTS.md](../../../AGENTS.md), [PORTING.md](../../agents/PORTING.md), [ENROLL.md](ENROLL.md) (deutsch) und der Port-Scan machen, ohne Python und ohne Terminal.
+CDAL Studio ist eine Desktop-App für Spieler und Mod-Autoren. Spieler installieren, aktualisieren und prüfen CDAL in der [Spieleransicht](#spieleransicht). Für Autoren gibt es den [einfachen Modus](#einfacher-und-erweiterter-modus) mit drei Möglichkeiten: deinen Mod mit deinem KI-Agenten portieren, den Maintainer bitten, ihn zu portieren, oder einen Mod anmelden, der schon auf CDAL ist. Sie macht an einem Ort, was [AGENTS.md](../../../AGENTS.md), [PORTING.md](../../agents/PORTING.md), [ENROLL.md](ENROLL.md) (deutsch) und der Port-Scan machen, ohne Python und ohne Terminal.
 
 Sie ist Public Beta. Nichts, was sie tut, ändert den Quellcode deines Mods: Sie liest den Quellcode und schreibt neue Dateien daneben, und das nur, wenn du einen Button drückst.
 
@@ -43,9 +43,20 @@ Während du an Studio selbst arbeitest, startet `npm run tauri dev` es mit Live-
 
 Auf einem Maintainer-PC mit dem Command Center baut und installiert die Aufgabe **CDAL app update** Studio nach jedem Merge in `main` neu, der es ändert.
 
+## Spieleransicht
+
+Ein neu installiertes Studio öffnet sich hier. Wenn du in Studio schon an einem Mod gearbeitet hast, öffnen sich die Werkzeuge für Autoren. Mit **Werkzeuge für Mod-Autoren** und **Spieleransicht** in der Seitenleiste wechselst du zwischen beiden; Studio merkt sich deine Wahl.
+
+- **Startseite** findet das Spiel über Steam und zeigt den einen nächsten Schritt: **CDAL installieren**, **Aktualisieren** oder nichts. Hat das Spiel keinen ASI-Loader, fügt Studio den offiziellen Ultimate ASI Loader hinzu; einen vorhandenen ändert es nie. Ist CDAL für deine Spielversion noch nicht bereit, steht das dort in Rot.
+- **Deine Mods auf CDAL** listet deine Mods auf, die CDAL nutzen, mit dem Ergebnis der [Mod-Status-Website](https://cdal-dev.github.io/status/mods.html). **Funktioniert** heißt, dass CDAL die Adressen hat, die der Mod braucht, nicht dass der Mod im Spiel getestet wurde.
+- **Mehr** enthält die Versionen, automatische Adress-Updates, den Schalter für das BSX Overlay, **Reparieren** und **Deinstallieren**. Du kannst nur BSX und Lua entfernen oder auch CDAL. Andere Mods und der ASI-Loader bleiben.
+- **Diagnose** zeigt, was beim Spielen passiert ist: Abstürze, Einfrieren, die Mods, die liefen, und ausgeschaltete Funktionen. **Bericht kopieren** kopiert das für Discord.
+
+Schließ das Spiel, bevor du installierst, aktualisierst oder deinstallierst.
+
 ## Einfacher und erweiterter Modus
 
-Studio startet im **einfachen Modus**. Er zeigt nur, was die meisten Autoren brauchen:
+Die Werkzeuge für Autoren starten im **einfachen Modus**. Er zeigt nur, was die meisten Autoren brauchen:
 
 1. **Startseite** hat drei Möglichkeiten:
    - **Mit meinem KI-Agenten portieren.** Wähle den Quellcode-Ordner deines Mods. Studio liest ihn, ordnet jede Adresse CDAL zu und startet bei **Portieren** deinen KI-Agenten in einer Kopie des Mods ([Als Nächstes: portieren](#als-nächstes-portieren)).
@@ -269,6 +280,7 @@ cdal-studio doctor                         find the game and check CDAL, its dat
 cdal-studio status                         was installiert ist, was es Neues gibt und was als Nächstes zu tun ist
 cdal-studio install --bsx --loader         CDAL, BSX und einen ASI-Loader installieren oder aktualisieren (--bsx, --loader optional)
 cdal-studio uninstall --yes                CDAL und BSX entfernen; Skripte, Einstellungen, andere Mods und der Loader bleiben
+cdal-studio uninstall --bsx-only --yes     nur BSX und Lua entfernen; CDAL bleibt
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full
 cdal-studio scan <mod source> -o scan.md   the port scan (same report as port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

@@ -1,9 +1,9 @@
-<!-- translated from STUDIO.md @ 2509b1fe -->
+<!-- translated from STUDIO.md @ c9b7d434 -->
 # CDAL Studio: porta o empieza un mod en una sola ventana
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
 
-CDAL Studio es una aplicación de escritorio para autores de mods. Se abre en un [modo básico](#modo-básico-y-avanzado) con tres opciones: portar tu mod con tu agente de IA, pedir al mantenedor que lo porte o inscribir un mod que ya usa CDAL. Hace lo mismo que [AGENTS.md](../../../AGENTS.md), [PORTING.md](../../agents/PORTING.md), [ENROLL.md](ENROLL.md) (en español) y el análisis de port, todo en un solo sitio, sin Python ni terminal.
+CDAL Studio es una aplicación de escritorio para jugadores y autores de mods. Los jugadores instalan, actualizan y comprueban CDAL en la [vista de jugador](#vista-de-jugador). Para los autores tiene un [modo básico](#modo-básico-y-avanzado) con tres opciones: portar tu mod con tu agente de IA, pedir al mantenedor que lo porte o inscribir un mod que ya usa CDAL. Hace lo mismo que [AGENTS.md](../../../AGENTS.md), [PORTING.md](../../agents/PORTING.md), [ENROLL.md](ENROLL.md) (en español) y el análisis de port, todo en un solo sitio, sin Python ni terminal.
 
 Es software en Public Beta. Nada de lo que hace cambia el código de tu mod: lee el código y escribe archivos nuevos a su lado, y solo cuando pulsas un botón.
 
@@ -43,9 +43,20 @@ Mientras trabajas en el propio Studio, `npm run tauri dev` lo inicia con recarga
 
 En un PC de mantenedor con el Command Center, la tarea **CDAL app update** recompila e instala Studio después de cada merge a `main` que lo cambie.
 
+## Vista de jugador
+
+Un Studio recién instalado se abre aquí. Si ya trabajaste en un mod con Studio, se abre en las herramientas para autores. **Herramientas para autores de mods** y **Vista de jugador**, en la barra lateral, cambian de una a otra, y Studio recuerda tu elección.
+
+- **Inicio** encuentra el juego a través de Steam y muestra lo único que hay que hacer: **Instalar CDAL**, **Actualizar** o nada. Si el juego no tiene cargador ASI, añade el Ultimate ASI Loader oficial; el que ya tengas no se cambia nunca. Si CDAL aún no está listo para tu versión del juego, lo dice en rojo.
+- **Tus mods en CDAL** muestra tus mods que usan CDAL, con el resultado de la [web de estado de los mods](https://cdal-dev.github.io/status/mods.html). **Funciona** significa que CDAL tiene las direcciones que el mod necesita, no que el mod se haya probado en el juego.
+- **Más** contiene las versiones, las actualizaciones automáticas de direcciones, el interruptor de BSX Overlay, **Reparar** y **Desinstalar**. Puedes quitar solo BSX y Lua, o también CDAL. Los demás mods y el cargador ASI se quedan.
+- **Diagnóstico** muestra qué pasó cuando jugaste: cierres por error, congelaciones, los mods que se ejecutaron y las funciones desactivadas. **Copiar informe** lo copia para Discord.
+
+Cierra el juego antes de instalar, actualizar o desinstalar.
+
 ## Modo básico y avanzado
 
-Studio se abre en **modo básico**. Muestra solo lo que la mayoría de los autores necesita:
+Las herramientas para autores se abren en **modo básico**. Muestra solo lo que la mayoría de los autores necesita:
 
 1. **Inicio** tiene tres opciones:
    - **Portarlo con mi agente de IA.** Elige la carpeta con el código de tu mod. Studio lo lee, empareja cada dirección con CDAL y, al pulsar **Portar**, inicia tu agente de IA en una copia del mod ([Siguiente: portarlo](#siguiente-portarlo)).
@@ -269,6 +280,7 @@ cdal-studio doctor                         encuentra el juego y comprueba CDAL, 
 cdal-studio status                         qué tiene instalado un jugador, qué hay nuevo y qué hacer a continuación
 cdal-studio install --bsx --loader         instala o actualiza CDAL, BSX y un cargador de ASI (--bsx y --loader son opcionales)
 cdal-studio uninstall --yes                quita CDAL y BSX; quedan los scripts, los ajustes, los demás mods y el cargador
+cdal-studio uninstall --bsx-only --yes     quita solo BSX y Lua; CDAL se queda
 cdal-studio ids apply stat delta           busca en los ID; un número de ID muestra ese ID completo
 cdal-studio scan <mod source> -o scan.md   el análisis de port (el mismo informe que port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

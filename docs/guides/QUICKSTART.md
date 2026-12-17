@@ -23,7 +23,7 @@ Install CDAL by hand, once for all your mods. Never install a second `cdal.dll` 
 
 To check it is working, start the game with a mod that hooks through CDAL (a **hook** redirects a game function to the mod's code). `bin64\CDAL\hooks.log` lists every hook placed through CDAL, which mod owns it, and any other hook found at the same address.
 
-To remove CDAL and BSX, close the game, open `bin64`, type `powershell` in the address bar, press Enter and run `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`. Mods that need them then stop loading. The ASI loader, other mods and your BSX scripts and settings stay; add `-DeleteUserFiles` to delete those scripts and settings too. Don't delete the folders by hand: other mods can keep files in them.
+To remove CDAL and BSX, close the game, open `bin64`, type `powershell` in the address bar, press Enter and run `& '.\CDAL\Update CDAL.cmd' -UninstallCdal`. Mods that need them then stop loading. The ASI loader, other mods and your BSX scripts and settings stay; add `-DeleteUserFiles` to delete those scripts and settings too. To remove only BSX and keep CDAL, use `-UninstallBsx` instead. [CDAL Studio](STUDIO.md#player-view) does both with buttons. Don't delete the folders by hand: other mods can keep files in them.
 
 ### After a game patch
 

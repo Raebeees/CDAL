@@ -6,6 +6,7 @@
   import { store, type Page } from "./lib/store.svelte";
   import { api, inTauri } from "./lib/api";
   import { t, tn } from "./lib/i18n.svelte";
+  import Player from "./pages/Player.svelte";
   import Home from "./pages/Home.svelte";
   import Setup from "./pages/Setup.svelte";
   import Start from "./pages/Start.svelte";
@@ -82,8 +83,13 @@
     if (!inTauri) return;
     void store.init();
     let unlisten: (() => void) | undefined;
+    let unlistenClose: (() => void) | undefined;
+    import("@tauri-apps/api/event").then(async ({ listen }) => {
+      unlistenClose = await listen("still-changing-game", () => store.toast(t("Studio is still installing or removing CDAL. Wait until that is done."), "error"));
+    }).catch(() => {});
     import("@tauri-apps/api/webview").then(async ({ getCurrentWebview }) => {
       unlisten = await getCurrentWebview().onDragDropEvent(async (e) => {
+        if (store.playerView) return; // the player's side opens no mods
         const p = e.payload;
         if (p.type === "enter" || p.type === "over") dragging = true;
         else if (p.type === "leave") dragging = false;
@@ -98,7 +104,7 @@
         }
       });
     }).catch(() => {});
-    return () => unlisten?.();
+    return () => { unlisten?.(); unlistenClose?.(); };
   });
 
   // Ctrl+1 to Ctrl+5 (Ctrl+3 in basic mode): the steps. Ctrl+K: search the IDs. Ctrl+L: the Live log.
@@ -120,7 +126,7 @@
       void store.setUiScale(100);
       return;
     }
-    if (e.shiftKey) return;
+    if (e.shiftKey || store.playerView) return;
     const n = Number(e.key);
     if (n >= 1 && n <= steps.length) store.page = steps[n - 1].page;
     else if (store.advanced && (e.key === "k" || e.key === "K")) store.page = "ids";
@@ -143,10 +149,18 @@
       <img class="mark dark" src={markDark} alt="" width="26" height="26" />
       <div>
         <div class="name">cdal studio</div>
-        <div class="sub">{store.catalog ? `${t("{n} IDs", { n: store.catalog.count })} · ${store.catalog.latest ?? ""}` : t("loading…")}</div>
+        <div class="sub">{store.playerView ? t("for Crimson Desert") : store.catalog ? `${t("{n} IDs", { n: store.catalog.count })} · ${store.catalog.latest ?? ""}` : t("loading…")}</div>
       </div>
     </div>
 
+    {#if store.playerView}
+    <button class="nav tool" class:active={store.page === "player"} onclick={() => (store.page = "player")}>
+      <Icon name="home" /> <span class="label">{t("Home")}</span>
+    </button>
+    <button class="nav tool" class:active={store.page === "lastrun"} onclick={() => (store.page = "lastrun")}>
+      <Icon name="history" /> <span class="label">{t("Diagnostics")}</span>
+    </button>
+    {:else}
     <button class="nav tool" class:active={store.page === "home"} onclick={() => (store.page = "home")}>
       <Icon name="home" /> <span class="label">{t("Home")}</span>
     </button>
@@ -175,11 +189,19 @@
       {/each}
     {/if}
 
+    {/if}
+
     <div class="spacer"></div>
+    <button class="nav tool" onclick={() => store.setPlayerView(!store.playerView)} disabled={!!store.playerBusy}
+      title={store.playerView ? t("Port, check and enroll a mod, and edit Lua scripts") : t("Install, update and check CDAL in your game")}>
+      <Icon name={store.playerView ? "code" : "play"} /> <span class="label">{store.playerView ? t("Mod author tools") : t("Player view")}</span>
+    </button>
+    {#if !store.playerView}
     <label class="mode" title={t("Advanced mode shows every step, the ID browser, the Live log and the full scan details")}>
       <input type="checkbox" checked={store.advanced} onchange={(e) => store.setAdvanced((e.currentTarget as HTMLInputElement).checked)} />
       {t("Advanced mode")}
     </label>
+    {/if}
     <button class="nav tool" class:active={store.page === "settings"} onclick={() => (store.page = "settings")}>
       <Icon name="settings" /> <span class="label">{t("Settings")}</span>
     </button>
@@ -188,7 +210,9 @@
   <main>
     <header>
       <div class="crumb grow">
-        {#if store.project}
+        {#if store.playerView}
+          <span></span>
+        {:else if store.project}
           <Icon name="folder" size={16} />
           <span class="proj" title={store.project}>{store.modName || store.project}</span>
           <span class="path">{store.project}</span>
@@ -201,13 +225,13 @@
           {t("Game {build}", { build: store.doctor.game.build ?? t("build unknown to CDAL") })}
         </span>
       {/if}
-      <button
+      {#if !store.playerView}<button
         class="launch-btn"
         title={t("Launch Crimson Desert via Steam")}
-        onclick={() => api.launchGame().then(() => store.toast(t("Launching Crimson Desert via Steam…"))).catch((e) => store.toast(String(e), "error"))}
+        onclick={() => store.launchGame()}
       >
         <Icon name="play" size={13} /> {t("Launch Game")}
-      </button>
+      </button>{/if}
     </header>
 
     {#if store.fatal}
@@ -216,6 +240,7 @@
     <section class="content">
       {#if !inTauri}
         <div class="empty">{t("CDAL Studio runs as a desktop app. Start it with")} <code>npm run tauri dev</code>.</div>
+      {:else if store.page === "player"}<Player />
       {:else if store.page === "home"}<Home />
       {:else if store.page === "setup"}<Setup />
       {:else if store.page === "start"}<Start />
@@ -257,6 +282,7 @@
   .group { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; padding: 14px 8px 6px; }
   .nav { all: unset; position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; color: var(--text); }
   .nav :global(svg) { color: var(--muted); flex: none; }
+  .nav:disabled { opacity: .5; cursor: default; }
   .nav:hover { background: var(--surface); }
   .nav.active { background: var(--sel); }
   .nav.active::before { content: ""; position: absolute; left: -8px; top: 5px; bottom: 5px; width: 2px; background: var(--accent); }

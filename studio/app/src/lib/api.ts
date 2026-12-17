@@ -1,5 +1,5 @@
 // Typed calls into Studio's Rust commands (studio/app/src-tauri/src/lib.rs).
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 
 export type State = "ok" | "warn" | "fail" | "info";
@@ -15,6 +15,8 @@ export interface Settings {
   theme?: string | null;
   /** Advanced mode: every step, tool and detail. Off (basic mode) by default. */
   advanced?: boolean;
+  /** The window's side: "player" or "author"; unset: not chosen yet. */
+  view?: "player" | "author" | null;
   /** The window's language (studio/locales); unset: the system language, else English. */
   language?: string | null;
   /** Whole-app UI zoom percentage (`75..125`). */
@@ -28,6 +30,34 @@ export interface Settings {
   /** A one-time message about the settings file (it was damaged); never saved. */
   notice?: string;
 }
+
+/** What a player has, what is out and the next thing to do (studio/core/src/status.rs). */
+export interface PlayerStatus {
+  local: {
+    bin64: string; game_build: string | null; game_running: boolean; cdal_installed: boolean; cdal: string | null;
+    data_matches: boolean; bsx: boolean; bsx_version: string | null; bsx_release: string | null; bsx_lua: boolean;
+    bsx_overlay: boolean; auto_update: boolean;
+    last_run: { notes: number } | null;
+    /** The player's own mods that use CDAL. */
+    mods: { name: string; ran: boolean; features_off: number; needs_approval: boolean; needs_bsx: boolean }[];
+  } | null;
+  loader: { state: "working" | "switched-off" | "opti-scaler" | "missing"; files: string[]; duplicate: boolean; can_install: boolean; detail: string; fix: string } | null;
+  online: {
+    data: string; newest: string | null; error: string | null;
+    hub: { mods: { name: string; url: string; state: "ok" | "partly" | "broken" | "unknown" }[]; updating: boolean; ready: number; total: number } | null;
+  } | null;
+  next: "choose-game" | "install" | "install-loader" | "fix-loader" | "update" | "wait-for-data" | "ready";
+  /** Every copy of the game Steam has, when the player has to pick one. */
+  games: string[];
+}
+export type PlayerAction =
+  | { kind: "install"; bsx: boolean }
+  | { kind: "repair"; bsx: boolean }
+  | { kind: "uninstall"; bsx_only: boolean; delete_user_files: boolean }
+  | { kind: "auto-update"; on: boolean };
+export interface PlayerStep { step: string; detail: string }
+/** How the updater ended (docs/maintainers/MAINTAINING.md, "Progress lines of the updater"). */
+export interface PlayerOutcome { code: number; status: string; reason: string; message: string; changed: string[]; kept: string[]; data_pending: string }
 
 export interface Build { build: string; pe_timestamp: number; size_of_image: number; values: number }
 export interface CatalogInfo {
@@ -381,6 +411,13 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 }
 
 export const api = {
+  playerStatus: (game: string | null, fresh: boolean) => call<PlayerStatus>("player_status", { game, fresh }),
+  playerRun: (game: string, action: PlayerAction, step: (s: PlayerStep) => void) => {
+    const onStep = new Channel<PlayerStep>();
+    onStep.onmessage = step;
+    return call<PlayerOutcome>("player_run", { game, action, onStep });
+  },
+  playerLoader: (game: string) => call<unknown>("player_loader", { game }),
   settingsGet: () => call<Settings>("settings_get"),
   settingsSet: (settings: Settings) => call<void>("settings_set", { settings }),
   catalogInfo: () => call<CatalogInfo>("catalog_info"),

@@ -191,6 +191,8 @@ try {
     Write-Host 'PASS: CDAL and BSX install on patch day, and unverified data does not'
 
     # --- uninstalling
+    # What changed between two lists of files.
+    function Gone($before, $after) { @(Compare-Object $before $after | Where-Object SideIndicator -eq '<=' | ForEach-Object InputObject | Sort-Object) }
     $others = [ordered]@{
         'winmm.dll' = 'the ASI loader'; 'OtherMod.asi' = 'x'; 'OtherMod.ini' = 'x'
         'BSX\plugins\SomeMod.dll' = 'x'; 'BSX\plugins\SomeMod.dll.ini' = 'x'; 'BSX\plugins\SomeMod\data.json' = 'x'
@@ -210,6 +212,34 @@ try {
         foreach ($f in $mineToo.Keys) { Put "$g\bin64\$f" $mineToo[$f] }
         foreach ($f in $logs) { Put "$g\bin64\$f" 'x' }
     }
+    # Only BSX goes; CDAL, its data, logs and backups stay as they are.
+    $g = New-Game 'uninstall bsx'
+    Fill $g
+    $all = Files $g
+    Run $g @('-UninstallBsx')
+    Assert ($code -eq 3 -and $result.reason -eq 'needs-yes' -and -not (Compare-Object $all (Files $g))) 'uninstalling BSX needs -Yes without a window'
+    Run $g @('-UninstallBsx', '-UninstallCdal', '-Yes')
+    Assert ($code -eq 3 -and $result.reason -eq 'bad-options' -and -not (Compare-Object $all (Files $g))) 'both uninstalls together must do nothing'
+    $lock = [IO.File]::Open("$g\bin64\BSX\plugins\BSX.Lua.dll", 'Open', 'Read', 'None')
+    try { Run $g @('-UninstallBsx', '-Yes') } finally { $lock.Dispose() }
+    Assert ($code -eq 3 -and $result.reason -eq 'remove-failed' -and -not (Compare-Object $all (Files $g))) 'a stopped BSX uninstall must put every file back'
+    Run $g @('-UninstallBsx', '-Yes')
+    Assert ($code -eq 0 -and $result.status -eq 'done' -and "$($result.changed)" -eq 'uninstall-bsx') 'uninstall BSX'
+    $bsxFiles = @($all | Where-Object { $_ -like 'BSX*' -and $others.Keys -notcontains $_ -and $mineToo.Keys -notcontains $_ }) + 'CDAL\bsx-release.json' | Sort-Object
+    $left = Files $g
+    Assert (-not (Compare-Object $bsxFiles (Gone $all $left)) -and $left -contains 'cdal.dll' -and -not (Test-Path "$g\bin64\BSX.asi")) "wrong files after removing BSX: $(Gone $all $left | Out-String)"
+    Assert ($result.kept -contains 'BSX\scripts' -and -not ($result.kept -like 'CDAL*')) 'the result names what was kept of BSX'
+    Run $g @('-Yes')
+    Assert (-not (Test-Path "$g\bin64\BSX.asi")) 'an update must not bring BSX back'
+    Run $g @('-UninstallBsx', '-Yes', '-DeleteUserFiles')
+    $mineBsx = @($mineToo.Keys | Where-Object { $_ -like 'BSX*' } | Sort-Object)
+    Assert (-not (Compare-Object $mineBsx (Gone $left (Files $g)))) "wrong files after removing BSX with its settings: $(Gone $left (Files $g) | Out-String)"
+    Run $g @('-UninstallBsx', '-Yes')
+    Assert ($code -eq 0 -and $result.status -eq 'up-to-date') 'removing BSX twice'
+    Run $g @('-Yes', '-AddBsx')
+    Assert (Test-Path "$g\bin64\BSX.asi") 'BSX can be installed again'
+    Write-Host 'PASS: removing only BSX leaves CDAL, other mods and, by default, scripts and settings'
+
     $g = New-Game 'uninstall'
     $b = "$g\bin64"
     $gameExe = @(Files $g | Where-Object { $_ -like 'CDALTest*.exe' })[0]

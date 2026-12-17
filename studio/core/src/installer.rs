@@ -27,8 +27,8 @@ pub enum Action {
     Install { bsx: bool },
     /// Like `Install`, and downloads the data again. Puts back a missing cdal.dll and changed BSX files.
     Repair { bsx: bool },
-    /// Remove CDAL and BSX. Scripts and settings stay unless `delete_user_files`.
-    Uninstall { delete_user_files: bool },
+    /// Remove CDAL and BSX, or with `bsx_only` just BSX. Scripts and settings stay unless `delete_user_files`.
+    Uninstall { bsx_only: bool, delete_user_files: bool },
     /// The Windows task that keeps the game data current.
     AutoUpdate { on: bool },
 }
@@ -40,8 +40,13 @@ impl Action {
             Action::Check => vec!["-Check"],
             Action::Install { bsx } => install(bsx),
             Action::Repair { bsx } => [install(bsx), vec!["-Force"]].concat(),
-            Action::Uninstall { delete_user_files: false } => vec!["-UninstallCdal", "-Yes"],
-            Action::Uninstall { delete_user_files: true } => vec!["-UninstallCdal", "-Yes", "-DeleteUserFiles"],
+            Action::Uninstall { bsx_only, delete_user_files } => {
+                let mut v = vec![if bsx_only { "-UninstallBsx" } else { "-UninstallCdal" }, "-Yes"];
+                if delete_user_files {
+                    v.push("-DeleteUserFiles");
+                }
+                v
+            }
             Action::AutoUpdate { on: true } => vec!["-Install"],
             Action::AutoUpdate { on: false } => vec!["-Uninstall"],
         }
@@ -175,7 +180,7 @@ pub fn auto_update_on() -> bool {
 /// otherwise the one Studio carries, written to `dir`.
 fn script(bin64: &Path, dir: &Path) -> std::io::Result<PathBuf> {
     let own = bin64.join("CDAL").join("update-data.ps1");
-    let needs = ["CDAL-PROGRESS", "$AddBsx", "$UninstallCdal", "$DeleteUserFiles", "data_pending"];
+    let needs = ["CDAL-PROGRESS", "$AddBsx", "$UninstallCdal", "$UninstallBsx", "$DeleteUserFiles", "data_pending"];
     if std::fs::read_to_string(&own).is_ok_and(|t| needs.iter().all(|n| t.contains(n))) {
         return Ok(own);
     }
@@ -294,7 +299,7 @@ mod tests {
             .into_iter()
             .chain(bsx.map(|bsx| Action::Install { bsx }))
             .chain(bsx.map(|bsx| Action::Repair { bsx }))
-            .chain(bsx.map(|delete_user_files| Action::Uninstall { delete_user_files }));
+            .chain(bsx.map(|b| Action::Uninstall { bsx_only: b, delete_user_files: true }));
         for a in all.flat_map(Action::args).chain(["-GameDir", "-NoPause", "-Progress"]) {
             assert!(BUNDLED.contains(&format!("${},", &a[1..])) || BUNDLED.contains(&format!("]${} ", &a[1..])), "{a}");
         }
@@ -337,7 +342,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(script(&bin, &tmp).unwrap()).unwrap(), BUNDLED);
 
         // One that has it all is used as it is. This one says what it was given.
-        let fake = r#"param([string]$GameDir, [switch]$NoPause, [switch]$Progress, [switch]$Yes, [switch]$AddBsx, [switch]$UninstallCdal, [switch]$DeleteUserFiles, [switch]$Check)
+        let fake = r#"param([string]$GameDir, [switch]$NoPause, [switch]$Progress, [switch]$Yes, [switch]$AddBsx, [switch]$UninstallCdal, [switch]$UninstallBsx, [switch]$DeleteUserFiles, [switch]$Check)
 # data_pending
 if ($Check) { 'Something for people'; [Console]::Error.WriteLine('went wrong'); exit 1 }
 'CDAL-PROGRESS {"v":1,"event":"step","step":"check","detail":"x"}'

@@ -80,22 +80,27 @@
     <p class="muted">{t("Studio's screens are translated automatically; English is the reference. Report a mistake in #porting-help on the CDAL Discord. Files Studio writes into your mod stay in English.")}</p>
   </div>
 
+  {#if !store.playerView}
   <div class="card section">
     <h2>{t("Mode")}</h2>
     <label class="row" style="color:var(--text)"><input type="checkbox" style="width:auto" checked={store.advanced} onchange={(e) => store.setAdvanced((e.currentTarget as HTMLInputElement).checked)} />{t("Advanced mode")}</label>
     <p class="muted">{t("Off (basic mode): Home with three plain choices, Lua Scripter, then Port, Check and Enroll. On: every step (Set up, Start, Map, Check, Ship), Inspector, ID browser, Live log, the full scan with feature cards, plan details, and every game build's status. The same switch is at the bottom of the sidebar.")}</p>
   </div>
+  {/if}
 
   <div class="card section">
     <h2>{t("Folders")}</h2>
     <div class="kv"><span class="muted">{t("Game (bin64)")}</span><span class="mono grow">{store.settings.game ?? (store.doctor?.game ? t("found through Steam: {folder}", { folder: store.doctor.game.bin64 }) : t("found through Steam"))}</span>
       <button class="small" onclick={() => setPath("game", t("Choose the game's bin64 folder"))}>{t("Change…")}</button>
       {#if store.settings.game}<button class="small ghost" onclick={async () => { store.settings.game = null; await store.saveSettings(); await store.runDoctor(); }}>{t("Use Steam")}</button>{/if}</div>
+    {#if !store.playerView}
     <div class="kv"><span class="muted">{t("CDAL SDK")}</span><span class="mono grow">{store.settings.sdk ?? t("not chosen")}</span>
       <button class="small" onclick={() => setPath("sdk", t("Choose the unzipped CDAL SDK folder"))}>{t("Change…")}</button></div>
     <label>{t("Your name or handle (new projects and enrollments)")}<input bind:value={store.settings.author} onchange={() => store.saveSettings()} /></label>
+    {/if}
   </div>
 
+  {#if !store.playerView}
   <div class="card section">
     <h2>{t("ID catalog")}</h2>
     <p class="muted">{t("{n} IDs ({retired} retired), builds {builds}. Source: {source}.", { n: store.catalog?.count ?? 0, retired: store.catalog?.retired ?? 0, builds: store.catalog?.builds.map((b) => b.build).join(", ") ?? "", source: store.catalog?.source.kind === "embedded" ? t("built into this Studio") : store.catalog?.source.path ?? "" })}</p>
@@ -104,6 +109,7 @@
       <button onclick={loadCatalog}><Icon name="folder" size={16} />{t("Load from a folder…")}</button>
       {#if store.catalog?.source.kind !== "embedded"}<button class="ghost" onclick={builtIn}>{t("Use the built-in catalog")}</button>{/if}</div>
   </div>
+  {/if}
 
   <div class="card section">
     <h2>{t("Appearance")}</h2>
@@ -120,6 +126,7 @@
         {/each}
       </div>
     </div>
+    {#if !store.playerView}
     <div class="kv">
       <span class="muted">{t("Script font size")}</span>
       <div class="row">
@@ -128,8 +135,10 @@
         <button class="small" disabled={store.editorFontSize >= 22} onclick={() => store.setEditorFontSize(store.editorFontSize + 1)}>+</button>
       </div>
     </div>
+    {/if}
   </div>
 
+  {#if !store.playerView}
   <div class="card section">
     <div class="section-title">
       <h2 class="grow">{t("MCP server")}</h2>
@@ -138,6 +147,7 @@
     <p class="muted">{t("Paste into Cursor or Claude Desktop to use CDAL IDs, checks and offline runs as MCP tools.")}</p>
     <pre class="log">{mcpConfig}</pre>
   </div>
+  {/if}
 
   <div class="card section">
     <div class="section-title">

@@ -1,8 +1,8 @@
 // App-wide state, shared by every page (Svelte 5 runes).
 import { setLanguage, t } from "./i18n.svelte";
-import { api, logEvent, type CatalogInfo, type CheckReport, type Doctor, type Finding, type Inspection, type Plan, type ScanResult, type Settings } from "./api";
+import { api, logEvent, type CatalogInfo, type CheckReport, type Doctor, type Finding, type Inspection, type Plan, type PlayerAction, type PlayerOutcome, type PlayerStatus, type PlayerStep, type ScanResult, type Settings } from "./api";
 
-export type Page = "home" | "setup" | "start" | "scripter" | "inspector" | "map" | "check" | "ship" | "ids" | "log" | "lastrun" | "settings";
+export type Page = "player" | "home" | "setup" | "start" | "scripter" | "inspector" | "map" | "check" | "ship" | "ids" | "log" | "lastrun" | "settings";
 
 export interface PendingFlowSeed {
   kind: "give_item" | "teleport" | "event_trigger";
@@ -53,11 +53,23 @@ export const UPDATES_DOC = "https://github.com/cdal-dev/CDAL/blob/main/docs/guid
 /** The CDAL Discord server, where #mod-status has the "Enroll my mod" form. */
 export const DISCORD_INVITE = "https://discord.gg/Ucyp39ayUX";
 
+/** The Hub: which mods work on the newest game version. */
+export const HUB = "https://cdal-dev.github.io/status/mods.html";
+
+/** The pages the player's side has. */
+export const PLAYER_PAGES: Page[] = ["player", "lastrun", "settings"];
 /** The pages basic mode shows in the sidebar. Advanced mode shows every page. */
 export const BASIC_PAGES: Page[] = ["home", "map", "check", "ship", "lastrun"];
 
 class Store {
   page = $state<Page>("home");
+  /** The player's page: the last status, whether one is being read, and the step of a running change. */
+  player = $state<PlayerStatus | null>(null);
+  playerChecking = $state(false);
+  playerBusy = $state<PlayerStep | null>(null);
+  /** "More" on the player's page: stays as the player left it, also after visiting another page. */
+  playerMore = $state(false);
+  private playerAt = 0;
   /** Which way to port that Map's "Next: port it" opens on (Home's choice picks it). */
   portHow = $state<"ai" | "studio" | "ask">("ai");
   settings = $state<Settings>({ author: "", recent: [] });
@@ -106,6 +118,80 @@ class Store {
     return !!this.settings.advanced;
   }
 
+  /** The player's side of the window. A first start opens on it; someone who has opened a mod before stays with the mod tools. */
+  get playerView(): boolean {
+    return this.settings.view ? this.settings.view === "player" : !this.settings.recent.length && !this.settings.advanced;
+  }
+
+  async setPlayerView(on: boolean) {
+    this.settings.view = on ? "player" : "author";
+    this.page = on ? "player" : "home";
+    await this.saveSettings();
+  }
+
+  /** Reads the player's status again. `fresh` also asks the Hub and GitHub again instead of using an answer from the last minutes. */
+  async refreshPlayer(fresh = false) {
+    if (this.playerChecking || this.playerBusy) return;
+    this.playerChecking = true;
+    this.playerAt = Date.now();
+    try {
+      this.player = await api.playerStatus(this.settings.game ?? null, fresh);
+    } catch (e) {
+      this.toast(String(e), "error");
+    } finally {
+      this.playerChecking = false;
+    }
+  }
+
+  async useGame(folder: string) {
+    this.settings.game = folder;
+    await this.saveSettings();
+    await this.refreshPlayer();
+    void this.runDoctor();
+  }
+
+  /** Installs, updates, repairs or removes. Null when it gave no result, after saying why. */
+  async runPlayer(action: PlayerAction): Promise<PlayerOutcome | null> {
+    const game = this.player?.local?.bin64;
+    if (!game || this.playerBusy) return null;
+    this.playerBusy = { step: "", detail: "" };
+    try {
+      return await api.playerRun(game, action, (s) => { if (this.playerBusy) this.playerBusy = s; });
+    } catch (e) {
+      this.toast(e instanceof Error ? e.message : String(e), "error");
+      return null;
+    } finally {
+      this.playerBusy = null;
+      await this.refreshPlayer();
+      void this.runDoctor();
+    }
+  }
+
+  async addLoader() {
+    const game = this.player?.local?.bin64;
+    if (!game || this.playerBusy) return;
+    this.playerBusy = { step: "loader", detail: "" };
+    try {
+      await api.playerLoader(game);
+      this.toast(t("The ASI loader is in your game."));
+    } catch (e) {
+      this.toast(e instanceof Error ? e.message : String(e), "error");
+    } finally {
+      this.playerBusy = null;
+      await this.refreshPlayer();
+      void this.runDoctor();
+    }
+  }
+
+  async launchGame() {
+    try {
+      await api.launchGame();
+      this.toast(t("Launching Crimson Desert via Steam…"));
+    } catch (e) {
+      this.toast(String(e), "error");
+    }
+  }
+
   async setAdvanced(on: boolean) {
     this.settings.advanced = on;
     await this.saveSettings();
@@ -147,6 +233,7 @@ class Store {
     } catch (e) {
       this.toast(t("Couldn't read Studio's settings, so it starts fresh: {error}", { error: String(e) }), "error");
     }
+    if (this.playerView) this.page = "player";
     setLanguage(this.settings.language);
     this.applyTheme();
     this.applyDisplay();
@@ -164,7 +251,9 @@ class Store {
     void this.updateIds(true);
     // Basic mode always opens on Home, which shows set-up problems at the top. Advanced mode keeps the
     // old order: Set up on a first start or when something is missing, otherwise Start.
-    if (!this.advanced) this.page = "home";
+    if (this.playerView) {
+      if (!PLAYER_PAGES.includes(this.page)) this.page = "player";
+    } else if (!this.advanced) this.page = "home";
     else this.page = this.settings.recent.length && !this.doctor?.checks.some((c) => c.state === "fail") ? "start" : "setup";
   }
 
@@ -258,6 +347,7 @@ class Store {
   /** Checks the set-up again when the author comes back to Studio (they may have installed something),
    *  at most every 15 seconds. */
   refreshOnReturn() {
+    if (this.playerView && Date.now() - this.playerAt > 5_000) void this.refreshPlayer();
     if (Date.now() - this.doctorAt > 15_000) void this.runDoctor();
   }
 

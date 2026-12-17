@@ -5,10 +5,54 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use crate::{bsx_config, doctor, ids_update, installer, loader, pe};
+use crate::{bsx_config, doctor, ids_update, installer, lastrun, loader, pe, scripter};
 
 /// Whether CDAL's data for a game build is out. One file for everyone, so the request doesn't say which build.
 const DELIVERY: &str = "https://cdal-dev.github.io/status/delivery.json";
+
+/// The Hub's results for every enrolled mod, per game build. One file for everyone too.
+const HUB: &str = "https://cdal-dev.github.io/status/status.json";
+
+/// The newest game run CDAL wrote down.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Run {
+    /// Crash and hang notes.
+    pub notes: usize,
+}
+
+/// A mod of the player's that uses CDAL: one that did in the last game run, or that is installed and would.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct MyMod {
+    /// The name it gives CDAL; its file's name when it hasn't run yet.
+    pub name: String,
+    /// It used CDAL in the last run, and that run was on the game build that is installed now.
+    pub ran: bool,
+    /// Its features that were off then.
+    pub features_off: usize,
+    /// A Lua script that waits for the player's approval.
+    pub needs_approval: bool,
+    /// It loads through BSX, which isn't installed (any more).
+    pub needs_bsx: bool,
+}
+
+/// An enrolled mod as the Hub shows it. `state`: `ok`, `partly`, `broken` or `unknown`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct HubMod {
+    pub name: String,
+    pub url: String,
+    pub state: String,
+}
+
+/// The Hub's results for the player's game build.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct Hub {
+    pub mods: Vec<HubMod>,
+    /// CDAL is still being updated for this build, so these are early results.
+    pub updating: bool,
+    /// CDAL's addresses that are ready for this build, of how many.
+    pub ready: u64,
+    pub total: u64,
+}
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Local {
@@ -30,6 +74,8 @@ pub struct Local {
     /// BSX.Overlay.dll is installed and Overlay.Enabled=1 in BSX.Overlay.dll.ini.
     pub bsx_overlay: bool,
     pub auto_update: bool,
+    pub last_run: Option<Run>,
+    pub mods: Vec<MyMod>,
 }
 
 /// What is out, from the Hub and GitHub.
@@ -39,6 +85,8 @@ pub struct Online {
     pub data: String,
     /// The newest CDAL release, "0.9.2".
     pub newest: Option<String>,
+    /// None when the Hub has no results for this build or couldn't be reached.
+    pub hub: Option<Hub>,
     /// What couldn't be reached, in the user's language.
     pub error: Option<String>,
 }
@@ -85,9 +133,14 @@ fn read_local(bin: &Path) -> Local {
     let bsx_path = bin.join("BSX.asi");
     let bsx = bsx_path.is_file();
     let overlay_on = || bsx_config::read(bin).settings.iter().any(|s| s.key == "Overlay.Enabled" && s.value == "1");
+    let bsx_lua = plugins.join("BSX.Lua.dll").is_file();
+    let game_build = pe::exe_version(&exe);
+    let run = lastrun::read(bin, None);
+    let scripts = if bsx_lua || !bsx { scripter::list_installed_scripts(bin).unwrap_or_default() } else { vec![] };
+    let mods = my_mods(run.selected.as_ref(), game_build.as_deref(), &scripts, &asi_using_cdal(bin), bsx);
     Local {
         bin64: bin.display().to_string(),
-        game_build: pe::exe_version(&exe),
+        game_build,
         game_running: installer::game_running(bin),
         cdal_installed: cdal.is_file(),
         cdal: pe::file_version(&cdal).map(short).filter(|v| v != "0.0.0"),
@@ -95,10 +148,93 @@ fn read_local(bin: &Path) -> Local {
         bsx,
         bsx_version: bsx.then(|| pe::file_version(&bsx_path).map(short).filter(|v| v != "0.0.0")).flatten(),
         bsx_release: bsx_release(bin),
-        bsx_lua: plugins.join("BSX.Lua.dll").is_file(),
+        bsx_lua,
         bsx_overlay: plugins.join("BSX.Overlay.dll").is_file() && overlay_on(),
         auto_update: installer::auto_update_on(),
+        last_run: run.runs.first().map(|r| Run { notes: r.notes_count }),
+        mods,
     }
+}
+
+/// The .asi files in bin64 that import cdal.dll.
+fn asi_using_cdal(bin: &Path) -> Vec<String> {
+    let files = std::fs::read_dir(bin).into_iter().flatten().flatten().map(|e| e.path());
+    files
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("asi")))
+        .filter(|p| {
+            let imports = std::fs::read(p).ok().and_then(|b| pe::imports_bytes(&b).ok());
+            imports.is_some_and(|i| i.iter().any(|d| d.eq_ignore_ascii_case("cdal.dll")))
+        })
+        .filter_map(|p| Some(p.file_name()?.to_string_lossy().into_owned()))
+        .collect()
+}
+
+/// The player's mods: what CDAL wrote down in the last run, then installed scripts and .asi files it didn't see.
+fn my_mods(run: Option<&lastrun::RunDetail>, build: Option<&str>, scripts: &[scripter::InstalledScript], asi: &[String], bsx: bool) -> Vec<MyMod> {
+    // CDAL and BSX use CDAL too, but aren't mods the player looks for.
+    let own = |n: &str| n.is_empty() || ["cdal", "bsx"].contains(&n.split('.').next().unwrap_or("").to_lowercase().as_str());
+    let mut all: Vec<MyMod> = Vec::new();
+    let mut add = |name: &str| -> usize {
+        all.iter().position(|m| m.name.eq_ignore_ascii_case(name)).unwrap_or_else(|| {
+            all.push(MyMod { name: name.to_string(), ..Default::default() });
+            all.len() - 1
+        })
+    };
+    // BSX loads the .dll plugins and runs the Lua scripts. A script that was deleted along with BSX is gone.
+    let by_bsx = |f: &str| f.to_lowercase().starts_with("bsx.") || f.to_lowercase().ends_with(".dll");
+    let deleted = |f: &lastrun::SessionFeature| !bsx && f.module.eq_ignore_ascii_case("BSX.Lua.dll") && !scripts.iter().any(|s| s.name.eq_ignore_ascii_case(&f.owner));
+    let (mut through_bsx, mut without): (Vec<usize>, Vec<usize>) = Default::default();
+    let mut seen: Vec<(usize, usize)> = Vec::new();
+    let mut files: Vec<&str> = Vec::new();
+    if let Some(r) = run {
+        for m in &r.modules {
+            files.push(&m.file);
+            for o in m.owners.iter().filter(|o| !own(o)) {
+                let i = add(o);
+                seen.push((i, 0));
+                if by_bsx(&m.file) { &mut through_bsx } else { &mut without }.push(i);
+            }
+        }
+        for f in &r.features {
+            files.push(&f.module);
+            if !own(&f.owner) && !deleted(f) {
+                let i = add(&f.owner);
+                seen.push((i, (f.state != "on") as usize));
+                if by_bsx(&f.module) { &mut through_bsx } else { &mut without }.push(i);
+            }
+        }
+    }
+    let mut waiting: Vec<usize> = Vec::new();
+    for s in scripts.iter().filter(|s| s.enabled) {
+        let i = add(&s.name);
+        through_bsx.push(i);
+        if s.needs_approval {
+            waiting.push(i);
+        }
+    }
+    for a in asi.iter().filter(|a| !files.iter().any(|f| f.eq_ignore_ascii_case(a))) {
+        let stem = a.rsplit_once('.').map_or(a.as_str(), |(s, _)| s);
+        if !own(stem) {
+            add(stem);
+        }
+    }
+    // An older game build's run says nothing about this one.
+    if run.is_some_and(|r| Some(r.build.as_str()) == build) {
+        for (i, off) in seen {
+            all[i].ran = true;
+            all[i].features_off += off;
+        }
+    }
+    for i in waiting {
+        all[i].needs_approval = true;
+    }
+    if !bsx {
+        for i in through_bsx.into_iter().filter(|i| !without.contains(i)) {
+            all[i].needs_bsx = true;
+        }
+    }
+    all.sort_by_key(|m| m.name.to_lowercase());
+    all
 }
 
 fn bsx_release(bin: &Path) -> Option<String> {
@@ -162,6 +298,39 @@ fn delivery(json: &[u8], build: Option<&str>, releases: Option<&[u8]>) -> String
     .into()
 }
 
+/// The Hub's results for `build`. While patch day runs for it, they are the early ones from `latest_game.progress`.
+fn hub(json: &[u8], build: &str) -> Option<Hub> {
+    let v: serde_json::Value = serde_json::from_slice(json).ok()?;
+    let latest = &v["latest_game"];
+    let early = (latest["version"] == build).then(|| &latest["progress"]).filter(|p| p["mods"].is_object());
+    let mods: Vec<HubMod> = v["mods"]
+        .as_array()?
+        .iter()
+        .filter(|m| m["group"] == "enrolled")
+        .filter_map(|m| {
+            let state = match early {
+                Some(p) => &p["mods"][m["key"].as_str()?],
+                None => &m["builds"].get(build)?["status"],
+            };
+            Some(HubMod {
+                name: m["name"].as_str()?.to_string(),
+                url: m["nexus"].as_str().unwrap_or("").to_string(),
+                state: state.as_str().filter(|s| ["ok", "partly", "broken"].contains(s)).unwrap_or("unknown").to_string(),
+            })
+        })
+        .collect();
+    if mods.is_empty() {
+        return None;
+    }
+    let (ready, total) = match early {
+        Some(p) => (&p["resolved"], &p["total"]),
+        None if v["patch"]["build"] == build => (&v["patch"]["ids"]["found"], &v["patch"]["ids"]["total"]),
+        None => (&serde_json::Value::Null, &serde_json::Value::Null),
+    };
+    let updating = early.is_some() || (latest["version"] == build && latest["repairs_in_progress"] == true);
+    Some(Hub { mods, updating, ready: ready.as_u64().unwrap_or(0), total: total.as_u64().unwrap_or(0) })
+}
+
 /// The newest CDAL release in GitHub's list: `vX.Y.Z`, not a draft or a data release.
 fn newest(releases: &[u8]) -> Option<String> {
     let all: Vec<serde_json::Value> = serde_json::from_slice(releases).ok()?;
@@ -177,16 +346,18 @@ fn newest(releases: &[u8]) -> Option<String> {
 }
 
 /// Asks the Hub and GitHub. Both answer without a sign-in.
-fn read_online(build: Option<&str>) -> Online {
+pub fn read_online(build: Option<&str>) -> Online {
     let url = format!("https://api.github.com/repos/{}/releases?per_page=100", ids_update::REPO);
-    let hub = ids_update::fetch_bytes(DELIVERY, "application/json");
+    let delivered = ids_update::fetch_bytes(DELIVERY, "application/json");
+    let results = build.and_then(|b| hub(&ids_update::fetch_bytes(HUB, "application/json").ok()?, b));
     let releases = ids_update::fetch_bytes(&url, "application/vnd.github+json");
     Online {
-        data: hub
+        data: delivered
             .as_deref()
             .map_or_else(|_| "unknown".into(), |j| delivery(j, build, releases.as_deref().ok())),
         newest: releases.as_deref().ok().and_then(newest),
-        error: hub.err().or(releases.err()),
+        hub: results,
+        error: delivered.err().or(releases.err()),
     }
 }
 
@@ -219,16 +390,22 @@ fn next(l: &Local, loader: &loader::Loader, online: Option<&Online>) -> Next {
 
 /// `game` overrides the Steam search. Without `online`, nothing is asked of the network.
 pub fn read(game: Option<&Path>, online: bool) -> Status {
+    read_with(game, |build| online.then(|| read_online(build)))
+}
+
+/// Like `read`, with the online part from `ask`, which gets the game's build. For a caller that remembers an
+/// earlier answer, as GitHub limits how often anyone may ask.
+pub fn read_with(game: Option<&Path>, ask: impl FnOnce(Option<&str>) -> Option<Online>) -> Status {
     let bin: Option<PathBuf> = game
         .map(doctor::normalize_game_path)
         .or_else(|| doctor::find_games().into_iter().next())
         .filter(|b| b.join(doctor::EXE).is_file());
     let Some(bin) = bin else {
-        return Status { local: None, loader: None, online: online.then(|| read_online(None)), next: Next::ChooseGame };
+        return Status { local: None, loader: None, online: ask(None), next: Next::ChooseGame };
     };
     let local = read_local(&bin);
     let loader = loader::inspect(&bin);
-    let online = online.then(|| read_online(local.game_build.as_deref()));
+    let online = ask(local.game_build.as_deref());
     let next = next(&local, &loader, online.as_ref());
     Status { local: Some(local), loader: Some(loader), online, next }
 }
@@ -291,6 +468,51 @@ mod tests {
     }
 
     #[test]
+    fn lists_the_players_own_mods() {
+        let run: lastrun::SessionModule = serde_json::from_str(r#"{"file":"Jump.asi","owners":["Super Jump"]}"#).unwrap();
+        let feature = |o: &str, s: &str| lastrun::SessionFeature { module: "BSX.Lua.dll".into(), owner: o.into(), state: s.into(), ..Default::default() };
+        let detail = lastrun::RunDetail {
+            build: "1.0.0.4".into(),
+            modules: vec![run],
+            features: vec![feature("BSX.Lua", "off"), feature("Frame", "on"), feature("Frame", "off"), feature("super jump", "on")],
+            ..Default::default()
+        };
+        let asi = ["jump.asi".to_string(), "New Mod.asi".into(), "BSX.asi".into()];
+        let got = |build: &str| my_mods(Some(&detail), Some(build), &[], &asi, true).into_iter().map(|m| (m.name, m.ran, m.features_off)).collect::<Vec<_>>();
+        let row = |n: &str, ran, off| (n.to_string(), ran, off);
+        assert_eq!(got("1.0.0.4"), [row("Frame", true, 1), row("New Mod", false, 0), row("Super Jump", true, 0)]);
+        assert_eq!(got("1.0.0.5"), [row("Frame", false, 0), row("New Mod", false, 0), row("Super Jump", false, 0)]);
+        assert_eq!(my_mods(None, None, &[], &[], true), []);
+        // Without BSX its plugins don't load, and a Lua script that was deleted with it is gone. An .asi still runs.
+        let plugin = lastrun::SessionFeature { module: "BSX.asi".into(), owner: "Glow".into(), state: "on".into(), ..Default::default() };
+        let detail = lastrun::RunDetail { features: [detail.features.clone(), vec![plugin]].concat(), ..detail.clone() };
+        let gone = my_mods(Some(&detail), Some("1.0.0.4"), &[], &asi, false);
+        assert_eq!(gone.iter().map(|m| (m.name.as_str(), m.needs_bsx)).collect::<Vec<_>>(), [("Glow", true), ("New Mod", false), ("Super Jump", false)]);
+    }
+
+    #[test]
+    fn reads_the_hubs_mods_early_and_final() {
+        let j = br#"{
+            "latest_game": {"version":"1.0.0.5","progress":{"resolved":90,"total":100,"mods":{"a":"ok","b":"broken"}}},
+            "patch": {"build":"1.0.0.4","ids":{"found":99,"total":100}},
+            "mods": [
+                {"key":"a","name":"A","group":"enrolled","nexus":"https://www.nexusmods.com/x","builds":{"1.0.0.4":{"status":"ok"}}},
+                {"key":"b","name":"B","group":"enrolled","nexus":null,"builds":{"1.0.0.4":{"status":"partly"},"1.0.0.3":{"status":"new word"}}},
+                {"key":"c","name":"C","group":"scanned","builds":{"1.0.0.4":{"status":"ok"}}}
+            ]}"#;
+        let states = |h: &Hub| h.mods.iter().map(|m| format!("{} {}", m.name, m.state)).collect::<Vec<_>>();
+        let early = hub(j, "1.0.0.5").unwrap();
+        assert_eq!(states(&early), ["A ok", "B broken"]);
+        assert_eq!((early.updating, early.ready, early.total), (true, 90, 100));
+        let done = hub(j, "1.0.0.4").unwrap();
+        assert_eq!(states(&done), ["A ok", "B partly"]);
+        assert_eq!((done.updating, done.ready, done.total), (false, 99, 100));
+        assert_eq!(states(&hub(j, "1.0.0.3").unwrap()), ["B unknown"]);
+        assert_eq!(hub(j, "1.0.0.2"), None);
+        assert_eq!(hub(b"<html>", "1.0.0.4"), None);
+    }
+
+    #[test]
     fn names_the_one_thing_to_do_next() {
         let bin = std::env::temp_dir().join(format!("studio-status-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&bin);
@@ -304,7 +526,7 @@ mod tests {
         let off = loader::inspect(&bin);
         std::fs::remove_dir_all(&bin).ok();
 
-        let online = |data: &str, newest: &str| Online { data: data.into(), newest: Some(newest.into()), error: None };
+        let online = |data: &str, newest: &str| Online { data: data.into(), newest: Some(newest.into()), hub: None, error: None };
         let mut l = Local::default();
         assert_eq!(next(&l, &none, None), Next::Install);
         l.cdal_installed = true;

@@ -1,9 +1,9 @@
-<!-- translated from STUDIO.md @ 2509b1fe -->
+<!-- translated from STUDIO.md @ c9b7d434 -->
 # CDAL Studio：1 つのウィンドウで MOD を移植・作成する
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
 
-CDAL Studio は MOD 作者向けのデスクトップアプリです。起動すると[基本モード](#基本モードと詳細モード)になり、3 つの選択肢が表示されます。自分の AI エージェントで MOD を移植する、メンテナーに移植を頼む、すでに CDAL で動いている MOD を登録する、の 3 つです。[AGENTS.md](../../../AGENTS.md)、[PORTING.md](../../agents/PORTING.md)、[ENROLL.md](ENROLL.md)（日本語）とポートスキャンがすることを、Python もターミナルも使わずに 1 か所でできます。
+CDAL Studio はプレイヤーと MOD 作者向けのデスクトップアプリです。プレイヤーは[プレイヤー画面](#プレイヤー画面)で CDAL をインストール、更新、確認できます。作者向けには[基本モード](#基本モードと詳細モード)があり、3 つの選択肢が表示されます。自分の AI エージェントで MOD を移植する、メンテナーに移植を頼む、すでに CDAL で動いている MOD を登録する、の 3 つです。[AGENTS.md](../../../AGENTS.md)、[PORTING.md](../../agents/PORTING.md)、[ENROLL.md](ENROLL.md)（日本語）とポートスキャンがすることを、Python もターミナルも使わずに 1 か所でできます。
 
 Studio は Public Beta です。MOD のソースを変えることはありません。ソースを読み、その横に新しいファイルを書くだけで、それもボタンを押したときだけです。
 
@@ -43,9 +43,20 @@ Studio 自体を開発しているときは、`npm run tauri dev` でライブ�
 
 Command Center のあるメンテナーの PC では、**CDAL app update** というタスクが、Studio を変える `main` へのマージのたびに Studio をビルドし直してインストールします。
 
+## プレイヤー画面
+
+新しくインストールした Studio はこの画面で開きます。すでに Studio で MOD の作業をしたことがある場合は、作者向けツールで開きます。サイドバーの **MOD 作者向けツール**と**プレイヤー画面**で切り替えられ、Studio は選択を覚えています。
+
+- **ホーム**は Steam からゲームを見つけ、次にすることを 1 つだけ表示します：**CDAL をインストール**、**アップデート**、または何もなし。ゲームに ASI ローダーがなければ公式の Ultimate ASI Loader を追加します。すでにあるローダーは変更しません。お使いのゲームバージョン向けの CDAL がまだ準備できていないときは、赤で表示します。
+- **CDAL を使うあなたの MOD** には、CDAL を使う MOD が [MOD 状況のサイト](https://cdal-dev.github.io/status/mods.html)の結果とともに並びます。**動作**は、MOD に必要なアドレスが CDAL にあるという意味で、ゲーム内でテストしたという意味ではありません。
+- **その他**には、バージョン、アドレスの自動更新、BSX オーバーレイのスイッチ、**修復**、**アンインストール**があります。BSX と Lua だけを削除することも、CDAL も削除することもできます。他の MOD と ASI ローダーは残ります。
+- **診断**には、プレイ中に起きたことが表示されます：クラッシュ、フリーズ、動作した MOD、オフだった機能。**レポートをコピー**で Discord 用にコピーできます。
+
+インストール、更新、アンインストールの前にゲームを終了してください。
+
 ## 基本モードと詳細モード
 
-Studio は**基本モード**で起動します。ほとんどの作者に必要なものだけが表示されます：
+作者向けツールは**基本モード**で開きます。ほとんどの作者に必要なものだけが表示されます：
 
 1. **ホーム**には 3 つの選択肢があります：
    - **自分の AI エージェントで移植する**。MOD のソースフォルダーを選びます。Studio はそれを読み、すべてのアドレスを CDAL と照らし合わせ、**移植**で MOD のコピーの中に AI エージェントを起動します（[次：移植する](#次移植する)）。
@@ -269,6 +280,7 @@ cdal-studio doctor                         find the game and check CDAL, its dat
 cdal-studio status                         インストール済みのもの、公開中のもの、次にすること
 cdal-studio install --bsx --loader         CDAL、BSX、ASI ローダーをインストールまたは更新（--bsx と --loader は任意）
 cdal-studio uninstall --yes                CDAL と BSX を削除（スクリプト、設定、ほかの MOD、ローダーは残ります）
+cdal-studio uninstall --bsx-only --yes     BSX と Lua だけを削除（CDAL は残ります）
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full
 cdal-studio scan <mod source> -o scan.md   the port scan (same report as port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

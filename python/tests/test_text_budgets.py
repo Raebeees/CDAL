@@ -20,7 +20,7 @@ LIMITS = {
     "REQUEST_IDS.md": 1750,
     "QUICKSTART.md": 2900,
     "PACKS.md": 4000,
-    "STUDIO.md": 6080,  # raised from 6000 (+80) for the status, install and uninstall commands and the loader check
+    "STUDIO.md": 6370,  # raised from 6080 (+290) for the player view, and uninstall --bsx-only
     "MOD_AUTHORS.md": 5500,  # raised from 5200 (+300) for gradual MinHook migration, rollback, and read_original guidance
 }
 
@@ -62,7 +62,8 @@ STUDIO_PAGES = {
     "Setup": 275,       # Raised from 200 for BSX settings tooltips, Gamepad/Delay options, and plugin/build hints.
     "Settings": 310,    # Raised from 280 for the MCP server config card.
     "Ids": 125,
-    "LastRun": 230,
+    "LastRun": 330,     # Raised from 230 for the player's Diagnostics page, which shares this file.
+    "Player": 805,      # The whole player view: every state of the main card, the options and the uninstall questions.
     "LiveLog": 160,
     "Inspector": 400,   # Raised from 370 for UI State panel, Wwise/Observed Audio tables, and 1-click INI enables.
     "Scripter": 545,    # Raised from 510 for API 8 recipes, tweaks schema v5, tier pills, and Event Spy -> Flow triggers.

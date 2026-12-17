@@ -2,13 +2,15 @@
 //! work (scans, the doctor) runs off the UI thread.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use studio_core::catalog::{Catalog, Filter, Id};
 use studio_core::i18n::tr;
-use studio_core::{autoport, bsx_config, build, check, dev_bridge, doctor, enroll, features, hookslog, lastrun, plan, scaffold, scan, scripter, workcopy};
-use tauri::{Manager, State};
+use studio_core::{autoport, bsx_config, build, check, dev_bridge, doctor, enroll, features, hookslog, installer, lastrun, loader, plan, scaffold, scan, scripter, status, workcopy};
+use tauri::{Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 type CmdResult<T> = Result<T, String>;
@@ -24,6 +26,10 @@ struct AppState {
     sdk_catalog_seen: Mutex<Option<(PathBuf, Option<std::time::SystemTime>)>>,
     settings_file: PathBuf,
     log_file: PathBuf,
+    /// What the Hub and GitHub last said, for which game build, and when.
+    online_seen: Arc<Mutex<Option<(Instant, Option<String>, status::Online)>>>,
+    /// Studio is changing the game folder, so the window stays open.
+    changing_game: Arc<AtomicBool>,
 }
 
 // ---------------------------------------------------------------- Studio's own log
@@ -135,6 +141,9 @@ struct Settings {
     /// Advanced mode (every step, tool and detail). Off by default: basic mode.
     #[serde(default)]
     advanced: bool,
+    /// The window's side: `player` (install, update, status) or `author` (the mod tools). None: not chosen yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    view: Option<String>,
     /// The window's language (studio/locales/<lang>.json); None: the system language, else English.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     language: Option<String>,
@@ -1217,6 +1226,117 @@ fn launch_game(app: tauri::AppHandle, st: State<'_, AppState>) -> CmdResult<()> 
     app.opener().open_url(uri, None::<&str>).map_err(s)
 }
 
+// ---------------------------------------------------------------- the player's side: CDAL in the game
+
+/// How long an answer from the Hub and GitHub is good for. GitHub allows 60 questions an hour without a sign-in.
+const ONLINE_GOOD_FOR: Duration = Duration::from_secs(600);
+
+#[derive(Serialize)]
+struct PlayerStatus {
+    #[serde(flatten)]
+    status: status::Status,
+    /// Every copy Steam has, when there is more than one and none is chosen: the player picks first.
+    games: Vec<String>,
+}
+
+#[tauri::command]
+async fn player_status(st: State<'_, AppState>, game: Option<String>, fresh: bool) -> CmdResult<PlayerStatus> {
+    let seen = st.online_seen.clone();
+    work(&st, "player_status", move || {
+        if game.is_none() {
+            let games = doctor::find_games();
+            if games.len() > 1 {
+                return Ok(PlayerStatus {
+                    status: status::Status { local: None, loader: None, online: None, next: status::Next::ChooseGame },
+                    games: games.iter().map(|g| g.display().to_string()).collect(),
+                });
+            }
+        }
+        let ask = |build: Option<&str>| {
+            let mut seen = seen.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some((at, b, o)) = seen.as_ref() {
+                if !fresh && at.elapsed() < ONLINE_GOOD_FOR && b.as_deref() == build {
+                    return Some(o.clone());
+                }
+            }
+            let o = status::read_online(build);
+            // A failed question is asked again next time.
+            *seen = o.error.is_none().then(|| (Instant::now(), build.map(str::to_string), o.clone()));
+            Some(o)
+        };
+        Ok(PlayerStatus { status: status::read_with(game.as_deref().map(Path::new), ask), games: vec![] })
+    })
+    .await
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case")]
+enum PlayerAction {
+    Install { bsx: bool },
+    Repair { bsx: bool },
+    Uninstall { bsx_only: bool, delete_user_files: bool },
+    AutoUpdate { on: bool },
+}
+
+/// Keeps the window open while the game folder changes, also when the work ends in an error.
+struct Changing(Arc<AtomicBool>);
+
+impl Changing {
+    fn start(flag: &Arc<AtomicBool>) -> CmdResult<Self> {
+        if flag.swap(true, Ordering::SeqCst) {
+            return Err(tr("Studio is still installing or removing CDAL. Wait until that is done.", &[]));
+        }
+        Ok(Changing(flag.clone()))
+    }
+}
+
+impl Drop for Changing {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+#[tauri::command]
+async fn player_run(
+    st: State<'_, AppState>,
+    game: String,
+    action: PlayerAction,
+    on_step: tauri::ipc::Channel<installer::Step>,
+) -> CmdResult<installer::Outcome> {
+    let changing = Changing::start(&st.changing_game)?;
+    st.log("INFO", &format!("player: {action:?} in {game}"));
+    let action = match action {
+        PlayerAction::Install { bsx } => installer::Action::Install { bsx },
+        PlayerAction::Repair { bsx } => installer::Action::Repair { bsx },
+        PlayerAction::Uninstall { bsx_only, delete_user_files } => installer::Action::Uninstall { bsx_only, delete_user_files },
+        PlayerAction::AutoUpdate { on } => installer::Action::AutoUpdate { on },
+    };
+    let r = work(&st, "player_run", move || {
+        let _changing = changing;
+        installer::run(&doctor::normalize_game_path(Path::new(&game)), action, |s| {
+            let _ = on_step.send(s.clone());
+        })
+    })
+    .await;
+    if let Ok(o) = &r {
+        let level = if o.code == 0 { "INFO" } else { "WARN" };
+        st.log(level, &format!("player: {} {} {} changed: {}", o.status, o.reason, o.message, o.changed.join(", ")));
+    }
+    r
+}
+
+/// Adds the official Ultimate ASI Loader, when the game has no loader.
+#[tauri::command]
+async fn player_loader(st: State<'_, AppState>, game: String) -> CmdResult<loader::Loader> {
+    let changing = Changing::start(&st.changing_game)?;
+    st.log("INFO", &format!("player: ASI loader in {game}"));
+    work(&st, "player_loader", move || {
+        let _changing = changing;
+        loader::install(&doctor::normalize_game_path(Path::new(&game)))
+    })
+    .await
+}
+
 #[tauri::command]
 async fn asi_hook_overlaps(st: State<'_, AppState>, bin64: String) -> CmdResult<dev_bridge::AsiHookOverlapsReport> {
     work(&st, "asi_hook_overlaps", move || Ok(dev_bridge::asi_hook_overlaps(Path::new(&bin64)))).await
@@ -1658,6 +1778,7 @@ const SITES: &[&str] = &[
     "https://www.python.org/",
     "https://discord.com/developers/docs",
     "https://discord.gg/Ucyp39ayUX",
+    "https://cdal-dev.github.io/",
 ];
 
 fn url_allowed(url: &str) -> bool {
@@ -1832,8 +1953,19 @@ pub fn run() {
                 sdk_catalog_seen: Mutex::new(None),
                 settings_file,
                 log_file,
+                online_seen: Arc::default(),
+                changing_game: Arc::default(),
             });
             Ok(())
+        })
+        // The updater would go on without Studio, but nobody would see how it ended.
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if window.state::<AppState>().changing_game.load(Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = window.emit("still-changing-game", ());
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             settings_get,
@@ -1892,6 +2024,9 @@ pub fn run() {
             dev_bridge_approve_script,
             dev_bridge_event_spy,
             launch_game,
+            player_status,
+            player_run,
+            player_loader,
             asi_hook_overlaps,
             enroll_from_source,
             enroll_render,
@@ -1924,6 +2059,8 @@ mod tests {
         assert!(url_allowed("https://discord.gg/Ucyp39ayUX"));
         assert!(url_allowed("https://github.com/cdal-dev/CDAL"));
         assert!(url_allowed("https://github.com/some-author/my-mod"));
+        assert!(url_allowed("https://cdal-dev.github.io/"));
+        assert!(!url_allowed("https://cdal-dev.github.io.example.com/"));
         assert!(!url_allowed("https://discord.gg/other"));
         assert!(!url_allowed("https://example.com/"));
         assert!(!url_allowed("file:///C:/Windows/System32/calc.exe"));

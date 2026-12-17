@@ -1,9 +1,9 @@
-<!-- translated from STUDIO.md @ 2509b1fe -->
+<!-- translated from STUDIO.md @ c9b7d434 -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
 
-CDAL Studio 是给模组作者用的桌面应用。它以[基础模式](#基础模式和高级模式)打开，有三个选择：用你的 AI 智能体移植模组、请维护者来移植，或登记一个已经基于 CDAL 的模组。它把 [AGENTS.md](../../../AGENTS.md)、[PORTING.md](../../agents/PORTING.md)、[登记模组](ENROLL.md)（中文）和移植扫描所做的事集中在一处完成，不需要 Python，也不需要终端。
+CDAL Studio 是给玩家和模组作者用的桌面应用。玩家在[玩家视图](#玩家视图)中安装、更新和检查 CDAL。作者则使用[基础模式](#基础模式和高级模式)，有三个选择：用你的 AI 智能体移植模组、请维护者来移植，或登记一个已经基于 CDAL 的模组。它把 [AGENTS.md](../../../AGENTS.md)、[PORTING.md](../../agents/PORTING.md)、[登记模组](ENROLL.md)（中文）和移植扫描所做的事集中在一处完成，不需要 Python，也不需要终端。
 
 它处于 Public Beta 阶段。它做的任何事都不会改动你的模组源码：它只读取源码，在旁边写入新文件，而且只在你按下按钮时才写。
 
@@ -43,9 +43,20 @@ SDK 永远不要放进游戏文件夹：它的 `lib\cdal.dll` 会成为第二个
 
 在装有 Command Center 的维护者电脑上，任务 **CDAL app update** 会在每次合并到 `main` 并改动 Studio 后，重新构建并安装 Studio。
 
+## 玩家视图
+
+新安装的 Studio 会以此视图打开。如果你已经在 Studio 里做过模组，它会打开作者工具。用侧边栏的**模组作者工具**和**玩家视图**切换，Studio 会记住你的选择。
+
+- **主页**通过 Steam 找到游戏，并只显示下一步要做的一件事：**安装 CDAL**、**更新**，或无需操作。如果游戏没有 ASI 加载器，它会添加官方的 Ultimate ASI Loader；你已有的加载器绝不会被改动。如果 CDAL 尚未适配你的游戏版本，会以红色提示。
+- **你使用 CDAL 的模组**列出你使用 CDAL 的模组，以及[模组状态网站](https://cdal-dev.github.io/status/mods.html)上的结果。**可用**表示 CDAL 拥有该模组所需的地址，并不表示模组已在游戏内测试。
+- **更多**包含版本、地址自动更新、BSX 覆盖层开关、**修复**和**卸载**。你可以只移除 BSX 和 Lua，也可以连同 CDAL 一起移除。其他模组和 ASI 加载器会保留。
+- **诊断**显示你游玩时发生的情况：崩溃、卡死、运行过的模组以及被关闭的功能。**复制报告**可将其复制到 Discord。
+
+安装、更新或卸载前，请先关闭游戏。
+
 ## 基础模式和高级模式
 
-Studio 以**基础模式**打开。它只显示大多数作者需要的内容：
+作者工具以**基础模式**打开。它只显示大多数作者需要的内容：
 
 1. **主页** 有三个选择：
    - **用我的 AI 智能体移植。** 选择你的模组源码文件夹。Studio 会读取它，把每个地址与 CDAL 对应起来，并在点击 **移植** 时，在模组的副本中启动你的 AI 智能体（[下一步：移植](#下一步移植)）。
@@ -269,6 +280,7 @@ cdal-studio doctor                         find the game and check CDAL, its dat
 cdal-studio status                         玩家已安装的内容、已发布的内容，以及下一步该做什么
 cdal-studio install --bsx --loader         安装或更新 CDAL、BSX 和 ASI 加载器（--bsx、--loader 可选）
 cdal-studio uninstall --yes                移除 CDAL 和 BSX；保留脚本、设置、其他模组和加载器
+cdal-studio uninstall --bsx-only --yes     仅移除 BSX 和 Lua；CDAL 保留
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full
 cdal-studio scan <mod source> -o scan.md   the port scan (same report as port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)

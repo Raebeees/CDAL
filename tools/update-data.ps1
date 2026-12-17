@@ -24,6 +24,7 @@
     -UninstallCdal removes CDAL and BSX: only files CDAL, BSX and this tool put there, by name. It always leaves
     the ASI loader, other mods, their BSX plugins, site packs (CDAL\packs), mod backups (CDAL\backup\mods) and
     per-save data (BSX\cosave). Your BSX scripts and settings stay too, unless you add -DeleteUserFiles.
+    -UninstallBsx removes only BSX, in the same way: CDAL, its data and automatic updates stay.
 
     The public Hub lists delivery for each shipped build. New releases use both the ZIP and
     catalog SHA-256 values to identify a verified upload. A delayed or unreadable status
@@ -50,6 +51,7 @@
     .\update-data.ps1 -Install           # turn on automatic updates (-Uninstall turns them off)
 .EXAMPLE
     .\update-data.ps1 -UninstallCdal     # remove CDAL and BSX, after a question (-Yes skips it)
+    .\update-data.ps1 -UninstallBsx      # remove only BSX and keep CDAL
 .EXAMPLE
     .\update-data.ps1 -GameDir "D:\Steam\steamapps\common\Crimson Desert"
 #>
@@ -67,7 +69,8 @@ param(
     [switch]$Yes,                    # install a newer CDAL release (or CDAL itself when it isn't installed) without asking
     [switch]$AddBsx,                 # also install BSX when it isn't installed (with -Yes: without asking)
     [switch]$UninstallCdal,          # remove CDAL and BSX; scripts, settings, other mods and the ASI loader stay
-    [switch]$DeleteUserFiles,        # with -UninstallCdal: also delete BSX\scripts and the BSX and CDAL settings
+    [switch]$UninstallBsx,           # remove only BSX; CDAL, its data and automatic updates stay too
+    [switch]$DeleteUserFiles,        # with either: also delete BSX\scripts and the BSX settings (-UninstallCdal: CDAL's too)
     [switch]$Progress                # also print "CDAL-PROGRESS {json}" lines for a program that runs this tool
 )
 $ErrorActionPreference = "Stop"
@@ -338,7 +341,8 @@ function Get-FilesBelow([string]$rel) {
 
 # The files CDAL, BSX and this tool write, relative to bin64. Anything else in these folders belongs to the player
 # or to another mod, so it is never removed, and folders that hold only such files are never looked into.
-function Get-InstalledFiles([bool]$userFiles) {
+# With $bsxOnly, only what belongs to BSX.
+function Get-InstalledFiles([bool]$userFiles, [bool]$bsxOnly) {
     $cdalFiles = @('cdal-*.cdal', 'ids.lua', 'release.txt', 'LICENSE', 'LICENSE-MIT-LEGACY.txt', 'THIRD_PARTY_NOTICES.md',
                    'Update CDAL.cmd', 'Keep CDAL updated.cmd', 'Collect report.cmd', '*.cmd.new', 'update-data.ps1', 'cdal-diagnostics.ps1',
                    'data-release.json', 'bsx-release.json', 'auto-update.json', 'auto-update.log', 'hooks.log', 'hooks.old.log',
@@ -360,7 +364,13 @@ function Get-InstalledFiles([bool]$userFiles) {
         'BSX\plugins' = $pluginFiles
     }
     $script:ownFolders = @()
-    $found = @('cdal.dll', 'BSX.asi' | Where-Object { Test-Path -LiteralPath (Join-Path $bin $_) })
+    $top = @('cdal.dll', 'BSX.asi')
+    if ($bsxOnly) {
+        $top = @('BSX.asi', 'CDAL\bsx-release.json')
+        $named.Remove('CDAL')
+        $whole = @($whole | Where-Object { $_ -like 'BSX\*' })
+    }
+    $found = @($top | Where-Object { Test-Path -LiteralPath (Join-Path $bin $_) })
     foreach ($rel in $named.Keys) {
         if (-not (Test-Path -LiteralPath (Join-Path $bin $rel))) { continue }
         Assert-NoLink $rel
@@ -371,7 +381,7 @@ function Get-InstalledFiles([bool]$userFiles) {
         }
     }
     # This tool's own copies of older releases. CDAL\backup\mods holds mods CDAL Studio replaced, and stays.
-    if (Test-Path -LiteralPath (Join-Path $bin 'CDAL\backup')) {
+    if (-not $bsxOnly -and (Test-Path -LiteralPath (Join-Path $bin 'CDAL\backup'))) {
         Assert-NoLink 'CDAL\backup'
         $script:ownFolders += 'CDAL\backup'
         foreach ($d in @(Get-ChildItem -LiteralPath (Join-Path $bin 'CDAL\backup') -Directory -Force)) {
@@ -415,15 +425,17 @@ function Remove-OwnTask {
 }
 
 function Uninstall-Release {
-    $files = @(Get-InstalledFiles ([bool]$DeleteUserFiles))
+    $files = @(Get-InstalledFiles ([bool]$DeleteUserFiles) ([bool]$UninstallBsx))
     if (-not $files) {
-        Say "CDAL and BSX aren't installed in $bin. Nothing to remove." Green
-        Remove-OwnTask
+        Say "$(if ($UninstallBsx) { "BSX isn't" } else { "CDAL and BSX aren't" }) installed in $bin. Nothing to remove." Green
+        if (-not $UninstallBsx) { Remove-OwnTask }
         return
     }
     if (Test-GameRunning) { Stop-Tool "Close the game first, then run this again." "game-running" }
-    Say "This removes CDAL$(if ($files -contains 'BSX.asi') { ' and BSX' }) from $bin ($($files.Count) files)." White
-    Say "Mods that need them stop loading. Your ASI loader, other mods and per-save data stay."
+    $what = if ($UninstallBsx) { 'BSX' } elseif ($files -contains 'BSX.asi') { 'CDAL and BSX' } else { 'CDAL' }
+    Say "This removes $what from $bin ($($files.Count) files)." White
+    if ($UninstallBsx) { Say "BSX plugins and Lua scripts stop loading. CDAL and the mods that need only CDAL keep working." }
+    Say "Mods that need $(if ($what -eq 'CDAL and BSX') { 'them' } else { $what }) stop loading. Your ASI loader, other mods and per-save data stay."
     if ($DeleteUserFiles) { Say "It also deletes your BSX scripts and settings." Yellow }
     else { Say "Your BSX scripts and settings stay too." }
     if (-not $Yes) {
@@ -466,7 +478,7 @@ function Uninstall-Release {
     }
     Remove-Item -LiteralPath $aside -Recurse -Force -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $aside) { Say "Windows kept some removed files in $aside. You can delete that folder." Yellow }
-    Remove-OwnTask
+    if (-not $UninstallBsx) { Remove-OwnTask }
     Remove-EmptyFolders
     if ($late) {
         $q = { param($s) "'" + $s.Replace("'", "''") + "'" }
@@ -476,12 +488,12 @@ function Uninstall-Release {
                 "if (-not @(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue).Count) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue }"
         Start-Process powershell.exe -WindowStyle Hidden -WorkingDirectory $env:WINDIR -ArgumentList @("-NoProfile", "-Command", $then)
     }
-    $script:changed += "uninstall"
-    $script:kept = @(foreach ($top in 'CDAL', 'BSX') {
+    $script:changed += $(if ($UninstallBsx) { "uninstall-bsx" } else { "uninstall" })
+    $script:kept = @(foreach ($top in @('CDAL', 'BSX' | Where-Object { $_ -eq 'BSX' -or -not $UninstallBsx })) {
         Get-ChildItem -LiteralPath (Join-Path $bin $top) -Force -ErrorAction SilentlyContinue | ForEach-Object { "$top\$($_.Name)" } | Where-Object { $late -notcontains $_ }
     })
     Say ""
-    Say "CDAL$(if ($files -contains 'BSX.asi') { ' and BSX' }) removed." Green
+    Say "$what removed." Green
     if ($script:kept) { Say "Left in bin64: $($script:kept -join ', ')." }
 }
 
@@ -538,8 +550,9 @@ if ($Install) {
     exit 0
 }
 
-if ($UninstallCdal) {
-    if ($Quiet -or $Check -or $AddBsx -or $Force) { Stop-Tool "-UninstallCdal can't be combined with -Quiet, -Check, -AddBsx or -Force." "bad-options" }
+if ($UninstallCdal -or $UninstallBsx) {
+    if ($UninstallCdal -and $UninstallBsx) { Stop-Tool "Use -UninstallCdal or -UninstallBsx, not both: -UninstallCdal removes BSX too." "bad-options" }
+    if ($Quiet -or $Check -or $AddBsx -or $Force) { Stop-Tool "-UninstallCdal and -UninstallBsx can't be combined with -Quiet, -Check, -AddBsx or -Force." "bad-options" }
     $game = Find-Game
     $bin = (Get-Item -LiteralPath (Join-Path $game "bin64")).FullName
     $cdalDir = Join-Path $bin "CDAL"
@@ -550,7 +563,7 @@ if ($UninstallCdal) {
     Wait-Close
     exit 0
 }
-if ($DeleteUserFiles) { Stop-Tool "-DeleteUserFiles works only with -UninstallCdal. Nothing was changed." "bad-options" }
+if ($DeleteUserFiles) { Stop-Tool "-DeleteUserFiles works only with -UninstallCdal or -UninstallBsx. Nothing was changed." "bad-options" }
 
 Say ""
 Say "  CDAL data update" White

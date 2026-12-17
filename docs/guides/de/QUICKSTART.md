@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 5a35fef4 -->
+<!-- translated from QUICKSTART.md#players @ d2f43f82 -->
 # Schnellstart: Spieler
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../QUICKSTART.md#players); melde Fehler in #help auf dem CDAL-Discord. Sie übersetzt nur den Teil für Spieler; der Teil für Plugin-Autoren ist [auf Englisch](../QUICKSTART.md#plugin-authors).
@@ -22,7 +22,7 @@ Installier CDAL von Hand, einmal für alle deine Mods. Installier nie eine zweit
 
 Um zu prüfen, ob es funktioniert, starte das Spiel mit einem Mod, der über CDAL hookt (ein **Hook** leitet eine Spielfunktion auf den Code des Mods um). `bin64\CDAL\hooks.log` listet jeden über CDAL gesetzten Hook, welchem Mod er gehört und jeden anderen Hook an derselben Adresse.
 
-Um CDAL und BSX zu entfernen, schließ das Spiel, öffne `bin64`, tipp `powershell` in die Adressleiste, drück Enter und führ `& '.\CDAL\Update CDAL.cmd' -UninstallCdal` aus. Mods, die sie brauchen, laden dann nicht mehr. Der ASI-Loader, andere Mods und deine BSX-Skripte und -Einstellungen bleiben; mit `-DeleteUserFiles` löschst du auch diese Skripte und Einstellungen. Lösch die Ordner nicht von Hand: Andere Mods können Dateien darin haben.
+Um CDAL und BSX zu entfernen, schließ das Spiel, öffne `bin64`, tipp `powershell` in die Adressleiste, drück Enter und führ `& '.\CDAL\Update CDAL.cmd' -UninstallCdal` aus. Mods, die sie brauchen, laden dann nicht mehr. Der ASI-Loader, andere Mods und deine BSX-Skripte und -Einstellungen bleiben; mit `-DeleteUserFiles` löschst du auch diese Skripte und Einstellungen. Um nur BSX zu entfernen und CDAL zu behalten, nimm stattdessen `-UninstallBsx`. [CDAL Studio](STUDIO.md#spieleransicht) macht beides mit Buttons. Lösch die Ordner nicht von Hand: Andere Mods können Dateien darin haben.
 
 ## Nach einem Spielupdate
 

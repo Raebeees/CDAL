@@ -1,6 +1,6 @@
 # CDAL Studio: port or start a mod in one window
 
-CDAL Studio is a desktop app for mod authors. It opens in a [basic mode](#basic-and-advanced-mode) with three choices: port your mod with your AI agent, ask the maintainer to port it, or enroll a mod already on CDAL. It does what [AGENTS.md](../../AGENTS.md), [PORTING.md](../agents/PORTING.md), [ENROLL.md](ENROLL.md) and the port scan do, in one place, without Python or a terminal.
+CDAL Studio is a desktop app for players and mod authors. Players install, update and check CDAL in the [player view](#player-view). For authors it has a [basic mode](#basic-and-advanced-mode) with three choices: port your mod with your AI agent, ask the maintainer to port it, or enroll a mod already on CDAL. It does what [AGENTS.md](../../AGENTS.md), [PORTING.md](../agents/PORTING.md), [ENROLL.md](ENROLL.md) and the port scan do, in one place, without Python or a terminal.
 
 It is Public Beta software. Nothing it does changes your mod's source: it reads the source and writes new files next to it, and only when you press a button.
 
@@ -40,9 +40,20 @@ While working on Studio itself, `npm run tauri dev` starts it with live reload.
 
 On a maintainer PC with the Command Center, the task **CDAL app update** rebuilds and installs Studio after every merge to `main` that changes it.
 
+## Player view
+
+A new install of Studio opens here. If you already worked on a mod in Studio, it opens in the author tools. **Mod author tools** and **Player view** in the sidebar switch between them, and Studio remembers your choice.
+
+- **Home** finds the game through Steam and shows one thing to do next: **Install CDAL**, **Update**, or nothing. If the game has no ASI loader, it adds the official Ultimate ASI Loader; one you already have is never changed. When CDAL isn't ready for your game version yet, it says so in red.
+- **Your mods on CDAL** lists the mods of yours that use CDAL, with the result from the [mod status website](https://cdal-dev.github.io/status/mods.html). **Working** means CDAL has the addresses the mod needs, not that the mod was tested in the game.
+- **More** has the versions, automatic address updates, the BSX Overlay switch, **Repair** and **Uninstall**. You can remove only BSX and Lua, or CDAL too. Other mods and the ASI loader stay.
+- **Diagnostics** shows what happened when you played: crashes, freezes, the mods that ran and features that were off. **Copy report** copies it for Discord.
+
+Close the game before you install, update or uninstall.
+
 ## Basic and advanced mode
 
-Studio opens in **basic mode**. It shows only what most authors need:
+The author tools open in **basic mode**. It shows only what most authors need:
 
 1. **Home** has three choices:
    - **Port it with my AI agent.** Choose your mod's source folder. Studio reads it, matches every address to CDAL, and on **Port** starts your AI agent in a copy of the mod ([Next: port it](#next-port-it)).
@@ -266,6 +277,7 @@ cdal-studio doctor                         find the game and check CDAL, its dat
 cdal-studio status                         what a player has, what is out, and the next thing to do
 cdal-studio install --bsx --loader         install or update CDAL, BSX and an ASI loader (--bsx, --loader optional)
 cdal-studio uninstall --yes                remove CDAL and BSX; scripts, settings, other mods and the loader stay
+cdal-studio uninstall --bsx-only --yes     remove only BSX and Lua; CDAL stays
 cdal-studio ids apply stat delta           search the IDs; an ID number shows that ID in full
 cdal-studio scan <mod source> -o scan.md   the port scan (same report as port-scan)
 cdal-studio plan <mod source> --name "My Mod" --sdk <SDK folder> -o <folder>   (--part core.asi=<its source>)
