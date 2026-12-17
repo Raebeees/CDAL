@@ -8,11 +8,12 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 - ❌ a core feature is off, or more than half of them are.
 - 🔧 after the mark: needs a mod update. The game changed what the code behind every ID it misses does, and CDAL has new IDs for them. Those features come back only when the author switches the mod to the new IDs; a CDAL update alone doesn't fix it.
 - 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL IDs; the author checks the pack's addresses after a game update.
+- 📌 after the name or mark: hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs. This status counts only declared CDAL IDs; unported features switch off after a game update until the mod updates.
 - ⏳ after the mark: awaiting BSX check. That build does not have `bsx_checked` in CDAL's database yet, so BSX keeps its game events off by default until checked in game.
 
 | Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` | `1.0.0.4014` | `1.0.0.4084` |
 |---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 11 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) 📌 | Ratrider | 11 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ⚠️ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 | ✅ 📌 |
 | [Crimson Frame](https://www.nexusmods.com/crimsondesert/mods/4879) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
 | [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | Ratrider | 10 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | [Gamepad Zoom Remake](https://www.nexusmods.com/crimsondesert/mods/4927) | Flenyx | 5 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
@@ -44,7 +45,7 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 
 | Mod | CDAL IDs | Site pack | With a pattern | Without | Kept after an update |
 |---|---:|---:|---:|---:|---:|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | 53 | – | – | – | 100% |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) 📌 | 53 | – | – | – | ? |
 | [Crimson Frame](https://www.nexusmods.com/crimsondesert/mods/4879) | 121 | – | – | – | 100% |
 | [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | 65 | – | – | – | 100% |
 | [Gamepad Zoom Remake](https://www.nexusmods.com/crimsondesert/mods/4927) | 13 | – | – | – | 100% |
@@ -60,7 +61,7 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 | [Super Jump (Updated) - Keypress](https://www.nexusmods.com/crimsondesert/mods/3041) | 64 | – | – | – | 100% |
 | [Super Jump (Updated) - Third Palm](https://www.nexusmods.com/crimsondesert/mods/3041) | 75 | – | – | – | 100% |
 
-A `?` means the author hasn't given the pack's numbers yet: `cdal enroll --pack <pack folder>` adds them ([ENROLL.md](../guides/ENROLL.md)).
+A `?` means either the author hasn't given the pack's numbers yet (`cdal enroll --pack <pack folder>` adds them, [ENROLL.md](../guides/ENROLL.md)), or the mod is a hybrid mod (`📌`) with unported build-pinned addresses outside CDAL and site packs whose share is not kept after a game update.
 
 ## Off on `1.0.0.2976`
 

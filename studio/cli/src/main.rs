@@ -72,6 +72,7 @@ Commands:
       --author <name>  --nexus <url>  --discord <user id>  --core <feature name> (repeatable)
       -o <file>            write it (default: print it)
       --code               print the one-line enrollment code for the Discord Enroll my mod form instead
+      --pinned-addresses   mark a hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs
       --public-ids         opt in to show this mod's name next to its declared IDs on the public ID Explorer
   inspect <file.asi>     A built mod without its source: the patterns it keeps as text and their CDAL IDs,
                          whether it already uses CDAL, its hook library, and where its source may be
@@ -143,7 +144,7 @@ impl Args {
                 "--install" => a.install = true,
                 "--allow-deploy" => a.allow_deploy = true,
                 "--code" => a.flags.push(("--code".into(), String::new())),
-                f @ ("--public-ids" | "--offline" | "--bsx" | "--loader" | "--repair" | "--yes" | "--delete-user-files") => {
+                f @ ("--pinned-addresses" | "--public-ids" | "--offline" | "--bsx" | "--loader" | "--repair" | "--yes" | "--delete-user-files") => {
                     a.flags.push((f.into(), String::new()))
                 }
                 "-h" | "--help" => a.cmd = "help".into(),
@@ -666,6 +667,7 @@ fn run(a: &Args) -> Result<ExitCode, String> {
                 nexus: a.get("--nexus").unwrap_or("").into(),
                 discord: a.get("--discord").unwrap_or("").into(),
                 site_pack: sf.site_pack,
+                pinned_addresses: sf.pinned_addresses || a.get("--pinned-addresses").is_some(),
                 public_ids: a.get("--public-ids").is_some(),
                 script: sf.script.as_ref().map(|s| enroll::ScriptMeta {
                     version: s.version.clone(),

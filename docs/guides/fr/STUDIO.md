@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ eef89ca1 -->
+<!-- translated from STUDIO.md @ 2149bc5c -->
 # CDAL Studio : porter ou commencer un mod dans une seule fenêtre
 
 > Cette page a été traduite automatiquement. La [version anglaise](../STUDIO.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
@@ -277,7 +277,7 @@ cdal-studio todo <copy>                    ce qui reste à porter dans cette cop
 cdal-studio check <mod source>             les vérifications « Done means », le verdict et ce qui reste ; code de sortie 1 en cas d’échec
 cdal-studio build <mod source> --install   le compile (Release, x64) et copie le .asi dans le bin64 du jeu
 cdal-studio new cpp --name "My Mod" --sdk <SDK folder>
-cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --public-ids)
+cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --pinned-addresses, --public-ids)
 cdal-studio inspect MyMod.asi              un mod compilé : ses motifs et leurs ID, sa bibliothèque de hooks, les liens vers la source
 cdal-studio fetch <GitHub link> --dir <folder>   télécharge la source d’un mod ; affiche le dossier à porter
 cdal-studio hooks --owner "My Mod"         lit CDAL\hooks.log, avec quoi faire sous chaque refus

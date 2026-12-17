@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ eef89ca1 -->
+<!-- translated from STUDIO.md @ 2149bc5c -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -277,7 +277,7 @@ cdal-studio todo <copy>                    what's left to port in that copy; exi
 cdal-studio check <mod source>             the "Done means" checks, the verdict and what's left; exit 1 on a failure
 cdal-studio build <mod source> --install   build it (Release, x64) and copy the .asi into the game's bin64
 cdal-studio new cpp --name "My Mod" --sdk <SDK folder>
-cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --public-ids)
+cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --pinned-addresses, --public-ids)
 cdal-studio inspect MyMod.asi              a built mod: its patterns and their IDs, hook library, source links
 cdal-studio fetch <GitHub link> --dir <folder>   download a mod's source; prints the folder to port
 cdal-studio hooks --owner "My Mod"         read CDAL\hooks.log, with what to do under each refusal

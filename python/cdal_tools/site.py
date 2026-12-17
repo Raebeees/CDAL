@@ -647,6 +647,8 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                 per_build[b.build]["adapted"] = len(st["adapted"])
             if st.get("bsx_unchecked"):
                 per_build[b.build]["bsx_unchecked"] = True
+            if st.get("pinned_addresses") or m.get("pinned_addresses"):
+                per_build[b.build]["pinned_addresses"] = True
         lab_now = in_game_summary(lab_runs((scan or {}).get("in_game"), companions,
                                            [m["name"], (scan or {}).get("name", "")], identity(m)["nexus_id"]),
                                   published, identity(m)["nexus_id"])
@@ -658,6 +660,7 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                      # when the author hasn't given the pack's numbers.
                      "site_pack": ({"sites": pack.get("sites"), "signed": pack.get("signed")} if pack
                                    else {"sites": None, "signed": None} if m.get("site_pack") else None),
+                     **({"pinned_addresses": True} if m.get("pinned_addresses") else {}),
                      "coverage": coverage_summary(None, None, features_now),
                      "supported": supported_summary(lab_now, (scan or {}).get("addresses"),
                                                     per_build.get(published, {}).get("ids"), features_now),

@@ -1441,9 +1441,10 @@ def cmd_enroll(args) -> int:
         mod.site_pack = True
     if args.source:
         if script:
-            found, uses_pack = [mods.Feature("Script", script["needs_ids"], core=True)], bool(script["packs"])
+            found, uses_pack, uses_pins = [mods.Feature("Script", script["needs_ids"], core=True)], bool(script["packs"]), False
         else:
             found, uses_pack = mods.scan_source(db, args.source)
+            uses_pins = mods.has_pinned_addresses(db, args.source)
         if not found:
             print(f"error: found no cdal::require({{...}}) call or CDAL_ID_ array in {args.source}; "
                   "list the features with --feature instead", file=sys.stderr)
@@ -1456,6 +1457,9 @@ def cmd_enroll(args) -> int:
                 f.name, f.core = prev.name, f.core or prev.core
         mod.features = found
         mod.site_pack |= uses_pack
+        mod.pinned_addresses |= uses_pins
+    if args.pinned_addresses is not None:
+        mod.pinned_addresses = args.pinned_addresses
     for spec in args.feature or []:
         name, _, ids = spec.partition("=")
         feat = mods.Feature(name.strip(), [i.strip() for i in ids.split(",") if i.strip()])
@@ -2238,6 +2242,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--core", action="append", metavar="NAME",
                    help="a feature without which the mod is useless: when it is off, the mod counts as broken")
     p.add_argument("--site-pack", action="store_true", help="the mod also uses its own site pack (docs/guides/PACKS.md)")
+    p.add_argument("--pinned-addresses", action=argparse.BooleanOptionalAction, default=None,
+                   help="mark a hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs")
     p.add_argument("--public-ids", action=argparse.BooleanOptionalAction, default=None,
                    help="opt in to show this mod's name next to its declared IDs on the public ID Explorer (game-builds.html)")
     p.add_argument("--pack", metavar="FOLDER", help="the mod's signed site pack folder: adds how many addresses it "

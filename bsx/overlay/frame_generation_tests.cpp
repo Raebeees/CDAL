@@ -47,8 +47,26 @@ int main() {
         };
         CHECK(observe_configure(fg, &context, &desc.header, next, read) == result);
         CHECK(forwarded == 1 && fg.enabled() == FgState::unknown); // unbound context
+        const uintptr_t expected_return = site + 6;
+        uintptr_t stack_ret = expected_return + 4;
+        const auto stack_read = [&](const void* from, void* to, size_t size) {
+            if (from == &stack_ret && size == sizeof stack_ret) {
+                std::memcpy(to, from, size); return true;
+            }
+            return read(from, to, size);
+        };
+        CHECK(!bind_configure_call(fg, expected_return, 0, key, &desc, stack_read));
+        CHECK(!bind_configure_call(fg, expected_return, reinterpret_cast<uintptr_t>(&stack_ret), key, &desc, stack_read));
+        CHECK(!fg.accepts(key));
+        stack_ret = expected_return;
+        desc.header.type = 123;
+        CHECK(!bind_configure_call(fg, expected_return, reinterpret_cast<uintptr_t>(&stack_ret), key, &desc, stack_read));
+        CHECK(!fg.accepts(key));
+        desc.header.type = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION;
+        CHECK(bind_configure_call(fg, expected_return, reinterpret_cast<uintptr_t>(&stack_ret), key, &desc, stack_read));
+        CHECK(fg.accepts(key));
         ConfigureObservation observation;
-        CHECK(read_configure(key, &desc, observation, read)); fg.bind(observation.context);
+        CHECK(read_configure(key, &desc, observation, read));
         observe_configure(fg, &other, &desc.header, next, read);
         CHECK(fg.calls == 0 && fg.enabled() == FgState::unknown);
         observe_configure(fg, &context, &desc.header, next, read);

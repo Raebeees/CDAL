@@ -161,7 +161,7 @@ Use the recipes below. Each shows the old code and the CDAL code.
 - The mod's own pattern scanner, module/section walking and RIP-relative helpers, if nothing else uses them.
 - `MH_Initialize`, `MH_EnableHook(MH_ALL_HOOKS)`, `MH_Uninitialize` and the MinHook dependency, if no Windows/DirectX hook still uses it (recipe 8).
 - Address or pattern settings in the mod's `.ini` (users used to paste new patterns there after patches). Leave a comment in the ini that CDAL handles this now.
-- Checks of the game exe's hash, version, timestamp or size (a mod pinned to one game build). CDAL says which build runs: `cdal::build()`, and `cdal::build_supports()` for one ID. A pinned mod stops on every game update.
+- Checks of the game exe's hash, version, timestamp or size, and private build-pinned PE timestamp tables (a mod pinned to one game build). CDAL says which build runs: `cdal::build()`, and `cdal::build_supports()` for one ID. A pinned mod stops on every game update. `port-scan`, `cdal-studio scan`, and `cdal-studio check` flag known game-build PE timestamps in code files as `pin` hits, and `enroll --source` marks hybrid mods that still carry active pins with `"pinned_addresses": true` ([PF-166](../pitfalls/README.md#pf-166-enrolled-hybrid-mod-showed-working-after-patch-while-non-cdal-pinned-features-went-off)).
 - Tables of old addresses or patterns kept "for recognition" or as a fallback. They match nothing after the next update, and the scan can't tell them from live code.
 
 ## Step 8. Build and hand over

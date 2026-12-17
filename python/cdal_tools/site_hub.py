@@ -1168,6 +1168,16 @@ def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
                  "until an in-game check sets bsx_checked."
         )
         return ("warn", "Awaiting BSX check", hover)
+    if bstat.get("pinned_addresses") and st == "ok":
+        hover = (
+            "All declared CDAL IDs have addresses, but this hybrid mod also keeps private build-pinned "
+            "addresses outside CDAL and site packs. Unported features switch off after a game update "
+            "until the mod updates."
+        )
+        if (ad := bstat.get("adapted")):
+            ids = f"{ad} CDAL ID{'s' if ad != 1 else ''}" if isinstance(ad, int) and ad > 0 else "CDAL IDs"
+            hover += f" Works via CDAL contract adapter for {ids}; requires an updated cdal.dll."
+        return ("warn", "CDAL IDs met (hybrid)", hover)
     tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
     label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else ("Broken" if st == "broken" else st))
     hover = ""
@@ -1186,6 +1196,14 @@ def _site_pack_note(m: dict) -> str:
     what = f"{int(n)} addresses from its own site pack" if isinstance(n, int) else "addresses from its own site pack"
     return (f'<div class="kpi-sub">Also uses {what}. The status counts only CDAL IDs; '
             f'the author checks the pack after a game update.</div>')
+
+
+def _pinned_addresses_note(m: dict) -> str:
+    """A line for a hybrid enrolled mod that also keeps private build-pinned addresses outside CDAL and site packs."""
+    if not m.get("pinned_addresses"):
+        return ""
+    return ('<div class="kpi-sub">Hybrid mod: also keeps private build-pinned addresses outside CDAL and site packs. '
+            'Only declared CDAL IDs are checked here; unported features switch off after a game update until the mod updates.</div>')
 
 
 def _build_overview(
@@ -1234,7 +1252,7 @@ def _build_overview(
             {name_html}
             <span class="badge {tone}"{title}>{build_tag}</span>
           </div>
-          <div class="kpi-sub">By {escape(m.get("author", ""))} &middot; {feat_cnt} features &middot; {id_cnt} CDAL IDs &middot; Opt-in enrolled</div>{_site_pack_note(m)}
+          <div class="kpi-sub">By {escape(m.get("author", ""))} &middot; {feat_cnt} features &middot; {id_cnt} CDAL IDs &middot; Opt-in enrolled</div>{_site_pack_note(m)}{_pinned_addresses_note(m)}
         </div>""")
     if not mod_cards:
         mod_cards.append(
@@ -3837,7 +3855,7 @@ def _build_mods(
         hidden_cls = ' class="mods-row-hidden"' if idx >= 10 else ""
         preview_td = f"\n          <td>{fmt_preview(str(m['key']))}</td>" if preview_mods else ""
         rows.append(f"""<tr{hidden_cls} data-q="{escape(search_q, quote=True)}">
-          <td><strong>{mod_link}</strong>{req_link}{_site_pack_note(m)}</td>
+          <td><strong>{mod_link}</strong>{req_link}{_site_pack_note(m)}{_pinned_addresses_note(m)}</td>
           <td>{escape(author)}</td>
           <td class="num">{feat_cnt} features</td>
           <td class="num">{id_cnt} IDs</td>{preview_td}

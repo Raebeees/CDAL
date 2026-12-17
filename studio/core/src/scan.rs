@@ -29,6 +29,13 @@ pub const SOURCE_EXTS: &[&str] = &[
     ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm", ".tpp", ".rs", ".zig",
     ".cs", ".lua", ".py", ".ini", ".json", ".toml", ".txt", ".cfg", ".yaml", ".yml",
 ];
+/// Code files where a hardcoded game PE TimeDateStamp hex literal marks a build-pinned address table
+/// (data/config files like pack.json legitimately store pe_timestamp metadata).
+pub const CODE_EXTS: &[&str] = &[
+    ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm", ".tpp", ".rs", ".zig",
+    ".cs", ".lua", ".py",
+];
+pub const MIN_PE_TIMESTAMP: u32 = 0x1000_0000;
 /// Files the C preprocessor (or C#'s) reads: their #if blocks decide what a CDAL build compiles.
 pub const PREPROCESSED_EXTS: &[&str] = &[
     ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm", ".tpp", ".cs",
@@ -138,6 +145,7 @@ struct Res {
     pattern: Regex,
     piece: Regex,
     hex: Regex,
+    pe_ts_hex: Regex,
     hooks: Vec<(Regex, &'static str, &'static str)>,
     dllmain: Regex,
     game_check: Regex,
@@ -190,6 +198,7 @@ fn res() -> &'static Res {
         // A string literal that goes on from the line before ("48 8B 05 " / "?? ?? 48 85 C0"): C and C++ join them.
         piece: Regex::new(&format!(r#"^\s*["'`]\s*({RUN}(?:[ \t]+{RUN})*)\s*["'`]"#)).unwrap(),
         hex: Regex::new(r"\b0[xX]([0-9A-Fa-f]{5,8})\b").unwrap(),
+        pe_ts_hex: Regex::new(r"\b0[xX]([0-9A-Fa-f]{8})(?:[uUlL]{0,3})\b").unwrap(),
         hooks: HOOK_CALLS.iter().map(|(r, w, a)| (Regex::new(r).unwrap(), *w, *a)).collect(),
         dllmain: Regex::new(r"\bDllMain\s*\(").unwrap(),
         game_check: Regex::new(r#"(?i)L?["']CrimsonDesert\.exe["']|\bin_game_process\s*\("#).unwrap(),
@@ -620,6 +629,16 @@ pub fn source_root(p: &Path) -> std::path::PathBuf {
 struct Prepared<'a> {
     sigs: Vec<(&'a Id, Pat, &'a [String])>,
     by_value: HashMap<u64, Vec<(&'a Id, &'a str, &'a str)>>,
+    pe_timestamps: HashMap<u32, String>,
+}
+
+/// Known real game-build PE timestamps (>= 0x10000000) to build names, for detecting private pin tables.
+pub fn build_pe_timestamps(cat: &Catalog) -> HashMap<u32, String> {
+    cat.builds
+        .iter()
+        .filter(|b| b.pe_timestamp >= MIN_PE_TIMESTAMP)
+        .map(|b| (b.pe_timestamp, b.build.clone()))
+        .collect()
 }
 
 fn prepare(cat: &Catalog) -> Prepared<'_> {
@@ -641,7 +660,8 @@ fn prepare(cat: &Catalog) -> Prepared<'_> {
             }
         }
     }
-    Prepared { sigs, by_value }
+    let pe_timestamps = build_pe_timestamps(cat);
+    Prepared { sigs, by_value, pe_timestamps }
 }
 
 /// Patterns, values and hooks of one file's text.
@@ -805,7 +825,7 @@ fn load_var_is_system_dlls(r: &Res, ident: &str, code_text: &str) -> bool {
     true
 }
 
-fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preprocess: bool) -> FileResult {
+fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preprocess: bool, code_file: bool) -> FileResult {
     let r = res();
     let mut fr = FileResult::default();
     let mut lines = text::splitlines(content);
@@ -915,7 +935,7 @@ fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preproces
             fr.game_check = true;
         }
     }
-    fr.binaries = binary_hits(rel, &kept, false);
+    fr.binaries = binary_hits_with_builds(rel, &kept, false, code_file.then_some(&prep.pe_timestamps));
     fr
 }
 
@@ -964,6 +984,15 @@ fn window_asset_only(r: &Res, code: &[(usize, &str)], lo: usize, hi: usize) -> b
 
 /// The other-program and version-pin lines of one file; `resource`: a .rc or assembly file. Same as port_scan.py.
 pub fn binary_hits(rel: &str, content: &str, resource: bool) -> Vec<BinaryHit> {
+    binary_hits_with_builds(rel, content, resource, None)
+}
+
+pub fn binary_hits_with_builds(
+    rel: &str,
+    content: &str,
+    resource: bool,
+    pe_timestamps: Option<&HashMap<u32, String>>,
+) -> Vec<BinaryHit> {
     let r = res();
     let lines = text::splitlines(content);
     let code: Vec<(usize, &str)> =
@@ -1019,6 +1048,15 @@ pub fn binary_hits(rel: &str, content: &str, resource: bool) -> Vec<BinaryHit> {
         }
         if r.pin_line.is_match(line) {
             out.push(hit(*n, "pin", String::new(), line));
+        } else if let Some(ts_map) = pe_timestamps {
+            for c in r.pe_ts_hex.captures_iter(line) {
+                if let Ok(ts) = u32::from_str_radix(&c[1], 16) {
+                    if let Some(bname) = ts_map.get(&ts) {
+                        out.push(hit(*n, "pin", bname.clone(), line));
+                        break;
+                    }
+                }
+            }
         }
         if !loaded && writes.iter().any(|w| w.abs_diff(*n) <= 3) {
             for c in r.asi_name.captures_iter(line) {
@@ -1124,7 +1162,10 @@ pub fn scan(cat: &Catalog, root: &Path, vendor: bool) -> Result<Report> {
     let (once, copies, unreadable) = read_once(read);
     let results: Vec<FileResult> = once
         .par_iter()
-        .map(|(p, rel, s)| scan_text(cat, &prep, rel, s, PREPROCESSED_EXTS.contains(&text::ext_lower(p).as_str())))
+        .map(|(p, rel, s)| {
+            let ext = text::ext_lower(p);
+            scan_text(cat, &prep, rel, s, PREPROCESSED_EXTS.contains(&ext.as_str()), CODE_EXTS.contains(&ext.as_str()))
+        })
         .collect();
     let mut rep = Report {
         root: root.display().to_string(),
@@ -1180,7 +1221,7 @@ fn read_once<P>(mut read: Vec<(P, String, Option<String>)>) -> (Vec<(P, String, 
 /// file named `label`.
 pub fn scan_plain(cat: &Catalog, label: &str, content: &str) -> Report {
     let prep = prepare(cat);
-    let fr = scan_text(cat, &prep, label, content, false);
+    let fr = scan_text(cat, &prep, label, content, false, false);
     Report {
         root: label.to_string(),
         files: 1,
@@ -1248,6 +1289,7 @@ pub fn binary_line(b: &BinaryHit) -> String {
         "load" if b.name.is_empty() => format!("{w}: the mod loads a file named at run time."),
         "load" => format!("{w}: the mod loads {name}."),
         "extract" => format!("{w}: the mod unpacks a resource into a file, probably another program."),
+        "pin" if !b.name.is_empty() => format!("{w}: build-pinned game PE timestamp for {name} (private address table outside CDAL and site packs)."),
         "pin" => format!("{w}: the mod checks the game exe's hash, version, timestamp or size."),
         _ => format!("{w}: the mod names another mod's file, {name}, next to a memory write."),
     }
@@ -1267,7 +1309,7 @@ pub fn binary_groups(hits: &[BinaryHit]) -> Vec<(&'static str, Vec<&BinaryHit>)>
     let mut out: Vec<(&'static str, String, Vec<&BinaryHit>)> = Vec::new();
     for b in hits {
         let g = binary_group(b);
-        let key = b.name.to_lowercase();
+        let key = if g == "pin" { String::new() } else { b.name.to_lowercase() };
         match out.iter_mut().find(|(og, ok, _)| *og == g && *ok == key) {
             Some(e) => e.2.push(b),
             None => out.push((g, key, vec![b])),
@@ -1779,6 +1821,43 @@ mod tests {
             "{:?}",
             hooks
         );
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn detects_pe_timestamp_pin_table_in_code_not_pack_json() {
+        let cat = Catalog::embedded().unwrap();
+        let b = cat.builds.iter().find(|b| b.pe_timestamp >= MIN_PE_TIMESTAMP).unwrap();
+        let ts_hex = format!("0x{:08X}", b.pe_timestamp);
+        let dir = std::env::temp_dir().join(format!("studio-scan-pe-pins-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("next_pins.hpp"),
+            format!(
+                "// {ts_hex} in comment\n\
+                 #ifndef USE_CDAL\n\
+                 static constexpr unsigned kOld = {ts_hex}u;\n\
+                 #endif\n\
+                 static constexpr unsigned kPin = {ts_hex}u;\n"
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("pack.json"),
+            format!("{{\"name\":\"demo\",\"reference\":{{\"build\":\"{}\",\"pe_timestamp\":\"{ts_hex}\"}}}}\n", b.build),
+        )
+        .unwrap();
+
+        let rep = scan(&cat, &dir, false).unwrap();
+        let pins: Vec<_> = rep
+            .binaries
+            .iter()
+            .filter(|h| h.kind == "pin")
+            .map(|h| (h.file.as_str(), h.line, h.name.as_str()))
+            .collect();
+        assert_eq!(pins, vec![("next_pins.hpp", 5, b.build.as_str())], "{:?}", rep.binaries);
+        assert!(binary_line(&rep.binaries[0]).contains("build-pinned game PE timestamp"));
         std::fs::remove_dir_all(dir).ok();
     }
 }

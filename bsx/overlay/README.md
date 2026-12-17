@@ -265,10 +265,15 @@ switches the overlay off. Any other second implementation refuses with
 Crimson Desert can load its AMD provider with frame generation off. Module names
 are diagnostic information only. The standalone renderer observes two signals:
 
-- An optional CDAL mid hook on existing ID 76 binds the game's FFX context.
-  The six original call bytes resolve its import target; a shared CDAL function
-  hook there observes successful enable **and disable** configure calls for that
-  context. Both hooks use owner `BSX.Overlay`, priority 0. Every configure call
+- An optional shared observer uses existing ID 76 (`FrameGeneration::Configure_Call`)
+  read-only to verify the six original `FF 15` call bytes and resolve the `ffxConfigure`
+  import target, without placing any hook on ID 76 itself. A CDAL entry mid hook
+  (owner `BSX.Overlay`, priority 0) at `ffxConfigure` checks the caller return address
+  at `[rsp]` against `ID 76 + 6` to bind the game's FFX context, and a shared CDAL
+  function hook at `ffxConfigure` (owner `BSX.Overlay`, priority `-1000`) observes
+  successful enable **and disable** configure calls for that context while staying
+  behind default priority-0 detours so other mods keep the game return address
+  ([PF-167](../../docs/pitfalls/README.md#pf-167-midhook-on-a-call-site-and-earlier-chain-hooks-changed-callee-return-addresses)). Every configure call
   forwards unchanged, exactly once; failures preserve the previous state.
   The observer requires stored ID 76, an exact database match and the original `FF 15` call witness. The build label is not an allowlist. Missing IDs, a scan-only
   build, unreadable descriptors or hook conflicts leave normal rendering enabled.

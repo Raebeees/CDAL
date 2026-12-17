@@ -37,6 +37,8 @@ pub struct Mod {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub site_pack: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned_addresses: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub public_ids: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pack: Option<Pack>,
@@ -269,6 +271,9 @@ pub fn to_code(cat: &Catalog, key: &str, m: &Mod) -> Result<String, String> {
     if m.site_pack || m.pack.is_some() {
         s += ",\"site_pack\":true";
     }
+    if m.pinned_addresses {
+        s += ",\"pinned_addresses\":true";
+    }
     if m.public_ids {
         s += ",\"public_ids\":true";
     }
@@ -311,6 +316,9 @@ pub fn command(m: &Mod, source: Option<&str>) -> String {
     }
     if !m.nexus.is_empty() {
         parts.push(format!("--nexus {}", m.nexus));
+    }
+    if m.pinned_addresses {
+        parts.push("--pinned-addresses".into());
     }
     if m.public_ids {
         parts.push("--public-ids".into());
@@ -426,12 +434,27 @@ mod tests {
 
         let opt_in = Mod {
             public_ids: true,
-            ..base
+            ..base.clone()
         };
         assert!(to_json(&opt_in).contains("\"public_ids\": true"));
         let code = to_code(&cat, "my-mod", &opt_in).unwrap();
         assert!(code.contains("\"public_ids\":true"));
         assert!(command(&opt_in, None).contains("--public-ids"));
+
+        assert!(!to_json(&base).contains("pinned_addresses"));
+        assert!(!to_code(&cat, "my-mod", &base).unwrap().contains("pinned_addresses"));
+        assert!(!command(&base, None).contains("--pinned-addresses"));
+
+        let hybrid = Mod {
+            pinned_addresses: true,
+            public_ids: true,
+            ..base
+        };
+        let hybrid_json = to_json(&hybrid);
+        assert!(hybrid_json.contains("\"pinned_addresses\": true"));
+        let hybrid_code = to_code(&cat, "my-mod", &hybrid).unwrap();
+        assert!(hybrid_code.contains("\"pinned_addresses\":true,\"public_ids\":true"));
+        assert!(command(&hybrid, None).contains("--pinned-addresses"));
     }
 
     #[test]

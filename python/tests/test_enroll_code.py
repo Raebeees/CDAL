@@ -152,3 +152,80 @@ def test_public_ids_opt_in_round_trip_and_validation(tmp_path, capsys):
         out_doc = json.loads((root / "mods" / "public-ids-mod.json").read_text(encoding="utf-8"))
         assert ("public_ids" in out_doc) is expected
         assert out_doc.get("public_ids", False) is expected
+
+
+def test_pinned_addresses_round_trip_source_detection_and_coverage(tmp_path, capsys):
+    """PF-166: hybrid mods carrying build-pinned tables get pinned_addresses via --source or --pinned-addresses,
+    never read 100% in Coverage, and carry pinned_addresses through codes and mods.json."""
+    root = _enroll_db(tmp_path)
+    # Give build 2.0 a realistic 32-bit PE timestamp so source pin-table detection exercises it.
+    b2_path = root / "builds" / "2.0.json"
+    b2 = json.loads(b2_path.read_text(encoding="utf-8"))
+    b2["pe_timestamp"] = "0x6B22B315"
+    b2_path.write_text(json.dumps(b2, indent=2) + "\n", encoding="utf-8")
+
+    src = tmp_path / "hybrid-src"
+    src.mkdir()
+    (src / "main.cpp").write_text(
+        "#include <cdal/cdal.hpp>\n"
+        "// Main\n"
+        "bool init() { return cdal::require({cdal::ids::Test::Direct}); }\n",
+        encoding="utf-8",
+    )
+    (src / "next_pins.hpp").write_text(
+        "struct Pin { unsigned ts; unsigned rva; };\n"
+        "static constexpr Pin kPins[] = { { 0x6B22B315u, 0x123456u } };\n",
+        encoding="utf-8",
+    )
+
+    assert cli.main(["--db", str(root), "enroll", "--name", "Hybrid Mod", "--author", "someone",
+                     "--source", str(src)]) == 0
+    capsys.readouterr()
+    written = json.loads((root / "mods" / "hybrid-mod.json").read_text(encoding="utf-8"))
+    assert written["pinned_addresses"] is True
+
+    # Generated mods.md marks hybrid mod with pin icon and '?' instead of '100%' in Coverage.
+    md = (tmp_path / "docs" / "reference" / "mods.md").read_text(encoding="utf-8")
+    assert "| Hybrid Mod 📌 | someone | 1 | ✅ 📌 | ✅ 📌 |" in md
+    assert "| Hybrid Mod 📌 | 1 | – | – | – | ? |" in md
+    assert "100%" not in md
+
+    # mods.json records pinned_addresses on both the mod and each build status.
+    mj = json.loads((tmp_path / "docs" / "reference" / "mods.json").read_text(encoding="utf-8"))
+    entry = mj["mods"][0]
+    assert entry["pinned_addresses"] is True
+    assert entry["builds"]["2.0"]["status"] == "ok"
+    assert entry["builds"]["2.0"]["pinned_addresses"] is True
+
+    # Code round-trip keeps pinned_addresses; --no-pinned-addresses clears it.
+    assert cli.main(["--db", str(root), "enroll", "--key", "hybrid-mod", "--code"]) == 0
+    code = capsys.readouterr().out.strip()
+    assert '"pinned_addresses":true' in code
+    (root / "mods" / "hybrid-mod.json").unlink()
+    assert cli.main(["--db", str(root), "enroll", "--from-code", code]) == 0
+    reloaded = json.loads((root / "mods" / "hybrid-mod.json").read_text(encoding="utf-8"))
+    assert reloaded["pinned_addresses"] is True
+
+    assert cli.main(["--db", str(root), "enroll", "--key", "hybrid-mod", "--no-pinned-addresses"]) == 0
+    capsys.readouterr()
+    cleared = json.loads((root / "mods" / "hybrid-mod.json").read_text(encoding="utf-8"))
+    assert "pinned_addresses" not in cleared
+
+    # Non-boolean pinned_addresses is rejected cleanly.
+    db = sourcedb.load(root)
+    _, errors = mods.from_code(db, mods.CODE_PREFIX + '{"key":"x","name":"X","author":"a","pinned_addresses":"yes","features":[{"name":"F","ids":["Test::Direct"]}]}')
+    assert any("pinned_addresses must be true or false" in e for e in errors)
+
+    # Inactive #ifndef USE_CDAL / #if 0 pins do not trigger pinned_addresses on a clean CDAL build.
+    dual = tmp_path / "dual-src"
+    dual.mkdir()
+    (dual / "main.cpp").write_text(
+        "#include <cdal/cdal.hpp>\n"
+        "// Main\n"
+        "bool init() { return cdal::require({cdal::ids::Test::Direct}); }\n"
+        "#ifndef USE_CDAL\n"
+        "static constexpr unsigned kOldTs = 0x6B22B315u;\n"
+        "#endif\n",
+        encoding="utf-8",
+    )
+    assert mods.has_pinned_addresses(db, dual) is False

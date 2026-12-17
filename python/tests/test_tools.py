@@ -4011,3 +4011,35 @@ def test_cmd_gen_and_validate_cover_bsx_lua_ids(tmp_path):
     assert cli.main(["--db", str(root), "gen", "--include", str(inc)]) == 0
     assert lua_ids.stat().st_mtime_ns == mtime_lua
 
+
+def test_pe_timestamp_pin_table_detected_in_code_not_pack_json(tmp_path):
+    """PF-166: port-scan flags known game-build PE timestamps in active code files as pin hits,
+    while ignoring comments, #if 0 / non-CDAL branches, and pack.json metadata."""
+    from cdal_tools import port_scan
+    root = _enroll_db(tmp_path)
+    b2_path = root / "builds" / "2.0.json"
+    b2 = json.loads(b2_path.read_text(encoding="utf-8"))
+    b2["pe_timestamp"] = "0x6B22B315"
+    b2_path.write_text(json.dumps(b2, indent=2) + "\n", encoding="utf-8")
+    db = sourcedb.load(root)
+
+    mod = tmp_path / "mod"
+    mod.mkdir()
+    (mod / "next_pins.hpp").write_text(
+        "// 0x6B22B315 in a comment does not count\n"
+        "#ifndef USE_CDAL\n"
+        "static constexpr unsigned kLegacy = 0x6B22B315u;\n"
+        "#endif\n"
+        "static constexpr unsigned kActive = 0x6B22B315u;\n",
+        encoding="utf-8",
+    )
+    (mod / "pack.json").write_text(
+        '{"name": "demo", "reference": {"build": "2.0", "pe_timestamp": "0x6B22B315", "size_of_image": "0x20000"}}\n',
+        encoding="utf-8",
+    )
+    rep = port_scan.scan(db, mod)
+    pins = [b for b in rep.binaries if b.kind == "pin"]
+    assert [(b.file, b.line, b.name) for b in pins] == [("next_pins.hpp", 5, "2.0")]
+    assert "build-pinned game PE timestamp for `2.0`" in port_scan.binary_line(pins[0])
+    assert len(port_scan.binary_asks(pins)) == 1
+

@@ -2995,6 +2995,96 @@ static void test_duplicate_modules(const std::filesystem::path& fixture) {
 }
 #endif
 
+#ifdef _WIN32
+extern "C" NOINLINE int target_retaddr_callee(int a, int b) { TARGET_BODY(a * 10 + b); }
+
+static cdal::hooks::FunctionHook<int (*)(int, int)> g_retaddr_mod_hook;
+static cdal::hooks::FunctionHook<int (*)(int, int)> g_retaddr_obs_hook;
+static std::uintptr_t g_retaddr_mod_saw = 0;
+static std::uintptr_t g_retaddr_mid_saw = 0;
+static int g_retaddr_obs_calls = 0;
+static int g_retaddr_mid_a = 0;
+static int g_retaddr_mid_b = 0;
+
+static int retaddr_mod_detour(int a, int b) {
+    g_retaddr_mod_saw = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+    return g_retaddr_mod_hook.original()(a, b);
+}
+
+static int retaddr_obs_detour(int a, int b) {
+    ++g_retaddr_obs_calls;
+    return g_retaddr_obs_hook.original()(a, b);
+}
+
+// PF-167: An observer that binds callers via a MidHook at callee entry (matching *(uintptr_t*)ctx.rsp)
+// and observes results via a lower-priority FunctionHook (-1000) leaves the indirect call site untouched
+// and preserves _ReturnAddress() for default priority-0 detours regardless of hook install order.
+static void test_entry_mid_and_low_priority_observer_preserve_return_address() {
+    auto* page = static_cast<std::uint8_t*>(
+        ::VirtualAlloc(nullptr, 0x1000, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    CHECK(page != nullptr);
+    if (!page) return;
+    // +0x00: sub rsp, 0x28 (48 83 EC 28)
+    // +0x04: call qword ptr [rip + 0x16] (FF 15 16 00 00 00) -> reads slot at +0x20, pushes +0x0A
+    // +0x0A: add rsp, 0x28 (48 83 C4 28)
+    // +0x0E: ret (C3)
+    // +0x20: 8-byte function pointer to target_retaddr_callee
+    const std::uint8_t stub[] = {
+        0x48, 0x83, 0xEC, 0x28,
+        0xFF, 0x15, 0x16, 0x00, 0x00, 0x00,
+        0x48, 0x83, 0xC4, 0x28,
+        0xC3,
+    };
+    std::memcpy(page, stub, sizeof stub);
+    const auto callee = reinterpret_cast<std::uintptr_t>(&target_retaddr_callee);
+    std::memcpy(page + 0x20, &callee, sizeof callee);
+    ::FlushInstructionCache(::GetCurrentProcess(), page, 0x1000);
+
+    const auto call_site = reinterpret_cast<std::uintptr_t>(page + 4);
+    const auto expected_return = call_site + 6;
+    const auto invoke = reinterpret_cast<int (*)(int, int)>(page);
+
+    for (int order = 0; order < 2; ++order) {
+        g_retaddr_mod_saw = 0;
+        g_retaddr_mid_saw = 0;
+        g_retaddr_obs_calls = 0;
+        g_retaddr_mid_a = 0;
+        g_retaddr_mid_b = 0;
+        std::string err;
+        cdal::hooks::MidHook entry_mid;
+        auto install_mod = [&] {
+            return g_retaddr_mod_hook.install_at(callee, &retaddr_mod_detour, {"Mod", 0}, &err);
+        };
+        auto install_obs = [&] {
+            if (!g_retaddr_obs_hook.install_at(callee, &retaddr_obs_detour, {"Observer", -1000}, &err)) return false;
+            entry_mid = cdal::hooks::MidHook::create_at(callee, [](cdal_context& c) {
+                g_retaddr_mid_saw = *reinterpret_cast<const std::uintptr_t*>(c.rsp);
+                g_retaddr_mid_a = static_cast<int>(c.rcx);
+                g_retaddr_mid_b = static_cast<int>(c.rdx);
+            }, {"Observer", 0}, &err);
+            return static_cast<bool>(entry_mid);
+        };
+        if (order == 0) {
+            CHECK(install_mod());
+            CHECK(install_obs());
+        } else {
+            CHECK(install_obs());
+            CHECK(install_mod());
+        }
+        CHECK(invoke(11, 22) == 132);
+        CHECK(std::memcmp(page + 4, stub + 4, 6) == 0);
+        CHECK(g_retaddr_mid_saw == expected_return);
+        CHECK(g_retaddr_mid_a == 11 && g_retaddr_mid_b == 22);
+        CHECK(g_retaddr_mod_saw == expected_return);
+        CHECK(g_retaddr_obs_calls == 1);
+        entry_mid.reset();
+        g_retaddr_obs_hook.reset();
+        g_retaddr_mod_hook.reset();
+    }
+    ::VirtualFree(page, 0, MEM_RELEASE);
+}
+#endif
+
 int main(int argc, char** argv) {
 #if defined(_WIN32) && defined(_MSC_VER)
     if (argc > 2 && std::strcmp(argv[1], "--crash-child") == 0) return crash_child(argv[2], false);
@@ -3022,6 +3112,7 @@ int main(int argc, char** argv) {
     test_foreign_detection();
 #ifdef _WIN32
     test_windows_forwarding_not_foreign();
+    test_entry_mid_and_low_priority_observer_preserve_return_address();
 #endif
     test_original_published_first();
     if (argc > 1) test_ids_and_listing(argv[1]);

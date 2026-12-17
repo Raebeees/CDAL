@@ -916,7 +916,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `nexus settings [--set section.key=value] [--json]` | Shows or changes the mod watch settings: downloading, scanning, the AI review's agents, model and reasoning level, and what to do with its findings; the Command Center edits the same file |
 | `nexus review [library] [--mod ID] [--list]` | The mod watch's AI review of newly downloaded mods: the addresses they use that CDAL has no ID for, read by Claude Code or Codex with an optional second review agent |
 | `nexus code-reviews [library] [--max N] [--list]` | AI code reviews of mods with no game address found; writes what two agents agree on into `db/compat-code-reviews.json` |
-| `enroll --name N --author A --source <mod source> [--pack <pack folder>]` | Adds a mod to the enrolled mods (`db/mods/`) shown in `docs/reference/mods.md` ([ENROLL.md](../guides/ENROLL.md)) |
+| `enroll --name N --author A --source <mod source> [--pack <pack folder>] [--pinned-addresses]` | Adds a mod to the enrolled mods (`db/mods/`) shown in `docs/reference/mods.md`; `--source` also detects active version/PE-timestamp pins (`pinned_addresses`) ([ENROLL.md](../guides/ENROLL.md)) |
 | `enroll --code`, `enroll --from-code <code>`, `enroll --from-issue <file>` | The one-line enrollment code for the Discord form, and reading a code or an Enroll a mod issue back into `db/mods/` ([ENROLLMENT.md](../reference/ENROLLMENT.md#the-enrollment-code)) |
 | `enroll --source <BSX script folder>` | Enrolls a BSX Lua script from its `script.json` ([ENROLLMENT.md](../reference/ENROLLMENT.md#enroll-a-bsx-lua-script)) |
 

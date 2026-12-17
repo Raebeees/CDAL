@@ -122,3 +122,44 @@ def test_dual_build_scan_parity(tmp_path):
     assert [h[1] for h in py["hooks"]] == [12, 13, 16, 19, 21]
     assert [h[2] for h in py["hooks"][:3]] == ["MinHook hook on a DLL export"] * 3
 
+
+def test_pinned_addresses_code_and_scan_parity(tmp_path, capsys):
+    """PF-166: Python and Rust agree on PE-timestamp pin detection in port-scan and pinned_addresses in enroll --code."""
+    from cdal_tools import cli
+
+    src = tmp_path / "hybrid"
+    src.mkdir()
+    (src / "mod.cpp").write_text(
+        "#include <cdal/cdal.hpp>\n"
+        "// Core\n"
+        "static bool a() { return cdal::require({cdal::ids::WorldSystem::sInstance}); }\n",
+        encoding="utf-8",
+    )
+    (src / "next_pins.hpp").write_text(
+        "// 0x6B22B315 in comment\n"
+        "static constexpr unsigned kPins[] = { 0x6B22B315u };\n",
+        encoding="utf-8",
+    )
+    (src / "pack.json").write_text(
+        '{"name":"demo","reference":{"build":"1.0.0.4084","pe_timestamp":"0x6B22B315","size_of_image":"0x1000"}}\n',
+        encoding="utf-8",
+    )
+
+    norm = _norm()
+    py_scan = norm(json.loads(port_scan.to_json(port_scan.scan(sourcedb.load(ROOT / "db"), str(src)))))
+    rs_scan = norm(json.loads(subprocess.run(
+        [str(EXE), "scan", str(src), "--json", "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
+        check=True, capture_output=True, text=True, encoding="utf-8",
+    ).stdout))
+    assert rs_scan == py_scan
+    assert [(b[0], b[1], b[2], b[3]) for b in py_scan["binaries"]] == [("next_pins.hpp", 2, "pin", "1.0.0.4084")]
+
+    args = ["--name", "Hybrid Parity", "--author", "someone"]
+    assert cli.main(["--db", str(ROOT / "db"), "enroll", *args, "--source", str(src), "--code"]) == 0
+    py_code = capsys.readouterr().out.strip()
+    rs_code = subprocess.run(
+        [str(EXE), "enroll", str(src), *args, "--code", "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
+        check=True, capture_output=True, text=True, encoding="utf-8",
+    ).stdout.strip()
+    assert rs_code == py_code and '"pinned_addresses":true' in py_code
+

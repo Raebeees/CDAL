@@ -2,6 +2,7 @@
   "name": "Crimson FastLoad",
   "author": "Ratrider",
   "nexus": "https://www.nexusmods.com/crimsondesert/mods/3768",
+  "pinned_addresses": true,
   "features": [
     {
       "name": "Fast startup, save and travel loading",

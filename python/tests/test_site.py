@@ -669,9 +669,9 @@ def test_public_files_contain_only_basic_status_fields(site_db, tmp_path):
         assert row["lab"] == {"verdict": "untested"}
         assert set(row["coverage"]) <= {"level", "use", "have", "total", "missing", "features"}
         for build in row["builds"].values():
-            # mod_update, replaced, adapted (a count, never ID names), and bsx_unchecked only where applicable.
+            # mod_update, replaced, adapted (a count, never ID names), bsx_unchecked, and pinned_addresses only where applicable.
             assert {"status", "ids", "features"} <= set(build) <= {
-                "status", "ids", "features", "mod_update", "replaced", "adapted", "bsx_unchecked"}
+                "status", "ids", "features", "mod_update", "replaced", "adapted", "bsx_unchecked", "pinned_addresses"}
             assert isinstance(build.get("replaced", 0), int)
             assert isinstance(build.get("adapted", 0), int)
             assert set(build["ids"]) == {"found", "total"}
@@ -2643,3 +2643,32 @@ def test_feature_requests_page_lists_platform_and_ratrider_mods_and_wires_api(si
     assert 'href="requests.html?mod=rat-one"' in mods_html
     assert "requests.html?mod=enrolled" not in mods_html
     assert "rat-excluded" not in mods_html
+
+
+def test_pinned_addresses_hybrid_mod_shows_amber_badge_and_note(site_db, tmp_path):
+    """PF-166: hybrid enrolled mods with pinned_addresses export the flag to status.json and show an amber
+    CDAL IDs met (hybrid) badge plus caveat note on Overview and Enrolled Mods instead of plain green."""
+    mod_path = site_db.root / "mods" / "enrolled.json"
+    record = json.loads(mod_path.read_text(encoding="utf-8"))
+    record["pinned_addresses"] = True
+    record["features"] = [record["features"][0]]
+    save(mod_path, record)
+    db = sourcedb.load(site_db.root)
+    (db.root.parent / "docs" / "reference" / "mods.json").write_text(mods.mods_json(db, mods.load(db)), encoding="utf-8")
+
+    out = tmp_path / "site"
+    site.write(db, out)
+    exported = json.loads((out / "status.json").read_text(encoding="utf-8"))
+    row = next(m for m in exported["mods"] if m["name"] == "Enrolled")
+    assert row["pinned_addresses"] is True
+    assert row["builds"]["2.0"]["status"] == "ok"
+    assert row["builds"]["2.0"]["pinned_addresses"] is True
+
+    index_html = (out / "index.html").read_text(encoding="utf-8")
+    mods_html = (out / "mods.html").read_text(encoding="utf-8")
+    assert "CDAL IDs met (hybrid)" in index_html
+    assert "Requirements met on 2.0" not in index_html
+    assert "CDAL IDs met (hybrid)" in mods_html
+    assert "Hybrid mod: also keeps private build-pinned addresses" in index_html
+    assert "Hybrid mod: also keeps private build-pinned addresses" in mods_html
+    assert "\u2014" not in index_html and "\u2014" not in mods_html

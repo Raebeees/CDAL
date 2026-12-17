@@ -205,11 +205,14 @@ std::string enable_cosave(Loader& loader, bool trace) {
     const cdal::hooks::Options owner{"BSX.CoSave",0};
     const auto* fallback=cosave_body_unavailable();
     const auto load_id=fallback ? CDAL_ID_SaveGame_LoadSlot : CDAL_ID_SaveLoad_RequestLoadSlot;
+    // When falling back to SaveGame::LoadSlot, sit below default priority-0 detours so
+    // mods checking _ReturnAddress() against SaveGame::LoadLatest_LoadSlotCall keep the game caller (PF-167).
+    const cdal::hooks::Options load_owner{"BSX.CoSave", fallback ? -1000 : 0};
     if(!n.catalogue.install(CDAL_ID_SaveCatalogue_WriteSlot,catalogue,owner,&error) ||
        !n.write.install(CDAL_ID_SaveDataFileHandler_WriteSlot,write,owner,&error) ||
        !n.erase.install(CDAL_ID_SaveDataFileHandler_DeleteSlot,erase,owner,&error) ||
        !n.read.install(CDAL_ID_SaveDataFileHandler_ReadFiles,read,owner,&error) ||
-       !n.load.install(load_id,load,owner,&error))
+       !n.load.install(load_id,load,load_owner,&error))
         return std::string(build)+": co-save observer: "+error; // already placed observers remain inert
     n.published=cdal::hooks::MidHook::create(CDAL_ID_SaveDataFileHandler_WriteSlot_AfterPublishMove,published,owner,&error);
     if(!n.published) return std::string(build)+": co-save publish observer: "+error;

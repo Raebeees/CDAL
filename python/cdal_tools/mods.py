@@ -28,7 +28,7 @@ KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 TEXT_FORBIDDEN = re.compile(r"[*_`~|\[\]<>@#\\\n\r\t]")
 NEXUS_RE = re.compile(r"^https://www\.nexusmods\.com/crimsondesert/mods/\d+$")
 DISCORD_RE = re.compile(r"^\d{17,20}$")
-FIELDS = ("name", "author", "nexus", "discord", "site_pack", "public_ids", "pack", "features", "script")
+FIELDS = ("name", "author", "nexus", "discord", "site_pack", "pinned_addresses", "public_ids", "pack", "features", "script")
 STATUS_EMOJI = {"ok": "✅", "partly": "⚠️", "broken": "❌"}
 STATUS_WORDS = {"ok": "keeps working", "partly": "partly: some features off", "broken": "broken"}
 
@@ -53,6 +53,7 @@ class Mod:
     pack: dict | None = None  # {"sites": N, "signed": M}: the addresses in its site pack, and how many have a pattern
     script: dict | None = None  # optional Lua metadata: version, needs_plugins, packs; IDs stay in features
     public_ids: bool = False  # opt-in to show this mod's name on the Hub's public ID Explorer
+    pinned_addresses: bool = False  # hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs
 
     def ids(self) -> list[str]:
         """Every CDAL ID the mod uses, once."""
@@ -70,7 +71,7 @@ def from_doc(key: str, doc: dict, file: str = "") -> Mod:
     return Mod(key, str(doc.get("name", "")), str(doc.get("author", "")), str(doc.get("nexus", "")),
                str(doc.get("discord", "")), bool(doc.get("site_pack", False)) or pack is not None, feats, file,
                dict(pack) if isinstance(pack, dict) else pack, doc.get("script"),
-               bool(doc.get("public_ids", False)))
+               bool(doc.get("public_ids", False)), bool(doc.get("pinned_addresses", False)))
 
 
 def to_doc(mod: Mod) -> dict:
@@ -81,6 +82,8 @@ def to_doc(mod: Mod) -> dict:
         doc["discord"] = mod.discord
     if mod.site_pack:
         doc["site_pack"] = True
+    if mod.pinned_addresses:
+        doc["pinned_addresses"] = True
     if mod.public_ids:
         doc["public_ids"] = True
     if mod.pack is not None:
@@ -128,7 +131,7 @@ def _doc_errors(doc) -> list[str]:
     for name in ("key", "name", "author", "nexus", "discord"):
         if name in doc and not isinstance(doc[name], str):
             errors.append(f"{name} must be text")
-    for flag in ("site_pack", "public_ids"):
+    for flag in ("site_pack", "pinned_addresses", "public_ids"):
         if flag in doc and not isinstance(doc[flag], bool):
             errors.append(f"{flag} must be true or false")
     feats = doc.get("features")
@@ -456,6 +459,8 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None,
         out["adapted"] = adapted_list
     if is_script and not bsx_checked:
         out["bsx_unchecked"] = True
+    if mod.pinned_addresses:
+        out["pinned_addresses"] = True
     if off and all(set(o["missing"]) <= set(o.get("replaced_by", {})) for o in off):
         out["mod_update"] = True
     return out
@@ -557,7 +562,10 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
                    "bsx_checked says whether BSX was checked in game on that build; per mod and build, "
                    "status is ok (every feature on), partly (some features off) or broken (a core feature or "
                    "more than half of them off); bsx_unchecked is true on BSX Lua scripts for builds without "
-                   "bsx_checked (BSX keeps game events off by default there until checked in game). off lists each "
+                   "bsx_checked (BSX keeps game events off by default there until checked in game); pinned_addresses "
+                   "is true on hybrid mods that also keep private build-pinned addresses outside CDAL and site packs "
+                   "(status counts only declared CDAL IDs, and unported features switch off after a game patch until "
+                   "the mod updates). off lists each "
                    "feature that is off and the IDs it misses, with replaced_by "
                    "naming the new ID for each missing one the game changed the meaning of (the mod must switch to "
                    "it). mod_update is true when every missing ID has one: those features come back only once the "
@@ -597,6 +605,9 @@ def mods_md(db: SourceDB, mods: list[Mod]) -> str:
            "the new IDs; a CDAL update alone doesn't fix it.",
            "- 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL "
            "IDs; the author checks the pack's addresses after a game update.",
+           "- 📌 after the name or mark: hybrid mod that also keeps private build-pinned addresses outside CDAL and "
+           "site packs. This status counts only declared CDAL IDs; unported features switch off after a game update "
+           "until the mod updates.",
            "- ⏳ after the mark: awaiting BSX check. That build does not have `bsx_checked` in CDAL's database yet, "
            "so BSX keeps its game events off by default until checked in game.", ""]
     if not mods:
@@ -609,10 +620,11 @@ def mods_md(db: SourceDB, mods: list[Mod]) -> str:
             STATUS_EMOJI[per[m.key][b.build]["status"]]
             + (" 🔧" if per[m.key][b.build].get("mod_update") else "")
             + (" ⏳" if per[m.key][b.build].get("bsx_unchecked") and per[m.key][b.build]["status"] != "broken" else "")
+            + (" 📌" if per[m.key][b.build].get("pinned_addresses") and per[m.key][b.build]["status"] != "broken" else "")
             for b in builds
         ]
-        pack = " 📦" if m.site_pack else ""
-        out.append(f"| {_link(m)}{pack} | {m.author} | {len(m.features)} | " + " | ".join(cells) + " |")
+        marks = (" 📦" if m.site_pack else "") + (" 📌" if m.pinned_addresses else "")
+        out.append(f"| {_link(m)}{marks} | {m.author} | {len(m.features)} | " + " | ".join(cells) + " |")
     out.append("")
     scripts = [m for m in mods if m.script is not None]
     if scripts:
@@ -675,10 +687,12 @@ def coverage_md(mods: list[Mod]) -> list[str]:
             sites = signed = 0
             cells = ["–", "–", "–"]
         total = n + sites
-        kept = "?" if m.site_pack and not m.pack else f"{100 * (n + signed) // total}%" if total else "–"
-        out.append(f"| {_link(m)} | {n} | " + " | ".join(cells) + f" | {kept} |")
-    out += ["", "A `?` means the author hasn't given the pack's numbers yet: `cdal enroll --pack <pack folder>` "
-            "adds them ([ENROLL.md](../guides/ENROLL.md)).", ""]
+        kept = "?" if (m.site_pack and not m.pack) or m.pinned_addresses else f"{100 * (n + signed) // total}%" if total else "–"
+        pin = " 📌" if m.pinned_addresses else ""
+        out.append(f"| {_link(m)}{pin} | {n} | " + " | ".join(cells) + f" | {kept} |")
+    out += ["", "A `?` means either the author hasn't given the pack's numbers yet (`cdal enroll --pack <pack folder>` "
+            "adds them, [ENROLL.md](../guides/ENROLL.md)), or the mod is a hybrid mod (`📌`) with unported build-pinned "
+            "addresses outside CDAL and site packs whose share is not kept after a game update.", ""]
     return out
 
 
@@ -699,7 +713,9 @@ def report_lines(db: SourceDB, build: str, values) -> list[str]:
     for m, st in sts:
         if st["off"]:
             out.append(f"- {STATUS_EMOJI[st['status']]} {m.name}: " + off_text(st))
-    if any(st["off"] for _, st in sts):
+        elif m.pinned_addresses:
+            out.append(f"- 📌 {m.name}: declared CDAL IDs kept working; private build-pinned addresses are unchecked until the mod updates")
+    if any(st["off"] or m.pinned_addresses for m, st in sts):
         out.append("")
     return out
 
@@ -805,6 +821,24 @@ def scan_source(db: SourceDB, folder: str | Path) -> tuple[list[Feature], bool]:
                 name = f"{name} ({where}:{line_no})"[:60]
             features.append(Feature(name, ids))
     return features, site_pack
+
+
+def has_pinned_addresses(db: SourceDB, folder: str | Path) -> bool:
+    """True when active CDAL-compiled C/C++ source under `folder` keeps version or PE-timestamp pins
+    (private build-pinned tables outside CDAL and site packs; PF-166)."""
+    from . import port_scan
+
+    folder = Path(folder)
+    pe_timestamps = port_scan.build_pe_timestamps(db)
+    for path in _source_files(folder):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        lines = text.splitlines()
+        dropped, _ = port_scan.left_out(lines)
+        kept = ["" if d else l for l, d in zip(lines, dropped)]
+        rel = path.name if folder.is_file() else path.relative_to(folder).as_posix()
+        if any(h.kind == "pin" for h in port_scan.binary_hits(rel, kept, pe_timestamps=pe_timestamps)):
+            return True
+    return False
 
 
 def pack_numbers(folder: str | Path) -> dict:

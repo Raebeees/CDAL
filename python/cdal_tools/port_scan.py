@@ -30,6 +30,10 @@ from .sourcedb import SourceDB, Symbol
 
 SOURCE_EXTS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm",
                ".tpp", ".rs", ".zig", ".cs", ".lua", ".py", ".ini", ".json", ".toml", ".txt", ".cfg", ".yaml", ".yml"}
+# Code files where a hardcoded game PE TimeDateStamp hex literal marks a build-pinned address table
+# (data/config files like pack.json legitimately store pe_timestamp metadata).
+CODE_EXTS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm",
+             ".tpp", ".rs", ".zig", ".cs", ".lua", ".py"}
 # Files the C preprocessor (or C#'s) reads: their #if blocks decide what a CDAL build compiles.
 PREPROCESSED_EXTS = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx",
                      ".cppm", ".tpp", ".cs"}
@@ -47,6 +51,8 @@ PIECE_RE = re.compile(r"""^\s*["'`]\s*(""" + _RUN + r"""(?:[ \t]+""" + _RUN + r"
 MIN_BYTES = 4  # a quoted string of fewer bytes is not read as a pattern
 MIN_PATTERN = 6  # shorter patterns are reported only when they are exactly a CDAL signature
 HEX_RE = re.compile(r"\b0[xX]([0-9A-Fa-f]{5,8})\b")
+PE_TS_HEX_RE = re.compile(r"\b0[xX]([0-9A-Fa-f]{8})(?:[uUlL]{0,3})\b")
+MIN_PE_TIMESTAMP = 0x10000000
 
 # (regex, what it is, what to do). Order matters only for the report.
 HOOK_CALLS = [
@@ -627,7 +633,14 @@ def _is_system_dll_proc_hook(lines: list[str], idx: int) -> bool:
     return False
 
 
-def binary_hits(rel: str, lines: list[str], resource: bool = False) -> list[BinaryHit]:
+def build_pe_timestamps(db: SourceDB) -> dict[int, str]:
+    """Known real game-build PE timestamps (>= 0x10000000) to build names, for detecting private pin tables."""
+    return {b.pe_timestamp: b.build for b in sorted(db.builds, key=lambda x: x.pe_timestamp)
+            if b.pe_timestamp >= MIN_PE_TIMESTAMP}
+
+
+def binary_hits(rel: str, lines: list[str], resource: bool = False,
+                pe_timestamps: dict[int, str] | None = None) -> list[BinaryHit]:
     """The other-program and version-pin lines of one file. `resource`: a .rc or assembly file."""
     out: list[BinaryHit] = []
     code = [(n, l) for n, l in enumerate(lines, 1) if not comment_line(l)]
@@ -659,6 +672,12 @@ def binary_hits(rel: str, lines: list[str], resource: bool = False) -> list[Bina
             out.append(BinaryHit(rel, n, "embed", "", line.strip()[:160]))
         if PIN_LINE_RE.search(line):
             out.append(BinaryHit(rel, n, "pin", "", line.strip()[:160]))
+        elif pe_timestamps:
+            for tm in PE_TS_HEX_RE.finditer(line):
+                bname = pe_timestamps.get(int(tm.group(1), 16))
+                if bname:
+                    out.append(BinaryHit(rel, n, "pin", bname, line.strip()[:160]))
+                    break
         if n not in loads and any(abs(n - w) <= 3 for w in writes):
             for m in ASI_NAME_RE.finditer(line):
                 out.append(BinaryHit(rel, n, "other_mod", m.group(2), line.strip()[:160]))
@@ -698,6 +717,7 @@ def scan(db: SourceDB, root: str | Path, vendor: bool = False) -> Report:
             if not g.pattern.startswith(("rtti ", "str ", "wstr ")):
                 sigs.append((s, parse_pattern(g.pattern), g.ops))
     by_value: dict[int, list[tuple[Symbol, str, str]]] = {}
+    pe_timestamps = build_pe_timestamps(db)
     ids = db.by_id()
     for b in db.builds:
         for sid, v in b.values.items():
@@ -769,7 +789,7 @@ def scan(db: SourceDB, root: str | Path, vendor: bool = False) -> Report:
                 rep.dllmain.append(f"{rel}:{n}")
             if GAME_CHECK_RE.search(line) and not COMMENT_RE.match(line):
                 rep.game_check = True
-        rep.binaries += binary_hits(rel, lines)
+        rep.binaries += binary_hits(rel, lines, pe_timestamps=pe_timestamps if path.suffix.lower() in CODE_EXTS else None)
     for path in _embed_files(root):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
@@ -804,7 +824,8 @@ def binary_line(b: BinaryHit) -> str:
         "embed": f"{_where(b)}: another program is built into the mod{f' ({name})' if b.name else ''}.",
         "load": f"{_where(b)}: the mod loads {name if b.name else 'a file named at run time'}.",
         "extract": f"{_where(b)}: the mod unpacks a resource into a file, probably another program.",
-        "pin": f"{_where(b)}: the mod checks the game exe's hash, version, timestamp or size.",
+        "pin": (f"{_where(b)}: build-pinned game PE timestamp for {name} (private address table outside CDAL and site packs)."
+                if b.name else f"{_where(b)}: the mod checks the game exe's hash, version, timestamp or size."),
         "other_mod": f"{_where(b)}: the mod names another mod's file, {name}, next to a memory write.",
     }[b.kind]
 
@@ -814,7 +835,7 @@ def binary_asks(hits: list[BinaryHit]) -> list[str]:
     groups: dict[tuple[str, str], list[BinaryHit]] = {}
     for b in hits:
         group = b.kind if b.kind in ("pin", "other_mod") else "part"
-        groups.setdefault((group, b.name.lower()), []).append(b)
+        groups.setdefault((group, "" if group == "pin" else b.name.lower()), []).append(b)
     out = []
     for (group, _), bs in groups.items():
         where = ", ".join(_where(b) for b in bs)

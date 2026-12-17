@@ -48,6 +48,17 @@ template<class Read> bool read_configure(uintptr_t context, const void* descript
     if (callback_context != context || enabled > 1) return false;
     out = {context, enabled != 0}; return true;
 }
+template<class Read> bool bind_configure_call(FrameGeneration& fg, uintptr_t expected_return,
+        uintptr_t rsp, uintptr_t context, const void* descriptor, Read read) {
+    uintptr_t return_address = 0;
+    if (!expected_return || !rsp ||
+        !read(reinterpret_cast<const void*>(rsp), &return_address, sizeof return_address) ||
+        return_address != expected_return) return false;
+    ConfigureObservation observation;
+    if (!read_configure(context, descriptor, observation, read)) return false;
+    fg.bind(observation.context);
+    return true;
+}
 template<class Next, class Read> ffxReturnCode_t observe_configure(FrameGeneration& fg,
         ffxContext* context, const ffxConfigureDescHeader* desc, Next next, Read read) {
     ConfigureObservation observation;

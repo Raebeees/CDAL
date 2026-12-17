@@ -338,7 +338,8 @@ arrived. See the [discovery deadlines](overlay/README.md#rendering-input-and-lif
 F10 uses the shared `BSX.Hotkeys/1` service, and `[Overlay] Debug=1`
 adds attached/foreground/focus HWNDs, input counters and create/resize lifetime
 diagnostics to `bsx.log`. Standalone rendering submits through CDAL hooks with
-owner `BSX.Overlay`, observes frame-generation requests on ID 76 without
+owner `BSX.Overlay`, observes frame-generation requests at `ffxConfigure` (matching
+the ID 76 return address without hooking ID 76 itself) without
 disabling normal rendering, and warns on screen when FSR frame generation is active
 because FidelityFX UI composition is not wired up. ReShade API 17 / ImGui 19191
 uses its own overlay callback. See the [ReShade cursor fallback](overlay/README.md#reshade-and-widget-versioning)

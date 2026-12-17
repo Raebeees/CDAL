@@ -52,6 +52,7 @@ pub struct Feature {
 pub struct SourceFeatures {
     pub features: Vec<Feature>,
     pub site_pack: bool,
+    pub pinned_addresses: bool,
     /// The script.json fields, when the folder is a BSX Lua script.
     pub script: Option<Script>,
 }
@@ -258,6 +259,7 @@ pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
                 at: Some("script.json".into()),
             }],
             site_pack: !s.packs.is_empty(),
+            pinned_addresses: false,
             script: Some(s),
         });
     }
@@ -277,11 +279,27 @@ pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
             declared.entry(c[1].to_string()).or_insert_with(|| c[2].to_string());
         }
     }
+    let pe_timestamps = crate::scan::build_pe_timestamps(cat);
     for path in files {
         let Ok(content) = text::read_lossy(&path) else { continue };
         out.site_pack |= r.pack.is_match(&content);
         let lines = text::splitlines(&content);
         let at = text::rel(folder, &path);
+        if !out.pinned_addresses {
+            let (dropped, _) = crate::scan::left_out(&lines);
+            let kept: String = lines
+                .iter()
+                .zip(dropped)
+                .map(|(l, d)| if d { "" } else { *l })
+                .collect::<Vec<_>>()
+                .join("\n");
+            if crate::scan::binary_hits_with_builds(&at, &kept, false, Some(&pe_timestamps))
+                .iter()
+                .any(|h| h.kind == "pin")
+            {
+                out.pinned_addresses = true;
+            }
+        }
         let mut groups: Vec<(usize, Vec<String>, Option<String>)> = Vec::new();
         for c in r.require.captures_iter(&content) {
             let mut names = Vec::new();
