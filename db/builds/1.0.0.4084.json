@@ -302,8 +302,16 @@
       "value": "0x605FBD0",
       "status": "resolved"
     },
+    "91": {
+      "value": "0x5BA9798",
+      "status": "resolved"
+    },
     "92": {
       "value": "0x70AB170",
+      "status": "resolved"
+    },
+    "93": {
+      "value": "0x5F927A8",
       "status": "resolved"
     },
     "94": {
@@ -670,6 +678,10 @@
       "value": "0x14792A0",
       "status": "resolved"
     },
+    "203": {
+      "value": "0x60DC5E0",
+      "status": "resolved"
+    },
     "204": {
       "value": "0x2D1C840",
       "status": "resolved"
@@ -922,6 +934,10 @@
       "value": "0x5B74048",
       "status": "resolved"
     },
+    "308": {
+      "value": "0x60DCAD8",
+      "status": "resolved"
+    },
     "309": {
       "value": "0x1A0",
       "status": "resolved"
@@ -1078,6 +1094,10 @@
       "value": "0x2B54DE0",
       "status": "resolved"
     },
+    "350": {
+      "value": "0x9806F1D",
+      "status": "resolved"
+    },
     "365": {
       "value": "0x1AE6540",
       "status": "resolved"
@@ -1104,6 +1124,10 @@
     },
     "371": {
       "value": "0x1AE92E0",
+      "status": "resolved"
+    },
+    "372": {
+      "value": "0x5F5AB30",
       "status": "resolved"
     },
     "373": {
@@ -1836,6 +1860,14 @@
     },
     "806": {
       "value": "0x30F7320",
+      "status": "resolved"
+    },
+    "807": {
+      "value": "0x6104CE8",
+      "status": "resolved"
+    },
+    "809": {
+      "value": "0x5F96320",
       "status": "resolved"
     },
     "810": {
@@ -18346,6 +18378,10 @@
       "value": "0x5C4E568",
       "status": "resolved"
     },
+    "6061": {
+      "value": "0x5D1A1A0",
+      "status": "resolved"
+    },
     "6063": {
       "value": "0x7007EB0",
       "status": "resolved"
@@ -18432,6 +18468,10 @@
     },
     "6085": {
       "value": "0x5E95CD8",
+      "status": "resolved"
+    },
+    "6088": {
+      "value": "0x60E9C38",
       "status": "resolved"
     },
     "6089": {
@@ -19618,8 +19658,16 @@
       "value": "0x3E8AE5A",
       "status": "resolved"
     },
+    "6395": {
+      "value": "0x60C7C30",
+      "status": "resolved"
+    },
     "6396": {
       "value": "0x60C7D60",
+      "status": "resolved"
+    },
+    "6397": {
+      "value": "0x60C7B58",
       "status": "resolved"
     },
     "6398": {
@@ -20114,8 +20162,24 @@
       "value": "0x61E56E8",
       "status": "resolved"
     },
+    "6521": {
+      "value": "0x62CC570",
+      "status": "resolved"
+    },
+    "6522": {
+      "value": "0x62CBF70",
+      "status": "resolved"
+    },
     "6523": {
       "value": "0x63144F0",
+      "status": "resolved"
+    },
+    "6524": {
+      "value": "0x63240F0",
+      "status": "resolved"
+    },
+    "6525": {
+      "value": "0x6324180",
       "status": "resolved"
     },
     "6526": {
@@ -20230,8 +20294,16 @@
       "value": "0xC0F3DF",
       "status": "resolved"
     },
+    "6554": {
+      "value": "0x5B74A40",
+      "status": "resolved"
+    },
     "6555": {
       "value": "0x5DBAAF8",
+      "status": "resolved"
+    },
+    "6556": {
+      "value": "0x5F12070",
       "status": "resolved"
     },
     "6557": {
@@ -20567,8 +20639,6 @@
     "86": "flagged by the audit: slots: 0x20 -> 0x30",
     "87": "flagged by the audit: slots: 0xF -> 0x1E",
     "90": "flagged by the audit: slots: 0x1F7 -> 0x1C0",
-    "91": "flagged by the audit: signature count dropped from 2 to 1 supplemental signature",
-    "93": "flagged by the audit: slots: 0x1E -> 0xF",
     "114": "flagged by the audit: slots: 0x2A -> 0x2B",
     "148": "flagged by the audit: slots: 0x3CC -> 0x2FA",
     "149": "flagged by the audit: slots: 0x3B7 -> 0x2FD",
@@ -20578,17 +20648,11 @@
     "153": "flagged by the audit: slots: 0x345 -> 0x3AE",
     "154": "flagged by the audit: slots: 0x339 -> 0x3A2",
     "155": "flagged by the audit: slots: 0x33C -> 0x3A5",
-    "203": "flagged by the audit: slots: 0x2A3 -> 0x342",
-    "308": "flagged by the audit: slots: 0x342 -> 0x2A3",
     "347": "auto-repair reverted: after the repair it doesn't resolve (signatures disagree: 0x2E06090, 0x2E13000, 0x2E06090)",
-    "350": "no signature matches on this build",
-    "372": "flagged by the audit: slots: 0xE -> 0x1B",
     "414": "flagged by the audit: slots: 0x60 -> 0x9A",
     "746": "auto-repair reverted: after the repair it doesn't resolve (signatures disagree: 0x2EBE3C0, 0x2EB6BB0, 0x2EBE3C0)",
     "749": "flagged by the audit: slots: 0x88 -> 0x8F",
-    "807": "flagged by the audit: slots: 0x95 -> 0x9B",
     "808": "flagged by the audit: slots: 0x8 -> 0x6",
-    "809": "flagged by the audit: slots: 0x72 -> 0xA",
     "1106": "flagged by the audit: slots: 0x7B -> 0x70",
     "1152": "no signature matches on this build",
     "1264": "no signature matches on this build",
@@ -20654,25 +20718,15 @@
     "6046": "flagged by the audit: slots: 0x1CB -> 0x282",
     "6047": "flagged by the audit: slots: 0x24E -> 0x9E",
     "6060": "flagged by the audit: slots: 0x169 -> 0x20D",
-    "6061": "flagged by the audit: slots: 0xF -> 0xB",
     "6062": "flagged by the audit: slots: 0xC6 -> 0xBF",
     "6080": "flagged by the audit: slots: 0x2F1 -> 0x279",
     "6086": "flagged by the audit: slots: 0x2A -> 0x36",
     "6087": "flagged by the audit: slots: 0x5B -> 0x2",
-    "6088": "flagged by the audit: slots: 0xEB -> 0xDD",
     "6118": "flagged by the audit: slots: 0x66 -> 0x2",
     "6119": "flagged by the audit: slots: 0x65 -> 0x2",
     "6120": "flagged by the audit: slots: 0x360 -> 0xC0",
     "6121": "flagged by the audit: slots: 0x180 -> 0x660",
-    "6147": "flagged by the audit: signature count dropped from 2 to 1 supplemental signature",
-    "6395": "flagged by the audit: slots: 0x2D -> 0x36",
-    "6397": "flagged by the audit: slots: 0x48 -> 0x51",
-    "6521": "flagged by the audit: slots: 0x4E0 -> 0x900",
-    "6522": "flagged by the audit: slots: 0xAD0 -> 0x9C0",
-    "6524": "flagged by the audit: slots: 0x12 -> 0x3A",
-    "6525": "flagged by the audit: slots: 0x3A -> 0x28",
-    "6554": "flagged by the audit: slots: 0xA0 -> 0x9F",
-    "6556": "flagged by the audit: slots: 0xADB -> 0xA84"
+    "6147": "flagged by the audit: signature count dropped from 2 to 1 supplemental signature"
   },
   "adapters": {
     "39": {

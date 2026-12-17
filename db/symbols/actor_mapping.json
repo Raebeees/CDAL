@@ -198,7 +198,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "ClientActorManager slot 4 looks up R8D under the +0x10 read lock, uses actor type bits at +0x5E to gate the +0xC0 virtual reference call, and returns RDX storage with a vptr, actor, validity, mode and state.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "ClientActorManager slot 4 looks up R8D under the +0x10 read lock, uses actor type bits at +0x5E to gate the +0xC0 virtual reference call, and returns RDX storage with a vptr, actor, validity, mode and state.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 305,
@@ -337,7 +345,7 @@
       "name": "pa::ServerNormalInGameActor::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor Checked offline on 1.0.0.4084 at 0x60DCAD8: matched constructor (0x2EDC270) and secondary vtable load agree, slot 49 (+0x188) is ServerActor::Slot49 (204), and the packed .rdata order swapped with ServerChildOnlyInGameActor::vftable (203), explaining raw pointer run 0x342 -> 0x2A3.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -359,7 +367,15 @@
           "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
-      "game_code": {"signature": 1, "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 309,

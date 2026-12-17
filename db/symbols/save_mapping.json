@@ -355,9 +355,17 @@
       "name": "pa::GamePlaySaveDataFileHandler_Steam::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. Primary Steam save-handler vtable, uniquely resolved from RTTI. Slots 3/5 are the shared DeleteSlot/WriteSlot implementations. Use as an exact receiver guard before interpreting the Steam account root; the functions are also inherited by other handlers. Does not provide a global handler pointer or account-lifetime guarantee.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. Primary Steam save-handler vtable, uniquely resolved from RTTI. Slots 3/5 are the shared DeleteSlot/WriteSlot implementations. Use as an exact receiver guard before interpreting the Steam account root; the functions are also inherited by other handlers. Does not provide a global handler pointer or account-lifetime guarantee. On 1.0.0.4084 the vtable keeps all 14 real slots (0..13, 0xE) unchanged against 1.0.0.4014: slot 0 is the deleting destructor, slot 3 DeleteSlot (370), slot 4 ReadPendingFiles (3515), slot 5 WriteSlot (368), slot 6 DeletePendingFiles (3516), slot 7 CheckAndRecoverSlotDirectories (4131), and slot 9 CheckStorage (3517). The 0xE -> 0x1B slot-count audit change reflects the 13-slot base SaveDataFileHandler vtable (0x5F5ABA0) being placed immediately after 0x5F5AB30 (+0x70) in .rdata without an RTTI separator on 1.0.0.4084 (whereas it preceded the derived table on 1.0.0.4014). Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00",
+          "ops": [
+            "func_start",
+            "find_ptr"
+          ],
+          "source": "CDAL repair for 1.0.0.4084, from the game's code alone: deleting destructor -> func_start -> unique vtable slot 0 pointer in data (checked offline on 1.0.0.4014 and 1.0.0.4084)"
+        },
         {
           "pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@",
           "ops": [],
@@ -379,15 +387,7 @@
           "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The primary complete-object locator for .?AVGamePlaySaveDataFileHandler_Steam@pa@@ identifies the vtable. Slots 3 and 5 point to the same DeleteSlot and WriteSlot functions as the base handler vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The primary complete-object locator for .?AVGamePlaySaveDataFileHandler_Steam@pa@@ identifies the vtable. Slots 3 and 5 point to the same DeleteSlot and WriteSlot functions as the base handler vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 373,

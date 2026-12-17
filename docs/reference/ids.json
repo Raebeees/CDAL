@@ -95,7 +95,7 @@
    "build": "1.0.0.4084",
    "pe_timestamp": "0x6B22B315",
    "size_of_image": "0x13A49000",
-   "values": 5088
+   "values": 5106
   }
  ],
  "ids": [
@@ -10375,12 +10375,12 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of a character's inventory component, the holder that Inventory::GetHolder (id 45) returns and that sits at [[actor+0x68]+0xB8]. [holder] is this vtable, [holder+8] the actor, a u8 at +0x10, the item buckets at +0x18 and a u32 bucket count at +0x20 (as mods check them). 46 slots on 2.03.02, 47 on 1.0.0.3392. RTTI .?AVClientInventoryActorComponent@pa@@.",
+   "description": "vtable of a character's inventory component, the holder that Inventory::GetHolder (id 45) returns and that sits at [[actor+0x68]+0xB8]. [holder] is this vtable, [holder+8] the actor, a u8 at +0x10, the item buckets at +0x18 and a u32 bucket count at +0x20 (as mods check them). 46 slots on 2.03.02, 47 on 1.0.0.3392. RTTI .?AVClientInventoryActorComponent@pa@@. On 1.0.0.4084 the vtable at 0x5BA9798 keeps all 47 slots (0..46), including Slot10 (5535) at +0x50 and Slot26 (5536) at +0xD0; the constructor (0x9689890) obfuscates mov edi, 0xFFFF while keeping the same field initializations and destructor (0x968B530). Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The game’s ClientInventoryActorComponent type descriptor and offset-zero complete-object locator identify its primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -10389,6 +10389,14 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "66 89 BB C8 02 00 00 66 89 BB D8 02 00 00 31 F6 89 B3 DC 02 00 00 66 89 BB E0 02 00 00",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03",
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientInventoryActorComponent@pa@@",
      "ops": []
@@ -10468,10 +10476,10 @@
      "value": "0x5BA66E8",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5BA9798",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -10621,12 +10629,12 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of the item definition table that ItemInfoManager::sInstance (id 92) points to. 15 slots on 2.03.02. RTTI .?AVItemInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. LoadTable (642) is still slot 4. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 this vtable has 13 slots, not 14: the last slot (13, +0x68), a helper that copied a row's string through the row lookup, is gone; slots 0 to 12 kept their places, slot 2 still publishes the manager and slot 3 clears it, and the shared slot 12 (the row count getter) now reads +0x20 instead of +0x28 (PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "vtable of the item definition table that ItemInfoManager::sInstance (id 92) points to. 15 slots on 2.03.02. RTTI .?AVItemInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. LoadTable (642) is still slot 4. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 this vtable has 13 slots, not 14: the last slot (13, +0x68), a helper that copied a row's string through the row lookup, is gone; slots 0 to 12 kept their places, slot 2 still publishes the manager and slot 3 clears it, and the shared slot 12 (the row count getter) now reads +0x20 instead of +0x28 (PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.4084 this vtable keeps all 15 slots (0..14, 0xF) unchanged against 1.0.0.4014: slot 2 sets ItemInfoManager::sInstance (92), slot 3 clears it, slot 4 is LoadTable (642), slot 8 is ValidateRowsAndGroups (4136), and slot 12 is unchanged. The 0x1E -> 0xF slot-count audit change reflects a second 15-slot sibling vtable packed immediately after it at +0x78 on 1.0.0.4014 without an RTTI separator, whereas +0x78 is non-code on 1.0.0.4084. Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The ItemInfoManager type descriptor and offset-zero complete-object locator identify this vtable. Slots 2 and 3 set and clear the item definition manager pointer.",
     "checked_builds": [
      "1.0.0.3663",
@@ -10635,6 +10643,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 48 89 8B 88 00 00 00 48 89 8B 90 00 00 00 48 89 8B 98 00 00 00 48 89 8B A0 00 00 00 48 89 8B A8 00 00 00 48 89 8B B0 00 00 00 89 8B B8 00 00 00 C7 83 BC 00 00 00 FF FF FF FF",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "rtti .?AVItemInfoManager@pa@@",
      "ops": []
@@ -10716,10 +10730,10 @@
      "value": "0x5F8E828",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5F927A8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -24011,7 +24025,7 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of pa::ServerChildOnlyInGameActor, the server side of an in-game character such as the controlled character (see PlayerBase::sInstance, ID 2). Outfit Loadouts swaps its slot 49 (ServerActor::Slot49) for its per-frame player hook. RTTI .?AVServerChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Slot 49 is unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815). on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
+   "description": "vtable of pa::ServerChildOnlyInGameActor, the server side of an in-game character such as the controlled character (see PlayerBase::sInstance, ID 2). Outfit Loadouts swaps its slot 49 (ServerActor::Slot49) for its per-frame player hook. RTTI .?AVServerChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Slot 49 is unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815). on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor Checked offline on 1.0.0.4084 at 0x60DC5E0: matched constructor (0x2EDC9A0) and slot 2 find_ptr agree, slot 49 (+0x188) is ServerActor::Slot49 (204), and the packed .rdata order swapped with ServerNormalInGameActor::vftable (308, +0x4F8 after 203), explaining raw pointer run 0x2A3 -> 0x342.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -24108,10 +24122,10 @@
      "value": "0x60D8E70",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x60DC5E0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -32308,7 +32322,7 @@
    "kind": "vtable",
    "area": "actor_mapping",
    "retired": false,
-   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
+   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor Checked offline on 1.0.0.4084 at 0x60DCAD8: matched constructor (0x2EDC270) and secondary vtable load agree, slot 49 (+0x188) is ServerActor::Slot49 (204), and the packed .rdata order swapped with ServerChildOnlyInGameActor::vftable (203), explaining raw pointer run 0x342 -> 0x2A3.",
    "credit": {
     "found_by": "cdal"
    },
@@ -32400,10 +32414,10 @@
      "value": "0x60D8978",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x60DCAD8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -37188,7 +37202,7 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "Return address of the Sleep call with which the last startup data task, pa::IngameStringLoadAsync (data stage 12 of 12, on the AsyncGameDataLoadingThread), polls its completion condition from protected code. The task's execute slot (vtable +0x8) jumps to a protector bridge: an entry jump followed by four return entries (lea rsp,[rsp]; jmp). Sleep returns to the third return entry, which is this address: 0x1D bytes in on 1.0.0.3424/3446/3460, where the entry jump is padded to 0xB bytes, and 0x19 bytes in on 1.0.0.3462, where it is a bare jmp plus two nops. On 1.0.0.3460 the call is Sleep(1000), measured at 6 to 8 polls per startup, so the stage ends up to 1 s after its condition holds. On 1.0.0.3462 the address is confirmed live on 1.0.0.3462 (FastLoad kernelbase Sleep trace, return address 0x9A16469): 118 Sleep calls returned there, all shortened to 10 ms; offline, the protector bytecode pushes the four return entries in order with an immediate 0x3E8 (1000) directly before the third. Crimson FastLoad shortens only this Sleep to 10 ms when the return address matches; the condition and everything else stay native.",
+   "description": "Return address of the Sleep call with which the last startup data task, pa::IngameStringLoadAsync (data stage 12 of 12, on the AsyncGameDataLoadingThread), polls its completion condition from protected code. The task's execute slot (vtable +0x8) jumps to a protector bridge: an entry jump followed by four return entries (lea rsp,[rsp]; jmp). Sleep returns to the third return entry, which is this address: 0x1D bytes in on 1.0.0.3424/3446/3460, where the entry jump is padded to 0xB bytes, and 0x19 bytes in on 1.0.0.3462, where it is a bare jmp plus two nops. On 1.0.0.3460 the call is Sleep(1000), measured at 6 to 8 polls per startup, so the stage ends up to 1 s after its condition holds. On 1.0.0.3462 the address is confirmed live on 1.0.0.3462 (FastLoad kernelbase Sleep trace, return address 0x9A16469): 118 Sleep calls returned there, all shortened to 10 ms; offline, the protector bytecode pushes the four return entries in order with an immediate 0x3E8 (1000) directly before the third. Crimson FastLoad shortens only this Sleep to 10 ms when the return address matches; the condition and everything else stay native. Checked offline on 1.0.0.4084 at 0x9806F1D: vtable slot 1 (+0x8) jumps to the 11-byte-header protector bridge at 0x9806F00 (`lea rsp,[rsp]; jmp; int3; int3` followed by four return entries), putting the third return entry at +0x1D (0x9806F1D).",
    "credit": {
     "found_by": "cdal"
    },
@@ -37255,6 +37269,32 @@
       "add 25",
       "expect 48 8D 24 24 E9"
      ]
+    },
+    {
+     "pattern": "48 8B B8 90 11 00 00 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 4F 08 66 41 C7 47 10 00 00",
+     "ops": [
+      "add 0x4A",
+      "expect 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9 ?? ?? ?? ??",
+      "call",
+      "expect 48 8D 24 24 E9 ?? ?? ?? ?? CC CC 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9",
+      "add 29",
+      "expect 48 8D 24 24 E9"
+     ]
+    },
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60 EB ?? 4D 8B FD 49 8B D7 49 8B CE 48 83 C4 ?? 41 5F",
+     "ops": [
+      "rip 3 7",
+      "ptr 8",
+      "expect E9 ?? ?? ?? ??",
+      "rip 1 5",
+      "expect 48 8D 24 24 E9 ?? ?? ?? ?? CC CC 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ??",
+      "add 29",
+      "expect 48 8D 24 24 E9"
+     ]
     }
    ],
    "builds": {
@@ -37312,10 +37352,10 @@
      "value": "0x975EFA9",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x9806F1D",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -38145,12 +38185,12 @@
    "kind": "vtable",
    "area": "save_mapping",
    "retired": false,
-   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. Primary Steam save-handler vtable, uniquely resolved from RTTI. Slots 3/5 are the shared DeleteSlot/WriteSlot implementations. Use as an exact receiver guard before interpreting the Steam account root; the functions are also inherited by other handlers. Does not provide a global handler pointer or account-lifetime guarantee.",
+   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. Primary Steam save-handler vtable, uniquely resolved from RTTI. Slots 3/5 are the shared DeleteSlot/WriteSlot implementations. Use as an exact receiver guard before interpreting the Steam account root; the functions are also inherited by other handlers. Does not provide a global handler pointer or account-lifetime guarantee. On 1.0.0.4084 the vtable keeps all 14 real slots (0..13, 0xE) unchanged against 1.0.0.4014: slot 0 is the deleting destructor, slot 3 DeleteSlot (370), slot 4 ReadPendingFiles (3515), slot 5 WriteSlot (368), slot 6 DeletePendingFiles (3516), slot 7 CheckAndRecoverSlotDirectories (4131), and slot 9 CheckStorage (3517). The 0xE -> 0x1B slot-count audit change reflects the 13-slot base SaveDataFileHandler vtable (0x5F5ABA0) being placed immediately after 0x5F5AB30 (+0x70) in .rdata without an RTTI separator on 1.0.0.4084 (whereas it preceded the derived table on 1.0.0.4014). Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The primary complete-object locator for .?AVGamePlaySaveDataFileHandler_Steam@pa@@ identifies the vtable. Slots 3 and 5 point to the same DeleteSlot and WriteSlot functions as the base handler vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -38159,6 +38199,13 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00",
+     "ops": [
+      "func_start",
+      "find_ptr"
+     ]
+    },
     {
      "pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@",
      "ops": []
@@ -38238,10 +38285,10 @@
      "value": "0x5F57030",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5F5AB30",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -61224,7 +61271,7 @@
    "kind": "vtable",
    "area": "character_appearance",
    "retired": false,
-   "description": "Vtable of the skinned-mesh custom game data component that Character Creator 9.1.21 calls its scale component table. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. It is not an RTTI vtable start: no complete object locator precedes it (the slot before it holds another code pointer), so an RTTI signature cannot find it. Two functions store it at object+0x00, with a second table at +0x28 (`lea rax,[rip+…]; mov [rcx],rax`). One of them references the string \"_skinnedMeshComponentCustomGameData\", and the class name here is taken from that string, not from RTTI. The signature reads that lea. Slot meanings are not established. See docs/research/CHARACTER_APPEARANCE.md. On 1.0.0.3663 its first 146 slots line up with 1.0.0.3576; the run of code pointers after them is longer (153 in all), so the slot count is not the table's size. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 the vtable is at 0x61214F0, stored by the function using the same string at 0x3201500. On 1.0.0.3999 at 0x61010E8 (stored in matched constructor 0x321F910; code-pointer run changed from 0x93 to 0x95 slots).",
+   "description": "Vtable of the skinned-mesh custom game data component that Character Creator 9.1.21 calls its scale component table. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. It is not an RTTI vtable start: no complete object locator precedes it (the slot before it holds another code pointer), so an RTTI signature cannot find it. Two functions store it at object+0x00, with a second table at +0x28 (`lea rax,[rip+…]; mov [rcx],rax`). One of them references the string \"_skinnedMeshComponentCustomGameData\", and the class name here is taken from that string, not from RTTI. The signature reads that lea. Slot meanings are not established. See docs/research/CHARACTER_APPEARANCE.md. On 1.0.0.3663 its first 146 slots line up with 1.0.0.3576; the run of code pointers after them is longer (153 in all), so the slot count is not the table's size. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 the vtable is at 0x61214F0, stored by the function using the same string at 0x3201500. On 1.0.0.3999 at 0x61010E8 (stored in matched constructor 0x321F910; code-pointer run changed from 0x93 to 0x95 slots). Checked offline on 1.0.0.4084 at 0x6104CE8: stored by matched constructor 0x32222C0, slots 0..2 and 145 align with 1.0.0.4014; raw code-pointer run changed from 0x95 to 0x9B.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -61315,10 +61362,10 @@
      "value": "0x61010E8",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x6104CE8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -61432,7 +61479,7 @@
    "kind": "vtable",
    "area": "character_appearance",
    "retired": false,
-   "description": "Primary vtable of pa::AppearanceTableData, the character appearance table's data object (RTTI .?AVAppearanceTableData@pa@@, complete object locator offset 0). Found by RTTI on 2976/3392/3424/3446/3460/3462 (checked offline; no in-game validation). Its only code reference on 3462 is in the protector region, and the lea pattern around it is not unique, so this entry has the RTTI signature only. Character Creator 9.1.21 uses it to recognize the table object. See docs/research/CHARACTER_APPEARANCE.md. On 1.0.0.3999 at 0x5F92418 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
+   "description": "Primary vtable of pa::AppearanceTableData, the character appearance table's data object (RTTI .?AVAppearanceTableData@pa@@, complete object locator offset 0). Found by RTTI on 2976/3392/3424/3446/3460/3462 (checked offline; no in-game validation). Its only code reference on 3462 is in the protector region, and the lea pattern around it is not unique, so this entry has the RTTI signature only. Character Creator 9.1.21 uses it to recognize the table object. See docs/research/CHARACTER_APPEARANCE.md. On 1.0.0.3999 at 0x5F92418 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds). Checked offline on 1.0.0.4084 at 0x5F96320: constructor vtable store and caller-through-thunk signature agree, all 10 slots (0..9) align with 1.0.0.4014, and non-code data now immediately follows slot 9 (raw pointer run 0x72 -> 0xA).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -61539,10 +61586,10 @@
      "value": "0x5F92418",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5F96320",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -462288,7 +462335,7 @@
    "kind": "vtable",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Primary vtable (3 slots) of pa::ScopeAttacherBase (base pa::Noncopyable); the vptr stored by scope-attacher objects (UserOnlyLoginedScopeAttacher, CharacterLoginedScopeAttacher and others derive from it). Not established: slot meanings. Used by Gear Hide Wheel, Outfit Manager, Withdraw Camp Funds - Camp Funds to Silver (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "Primary vtable (3 slots) of pa::ScopeAttacherBase (base pa::Noncopyable); the vptr stored by scope-attacher objects (UserOnlyLoginedScopeAttacher, CharacterLoginedScopeAttacher and others derive from it). Not established: slot meanings. Used by Gear Hide Wheel, Outfit Manager, Withdraw Camp Funds - Camp Funds to Silver (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. Checked offline on 1.0.0.4084 at 0x5D1A1A0: matched vtable store site (0x3BC750) and secondary load agree, and all 3 true slots (0..2) align with 1.0.0.4014 (packed pointer run 0xF -> 0xB).",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -462359,10 +462406,10 @@
      "value": "0x5D16500",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5D1A1A0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -464473,9 +464520,9 @@
    "kind": "vtable",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The vtable of pa::ServerSkillActorComponent (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "The vtable of pa::ServerSkillActorComponent (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.4084 the vtable at 0x60E9C38 is confirmed by identical constructor (0x30624E0) and destructor (0xE43F260) stores and keeps all 54 real slots (0..53) unchanged against 1.0.0.4014, including slot 46 (0x30683B0, containing 6054), slot 47 (5464, 0x30643A0), slot 48 (RemoveBuff 6142, 0x3067F70), and slots 50..53. The 0xEB -> 0xDD slot-count audit change reflects adjacent vtables packed after slot 53 (+0x1B0) in .rdata without RTTI separators. Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The RTTI class of that name has one vtable on both builds.",
     "checked_builds": [
      "1.0.0.3663",
@@ -464488,6 +464535,14 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 FF C0 48 89 85 ?? ?? ?? ?? 0F B6 85 ?? ?? ?? ?? 88 85 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x178"
+     ]
+    },
     {
      "pattern": "rtti .?AVServerSkillActorComponent@pa@@",
      "ops": []
@@ -464539,10 +464594,10 @@
      "value": "0x60E5F58",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x60E9C38",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -487853,7 +487908,7 @@
    "kind": "vtable",
    "area": "system_depth",
    "retired": false,
-   "description": "Primary virtual method table of pa::ItemPushInventory (7 virtual slots; RTTI .?AVItemPushInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Stored at [obj] in constructors and destructors reached from storage/receipt inventory factories (1960). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+   "description": "Primary virtual method table of pa::ItemPushInventory (7 virtual slots; RTTI .?AVItemPushInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Stored at [obj] in constructors and destructors reached from storage/receipt inventory factories (1960). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16). Checked offline on 1.0.0.4084 at 0x60C7C30: stored by matched constructor 0x2B5F3C0, and all 7 true slots (0..6) align with 1.0.0.4014 (packed pointer run 0x2D -> 0x36).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -487915,10 +487970,10 @@
      "value": "0x60C4020",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x60C7C30",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -488005,7 +488060,7 @@
    "kind": "vtable",
    "area": "system_depth",
    "retired": false,
-   "description": "Primary virtual method table of pa::MoveItemBehavior_InventoryToOtherInventory (9 virtual slots; RTTI .?AVMoveItemBehavior_InventoryToOtherInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Its constructor and destructor initialize [this] before owning embedded pop (+0x30) and push (+0x98) behavior subobjects. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+   "description": "Primary virtual method table of pa::MoveItemBehavior_InventoryToOtherInventory (9 virtual slots; RTTI .?AVMoveItemBehavior_InventoryToOtherInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Its constructor and destructor initialize [this] before owning embedded pop (+0x30) and push (+0x98) behavior subobjects. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16). Checked offline on 1.0.0.4084 at 0x60C7B58: stored by constructor 0x2B9E2C0, and all 9 true slots (0..8) align with 1.0.0.4014 (packed pointer run 0x48 -> 0x51).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -488067,10 +488122,10 @@
      "value": "0x60C3F48",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x60C7B58",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -497361,7 +497416,7 @@
    "kind": "vtable",
    "area": "render",
    "retired": false,
-   "description": "Primary vtable of the material vector/color parameter entry object in a material slot's parameter array (non-RTTI class; constructed inline via lea rax, [rip+disp32]; mov [rsp+0x78], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "description": "Primary vtable of the material vector/color parameter entry object in a material slot's parameter array (non-RTTI class; constructed inline via lea rax, [rip+disp32]; mov [rsp+0x78], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x62CC570: stored by matched inline constructor 0x5EA4E0, slots 0..2 align with 1.0.0.4014 (packed pointer run 0x4E0 -> 0x900).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -497407,10 +497462,10 @@
      "value": "0x62CAA50",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x62CC570",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -497421,7 +497476,7 @@
    "kind": "vtable",
    "area": "render",
    "retired": false,
-   "description": "Primary vtable of the material texture parameter entry object in a material slot's parameter array (non-RTTI class; constructed via lea rax, [rip+disp32]; mov [rbp-0x79], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "description": "Primary vtable of the material texture parameter entry object in a material slot's parameter array (non-RTTI class; constructed via lea rax, [rip+disp32]; mov [rbp-0x79], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x62CBF70: stored by matched inline constructor 0x659EA0, slots 0..2 align with 1.0.0.4014 (packed pointer run 0xAD0 -> 0x9C0).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -497467,10 +497522,10 @@
      "value": "0x62C7AD0",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x62CBF70",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -497541,7 +497596,7 @@
    "kind": "vtable",
    "area": "render",
    "retired": false,
-   "description": "Primary vtable of the graphics texture object created by Unclassified::GfxResourceFactory_CreateTexture (3382). Slot 8 (+0x40) is Unclassified::GfxTexture_Create (3381), and slot 15 (+0x78) allocates and constructs the GfxRenderTexture stored at [this+0x30]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "description": "Primary vtable of the graphics texture object created by Unclassified::GfxResourceFactory_CreateTexture (3382). Slot 8 (+0x40) is Unclassified::GfxTexture_Create (3381), and slot 15 (+0x78) allocates and constructs the GfxRenderTexture stored at [this+0x30]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x63240F0: stored inside GfxResourceFactory_CreateTexture (3382, 0x432EC70), slot 8 (+0x40) is GfxTexture_Create (3381, 0x3E164A0), slot 15 (+0x78) creates GfxRenderTexture (6525), and 6525 now sits immediately after the 18 true slots at +0x90 (raw pointer run 0x12 -> 0x3A).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -497587,10 +497642,10 @@
      "value": "0x63205C8",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x63240F0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -497601,7 +497656,7 @@
    "kind": "vtable",
    "area": "render",
    "retired": false,
-   "description": "Primary vtable of the 0x130-byte render-texture object stored at [GfxTexture+0x30], created by GfxTexture::vftable (6524) slot 15 (+0x78). Holds back-link to owning GfxTexture at +0x10 and GPU resource pointer at +0x100. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "description": "Primary vtable of the 0x130-byte render-texture object stored at [GfxTexture+0x30], created by GfxTexture::vftable (6524) slot 15 (+0x78). Holds back-link to owning GfxTexture at +0x10 and GPU resource pointer at +0x100. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x6324180: constructor inside GfxTexture slot 15 (+0x78, 0x4399FD0) and destructor vtable store agree, and slots 0..2 match 1.0.0.4014 (packed pointer run 0x3A -> 0x28).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -497626,6 +497681,13 @@
      "ops": [
       "rip 3 7"
      ]
+    },
+    {
+     "pattern": "8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 33 D2 E8 ?? ?? ?? ?? 90 48 8B BB 18 01 00 00",
+     "ops": [
+      "add 0x5",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -497647,10 +497709,10 @@
      "value": "0x6320488",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x6324180",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -499720,7 +499782,7 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "Primary virtual method table of pa::ClientActor (160 virtual slots on 1.0.0.4014; RTTI .?AVClientActor@pa@@ stripped on 1.0.0.4014, verified against earlier RTTI builds). Inherits from pa::CommonActor (6555); slot 49 (+0x188) is ClientActor::Slot49 (5716), and constructor 0x8AFD580 installs pa::CommonActor::vftable at +0x13 before writing this vtable to [rbx] at +0x4D (destructor 0x8AFE100 restores it at +0x1C). Value is the vtable address itself; do not dereference it to obtain an actor instance. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "description": "Primary virtual method table of pa::ClientActor (160 virtual slots on 1.0.0.4014; RTTI .?AVClientActor@pa@@ stripped on 1.0.0.4014, verified against earlier RTTI builds). Inherits from pa::CommonActor (6555); slot 49 (+0x188) is ClientActor::Slot49 (5716), and constructor 0x8AFD580 installs pa::CommonActor::vftable at +0x13 before writing this vtable to [rbx] at +0x4D (destructor 0x8AFE100 restores it at +0x1C). Value is the vtable address itself; do not dereference it to obtain an actor instance. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32). Checked offline on 1.0.0.4084 at 0x5B74A40: constructor (0x8A04C00, installing CommonActor::vftable 6555 first) and destructor vtable stores agree, slots 0..158 align with 1.0.0.4014 (including ClientActor::Slot49 5716 at +0x188), and +0x4F8 (slot 159) is no longer a code pointer (0xA0 -> 0x9F).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -499777,10 +499839,10 @@
      "value": "0x5B719B8",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5B74A40",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -499862,7 +499924,7 @@
    "kind": "vtable",
    "area": "condition_logic",
    "retired": false,
-   "description": "Primary virtual method table of pa::ConditionData_IsGround (22 true virtual slots on 1.0.0.4014; RTTI .?AVConditionData_IsGround@pa@@ stripped on 1.0.0.4014, leaving adjacent ConditionData vtables packed immediately after slot 21 so raw code-pointer scanning reads past the table end). Slot 20 (+0xA0) is the leaf getter returning L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830). Written to [rcx] by constructor 0x25E7F50 at +0x2F. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+   "description": "Primary virtual method table of pa::ConditionData_IsGround (22 true virtual slots on 1.0.0.4014; RTTI .?AVConditionData_IsGround@pa@@ stripped on 1.0.0.4014, leaving adjacent ConditionData vtables packed immediately after slot 21 so raw code-pointer scanning reads past the table end). Slot 20 (+0xA0) is the leaf getter returning L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830). Written to [rcx] by constructor 0x25E7F50 at +0x2F. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32). Checked offline on 1.0.0.4084 at 0x5F12070: wstr+find_ptr and factory case 0x181 signatures agree, slot 20 (+0xA0) returns L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830, 0x25EA740); packed pointer run 0xADB -> 0xA84.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -499923,10 +499985,10 @@
      "value": "0x5F0E920",
      "status": "resolved"
     },
-    "1.0.0.4084": null
-   },
-   "why_none": {
-    "1.0.0.4084": "quarantined"
+    "1.0.0.4084": {
+     "value": "0x5F12070",
+     "status": "resolved"
+    }
    }
   },
   {

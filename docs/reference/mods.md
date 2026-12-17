@@ -12,21 +12,21 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 
 | Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` | `1.0.0.4014` | `1.0.0.4084` |
 |---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 11 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 11 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
 | [Crimson Frame](https://www.nexusmods.com/crimsondesert/mods/4879) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ✅ | ✅ | ✅ | ✅ ⏳ |
-| [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | Ratrider | 10 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ |
+| [Custom Mounts Framework](https://www.nexusmods.com/crimsondesert/mods/4880) | Ratrider | 10 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ⚠️ |
 | [Gamepad Zoom Remake](https://www.nexusmods.com/crimsondesert/mods/4927) | Flenyx | 5 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ ⏳ |
-| [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | Naesia | 13 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| [KC - Live Character Editor (Chromatic Edition)](https://www.nexusmods.com/crimsondesert/mods/3972) | Naesia | 13 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Kilroy's Dynamic Wind](https://www.nexusmods.com/crimsondesert/mods/4865) | IKilroyZA | 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [N.O.V.A's HUD](https://www.nexusmods.com/crimsondesert/mods/4767) | Naesia | 16 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ⚠️ |
 | [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ⏳ |
-| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 30 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 30 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Super Jump (Updated) - Double Jump](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| [Super Jump (Updated) - Keypress](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
-| [Super Jump (Updated) - Third Palm](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| [Super Jump (Updated) - Double Jump](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| [Super Jump (Updated) - Keypress](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| [Super Jump (Updated) - Third Palm](https://www.nexusmods.com/crimsondesert/mods/3041) | sreerajjay | 2 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ## BSX Lua scripts
 
@@ -266,11 +266,5 @@ A `?` means the author hasn't given the pack's numbers yet: `cdal enroll --pack 
 
 ## Off on `1.0.0.4084`
 
-- ⚠️ **Crimson FastLoad**: Startup string poll (no value for `IngameStringLoadAsync::PollSleepReturn`)
-- ❌ **Custom Mounts Framework**: Custom Mount Spawner (no value for `pa::ScopeAttacherBase::vftable`, `pa::ServerChildOnlyInGameActor::vftable`); Vehicle animation (no value for `pa::CharacterInfoManager::vftable`)
-- ❌ **KC - Live Character Editor (Chromatic Edition)**: Core panel and scene loop (no value for `SkinnedMeshComponentCustomGameData::vftable`, `MaterialVectorParameter::vftable`, `MaterialTextureParameter::vftable`, `GfxRenderTexture::vftable`); Character appearance, hair and makeup (no value for `pa::AppearanceTableData::vftable`); Character frame, inventory and server state (no value for `pa::ServerNormalInGameActor::vftable`, `pa::ServerChildOnlyInGameActor::vftable`); Private textures, eyes, nails and material tints (no value for `MaterialVectorParameter::vftable`, `MaterialTextureParameter::vftable`, `GfxTexture::vftable`, `GfxRenderTexture::vftable`, `SkinnedMeshComponentCustomGameData::vftable`); Equipment dyes, weapon tints and lantern (no value for `MaterialVectorParameter::vftable`, `MaterialTextureParameter::vftable`, `GfxTexture::vftable`, `GfxRenderTexture::vftable`, `SkinnedMeshComponentCustomGameData::vftable`); Animal and mount surface overrides (no value for `MaterialVectorParameter::vftable`, `MaterialTextureParameter::vftable`, `GfxTexture::vftable`, `GfxRenderTexture::vftable`, `SkinnedMeshComponentCustomGameData::vftable`)
+- ⚠️ **Custom Mounts Framework**: Vehicle animation (no value for `pa::CharacterInfoManager::vftable`)
 - ⚠️ **N.O.V.A's HUD**: Enemy radar: live tiers (no value for `pa::CharacterInfoManager::vftable`)
-- ❌ **Player Status Modifier (Updated)**: Current actor ownership (no value for `pa::ServerChildOnlyInGameActor::vftable`); Native storage transfer gain (no value for `pa::ItemPushInventory::vftable`, `pa::MoveItemBehavior_InventoryToOtherInventory::vftable`); Mount Health diagnostic (no value for `pa::ServerChildOnlyInGameActor::vftable`, `pa::ServerNormalInGameActor::vftable`); Oxygen (no value for `pa::ServerChildOnlyInGameActor::vftable`); Ship healing (no value for `pa::ServerChildOnlyInGameActor::vftable`, `pa::ServerNormalInGameActor::vftable`)
-- ❌ **Super Jump (Updated) - Double Jump**: Movement and eligibility (no value for `pa::ClientActor::vftable`, `pa::ConditionData_IsGround::vftable`)
-- ❌ **Super Jump (Updated) - Keypress**: Movement and eligibility (no value for `pa::ClientActor::vftable`, `pa::ConditionData_IsGround::vftable`)
-- ❌ **Super Jump (Updated) - Third Palm**: Movement and eligibility (no value for `pa::ClientActor::vftable`, `pa::ConditionData_IsGround::vftable`)

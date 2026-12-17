@@ -34771,7 +34771,15 @@
           "source": "CDAL secondary signature from game code. Locate a different method by its code and find its only table pointer. Follow the slot -13 places from that pointer and check the target code. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {"signature": 4, "how": "Slot 0 of the ServerField vtable. The code calls a teardown routine on RCX, tests bl bit 0 (from EDX) and calls a deallocator, then returns RDI (the original pointer).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Slot 0 of the ServerField vtable. The code calls a teardown routine on RCX, tests bl bit 0 (from EDX) and calls a deallocator, then returns RDI (the original pointer).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3031,
@@ -38640,7 +38648,15 @@
           "source": "CDAL secondary signature from game code. In the registration block loading zoom, the earlier LEA supplies the factory address to the stack record. The target checks the allocator flag and requests 0xDA0 bytes aligned to 0x10. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Allocation factory: calls an alloc with size 0xda0 align 0x10 depending on TLS flag byte 0x1fe, constructs and returns object. Only referenced by one lea in a function (0x10994E0), not called. 48-byte prologue pattern with the call rel32 wildcarded; unique on both.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (bytes): Allocation factory: calls an alloc with size 0xda0 align 0x10 depending on TLS flag byte 0x1fe, constructs and returns object. Only referenced by one lea in a function (0x10994E0), not called. 48-byte prologue pattern with the call rel32 wildcarded; unique on both.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3134,
@@ -72956,7 +72972,19 @@
           "source": "CDAL secondary signature from game code. A separate instruction sequence identifies the function body. Unwind to its entry and check the opening instructions. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {"signature": 2, "how": "RTTI vtable .?AVpa::TrocTrAutoEquipItemReq@pa@@ slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
+      "game_code": {
+        "signature": 2,
+        "how": "RTTI vtable .?AVpa::TrocTrAutoEquipItemReq@pa@@ slot 2 (+0x10).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     },
     {
       "id": 5744,
@@ -73411,7 +73439,19 @@
           "source": "CDAL secondary signature from game code. The transfer handler loads the +0x110 pointer into RCX for the dispatch and reads the result dword into EBX. The slot 2 receiver was identified through the 3576 RTTI table and checked against both later registrations. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {"signature": 2, "how": "RTTI vtable of pa::TrocTrTransferMercenaryItemReq, slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
+      "game_code": {
+        "signature": 2,
+        "how": "RTTI vtable of pa::TrocTrTransferMercenaryItemReq, slot 2 (+0x10).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     },
     {
       "id": 5754,
@@ -85001,7 +85041,7 @@
       "id": 6061,
       "name": "pa::ScopeAttacherBase::vftable",
       "kind": "vtable",
-      "description": "Primary vtable (3 slots) of pa::ScopeAttacherBase (base pa::Noncopyable); the vptr stored by scope-attacher objects (UserOnlyLoginedScopeAttacher, CharacterLoginedScopeAttacher and others derive from it). Not established: slot meanings. Used by Gear Hide Wheel, Outfit Manager, Withdraw Camp Funds - Camp Funds to Silver (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Primary vtable (3 slots) of pa::ScopeAttacherBase (base pa::Noncopyable); the vptr stored by scope-attacher objects (UserOnlyLoginedScopeAttacher, CharacterLoginedScopeAttacher and others derive from it). Not established: slot meanings. Used by Gear Hide Wheel, Outfit Manager, Withdraw Camp Funds - Camp Funds to Silver (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. Checked offline on 1.0.0.4084 at 0x5D1A1A0: matched vtable store site (0x3BC750) and secondary load agree, and all 3 true slots (0..2) align with 1.0.0.4014 (packed pointer run 0xF -> 0xB).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -86025,9 +86065,18 @@
       "id": 6088,
       "name": "pa::ServerSkillActorComponent::vftable",
       "kind": "vtable",
-      "description": "The vtable of pa::ServerSkillActorComponent (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The vtable of pa::ServerSkillActorComponent (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.4084 the vtable at 0x60E9C38 is confirmed by identical constructor (0x30624E0) and destructor (0xE43F260) stores and keeps all 54 real slots (0..53) unchanged against 1.0.0.4014, including slot 46 (0x30683B0, containing 6054), slot 47 (5464, 0x30643A0), slot 48 (RemoveBuff 6142, 0x3067F70), and slots 50..53. The 0xEB -> 0xDD slot-count audit change reflects adjacent vtables packed after slot 53 (+0x1B0) in .rdata without RTTI separators. Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 FF C0 48 89 85 ?? ?? ?? ?? 0F B6 85 ?? ?? ?? ?? 88 85 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x178"
+          ],
+          "source": "CDAL repair for 1.0.0.4084, from the game's code alone: pa::ServerSkillActorComponent::Slot47 (5464) body anchor -> func_start -> unique vtable pointer in data -> add -0x178 (checked offline on 1.0.0.4014 and 1.0.0.4084)"
+        },
         {
           "pattern": "rtti .?AVServerSkillActorComponent@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
@@ -86047,19 +86096,7 @@
           "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The RTTI class of that name has one vtable on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "The RTTI class of that name has one vtable on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 6089,

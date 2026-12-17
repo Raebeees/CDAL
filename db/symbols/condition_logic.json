@@ -263,7 +263,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsInSafeZone vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsInSafeZone vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3170,
@@ -3106,7 +3120,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 4, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckHaveItemGroup vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 4,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckHaveItemGroup vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3231,
@@ -7957,7 +7985,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 4, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). RTTI class .?AVConditionData_IsEnterToFieldLoadingComplete@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 4,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). RTTI class .?AVConditionData_IsEnterToFieldLoadingComplete@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3520,
@@ -9103,7 +9145,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_DockingParentHpRate vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_DockingParentHpRate vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3576,
@@ -11558,7 +11614,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickAttachment vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickAttachment vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3663,
@@ -11606,7 +11676,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickTriggerEnteredTarget vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickTriggerEnteredTarget vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3664,
@@ -13136,7 +13220,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsInteractable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsInteractable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 3780,
@@ -24980,7 +25078,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_HasDispenserTargetItem vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_HasDispenserTargetItem vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 4843,
@@ -25075,7 +25187,21 @@
           "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 3, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckManagementNeedsCreatable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
+      "game_code": {
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckManagementNeedsCreatable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
+      }
     },
     {
       "id": 4845,
@@ -26308,7 +26434,7 @@
       "id": 6556,
       "name": "pa::ConditionData_IsGround::vftable",
       "kind": "vtable",
-      "description": "Primary virtual method table of pa::ConditionData_IsGround (22 true virtual slots on 1.0.0.4014; RTTI .?AVConditionData_IsGround@pa@@ stripped on 1.0.0.4014, leaving adjacent ConditionData vtables packed immediately after slot 21 so raw code-pointer scanning reads past the table end). Slot 20 (+0xA0) is the leaf getter returning L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830). Written to [rcx] by constructor 0x25E7F50 at +0x2F. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32).",
+      "description": "Primary virtual method table of pa::ConditionData_IsGround (22 true virtual slots on 1.0.0.4014; RTTI .?AVConditionData_IsGround@pa@@ stripped on 1.0.0.4014, leaving adjacent ConditionData vtables packed immediately after slot 21 so raw code-pointer scanning reads past the table end). Slot 20 (+0xA0) is the leaf getter returning L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830). Written to [rcx] by constructor 0x25E7F50 at +0x2F. Value is the vtable address itself. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Super Jump (Updated) (byte pattern; requested in cdal-dev/CDAL#32). Checked offline on 1.0.0.4084 at 0x5F12070: wstr+find_ptr and factory case 0x181 signatures agree, slot 20 (+0xA0) returns L\"[땅인지 체크] IsGround()\", and slot 21 (+0xA8) is ConditionData_IsGround::Evaluate (4830, 0x25EA740); packed pointer run 0xADB -> 0xA84.",
       "seen_in": "1.0.0.4014",
       "signatures": [
         {

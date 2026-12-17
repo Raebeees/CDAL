@@ -550,7 +550,7 @@
       "id": 6521,
       "name": "MaterialVectorParameter::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of the material vector/color parameter entry object in a material slot's parameter array (non-RTTI class; constructed inline via lea rax, [rip+disp32]; mov [rsp+0x78], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "description": "Primary vtable of the material vector/color parameter entry object in a material slot's parameter array (non-RTTI class; constructed inline via lea rax, [rip+disp32]; mov [rsp+0x78], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x62CC570: stored by matched inline constructor 0x5EA4E0, slots 0..2 align with 1.0.0.4014 (packed pointer run 0x4E0 -> 0x900).",
       "seen_in": "1.0.0.4014",
       "signatures": [
         {
@@ -578,7 +578,7 @@
       "id": 6522,
       "name": "MaterialTextureParameter::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of the material texture parameter entry object in a material slot's parameter array (non-RTTI class; constructed via lea rax, [rip+disp32]; mov [rbp-0x79], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "description": "Primary vtable of the material texture parameter entry object in a material slot's parameter array (non-RTTI class; constructed via lea rax, [rip+disp32]; mov [rbp-0x79], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x62CBF70: stored by matched inline constructor 0x659EA0, slots 0..2 align with 1.0.0.4014 (packed pointer run 0xAD0 -> 0x9C0).",
       "seen_in": "1.0.0.4014",
       "signatures": [
         {
@@ -634,7 +634,7 @@
       "id": 6524,
       "name": "GfxTexture::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of the graphics texture object created by Unclassified::GfxResourceFactory_CreateTexture (3382). Slot 8 (+0x40) is Unclassified::GfxTexture_Create (3381), and slot 15 (+0x78) allocates and constructs the GfxRenderTexture stored at [this+0x30]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "description": "Primary vtable of the graphics texture object created by Unclassified::GfxResourceFactory_CreateTexture (3382). Slot 8 (+0x40) is Unclassified::GfxTexture_Create (3381), and slot 15 (+0x78) allocates and constructs the GfxRenderTexture stored at [this+0x30]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x63240F0: stored inside GfxResourceFactory_CreateTexture (3382, 0x432EC70), slot 8 (+0x40) is GfxTexture_Create (3381, 0x3E164A0), slot 15 (+0x78) creates GfxRenderTexture (6525), and 6525 now sits immediately after the 18 true slots at +0x90 (raw pointer run 0x12 -> 0x3A).",
       "seen_in": "1.0.0.4014",
       "signatures": [
         {
@@ -662,7 +662,7 @@
       "id": 6525,
       "name": "GfxRenderTexture::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of the 0x130-byte render-texture object stored at [GfxTexture+0x30], created by GfxTexture::vftable (6524) slot 15 (+0x78). Holds back-link to owning GfxTexture at +0x10 and GPU resource pointer at +0x100. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "description": "Primary vtable of the 0x130-byte render-texture object stored at [GfxTexture+0x30], created by GfxTexture::vftable (6524) slot 15 (+0x78). Holds back-link to owning GfxTexture at +0x10 and GPU resource pointer at +0x100. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern). Checked offline on 1.0.0.4084 at 0x6324180: constructor inside GfxTexture slot 15 (+0x78, 0x4399FD0) and destructor vtable store agree, and slots 0..2 match 1.0.0.4014 (packed pointer run 0x3A -> 0x28).",
       "seen_in": "1.0.0.4014",
       "signatures": [
         {
@@ -671,6 +671,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.4014: primary vtable load in GfxTexture slot 15 (+0x78) render-texture creator"
+        },
+        {
+          "pattern": "8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 33 D2 E8 ?? ?? ?? ?? 90 48 8B BB 18 01 00 00",
+          "ops": [
+            "add 0x5",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from game code on 1.0.0.4014 and 1.0.0.4084: destructor vtable store for GfxRenderTexture::vftable (checked with test-sig on both builds)"
         }
       ],
       "game_code": {

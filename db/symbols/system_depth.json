@@ -4810,7 +4810,7 @@
       "id": 6395,
       "name": "pa::ItemPushInventory::vftable",
       "kind": "vtable",
-      "description": "Primary virtual method table of pa::ItemPushInventory (7 virtual slots; RTTI .?AVItemPushInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Stored at [obj] in constructors and destructors reached from storage/receipt inventory factories (1960). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "description": "Primary virtual method table of pa::ItemPushInventory (7 virtual slots; RTTI .?AVItemPushInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Stored at [obj] in constructors and destructors reached from storage/receipt inventory factories (1960). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16). Checked offline on 1.0.0.4084 at 0x60C7C30: stored by matched constructor 0x2B5F3C0, and all 7 true slots (0..6) align with 1.0.0.4014 (packed pointer run 0x2D -> 0x36).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
         {
@@ -4880,7 +4880,7 @@
       "id": 6397,
       "name": "pa::MoveItemBehavior_InventoryToOtherInventory::vftable",
       "kind": "vtable",
-      "description": "Primary virtual method table of pa::MoveItemBehavior_InventoryToOtherInventory (9 virtual slots; RTTI .?AVMoveItemBehavior_InventoryToOtherInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Its constructor and destructor initialize [this] before owning embedded pop (+0x30) and push (+0x98) behavior subobjects. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "description": "Primary virtual method table of pa::MoveItemBehavior_InventoryToOtherInventory (9 virtual slots; RTTI .?AVMoveItemBehavior_InventoryToOtherInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Its constructor and destructor initialize [this] before owning embedded pop (+0x30) and push (+0x98) behavior subobjects. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16). Checked offline on 1.0.0.4084 at 0x60C7B58: stored by constructor 0x2B9E2C0, and all 9 true slots (0..8) align with 1.0.0.4014 (packed pointer run 0x48 -> 0x51).",
       "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
         {

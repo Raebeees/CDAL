@@ -1830,7 +1830,7 @@
       "name": "IngameStringLoadAsync::PollSleepReturn",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Return address of the Sleep call with which the last startup data task, pa::IngameStringLoadAsync (data stage 12 of 12, on the AsyncGameDataLoadingThread), polls its completion condition from protected code. The task's execute slot (vtable +0x8) jumps to a protector bridge: an entry jump followed by four return entries (lea rsp,[rsp]; jmp). Sleep returns to the third return entry, which is this address: 0x1D bytes in on 1.0.0.3424/3446/3460, where the entry jump is padded to 0xB bytes, and 0x19 bytes in on 1.0.0.3462, where it is a bare jmp plus two nops. On 1.0.0.3460 the call is Sleep(1000), measured at 6 to 8 polls per startup, so the stage ends up to 1 s after its condition holds. On 1.0.0.3462 the address is confirmed live on 1.0.0.3462 (FastLoad kernelbase Sleep trace, return address 0x9A16469): 118 Sleep calls returned there, all shortened to 10 ms; offline, the protector bytecode pushes the four return entries in order with an immediate 0x3E8 (1000) directly before the third. Crimson FastLoad shortens only this Sleep to 10 ms when the return address matches; the condition and everything else stay native.",
+      "description": "Return address of the Sleep call with which the last startup data task, pa::IngameStringLoadAsync (data stage 12 of 12, on the AsyncGameDataLoadingThread), polls its completion condition from protected code. The task's execute slot (vtable +0x8) jumps to a protector bridge: an entry jump followed by four return entries (lea rsp,[rsp]; jmp). Sleep returns to the third return entry, which is this address: 0x1D bytes in on 1.0.0.3424/3446/3460, where the entry jump is padded to 0xB bytes, and 0x19 bytes in on 1.0.0.3462, where it is a bare jmp plus two nops. On 1.0.0.3460 the call is Sleep(1000), measured at 6 to 8 polls per startup, so the stage ends up to 1 s after its condition holds. On 1.0.0.3462 the address is confirmed live on 1.0.0.3462 (FastLoad kernelbase Sleep trace, return address 0x9A16469): 118 Sleep calls returned there, all shortened to 10 ms; offline, the protector bytecode pushes the four return entries in order with an immediate 0x3E8 (1000) directly before the third. Crimson FastLoad shortens only this Sleep to 10 ms when the return address matches; the condition and everything else stay native. Checked offline on 1.0.0.4084 at 0x9806F1D: vtable slot 1 (+0x8) jumps to the 11-byte-header protector bridge at 0x9806F00 (`lea rsp,[rsp]; jmp; int3; int3` followed by four return entries), putting the third return entry at +0x1D (0x9806F1D).",
       "seen_in": "1.0.0.3424",
       "signatures": [
         {
@@ -1891,6 +1891,34 @@
             "expect 48 8D 24 24 E9"
           ],
           "source": "CDAL secondary signature from game code. The last startup task receives its vtable immediately before the +0x58 and +0x60 fields. Its execute slot jumps to a bridge with four return entries. The third is the polling continuation. Checked offline on 1.0.0.3999 and 1.0.0.4014."
+        },
+        {
+          "pattern": "48 8B B8 90 11 00 00 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 4F 08 66 41 C7 47 10 00 00",
+          "ops": [
+            "add 0x4A",
+            "expect 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9 ?? ?? ?? ??",
+            "call",
+            "expect 48 8D 24 24 E9 ?? ?? ?? ?? CC CC 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9",
+            "add 29",
+            "expect 48 8D 24 24 E9"
+          ],
+          "source": "CDAL repair for 1.0.0.4084, from the game's code alone: anchored via IngameStringLoadAsync constructor without RTTI to vtable slot 1 (+0x8), then +29 (+0x1D) into the 11-byte header protector bridge (checked with test-sig on 1.0.0.4014 and 1.0.0.4084)"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60 EB ?? 4D 8B FD 49 8B D7 49 8B CE 48 83 C4 ?? 41 5F",
+          "ops": [
+            "rip 3 7",
+            "ptr 8",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 8D 24 24 E9 ?? ?? ?? ?? CC CC 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ??",
+            "add 29",
+            "expect 48 8D 24 24 E9"
+          ],
+          "source": "CDAL repair for 1.0.0.4084, from the game's code alone: direct vtable store before +0x58/+0x60 fields -> slot 1 (+0x8) -> +29 (+0x1D) third return entry in 11-byte header protector bridge (checked with test-sig on 1.0.0.4014 and 1.0.0.4084)"
         }
       ],
       "game_code": {

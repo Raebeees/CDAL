@@ -631,9 +631,18 @@
       "name": "pa::ClientInventoryActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of a character's inventory component, the holder that Inventory::GetHolder (id 45) returns and that sits at [[actor+0x68]+0xB8]. [holder] is this vtable, [holder+8] the actor, a u8 at +0x10, the item buckets at +0x18 and a u32 bucket count at +0x20 (as mods check them). 46 slots on 2.03.02, 47 on 1.0.0.3392. RTTI .?AVClientInventoryActorComponent@pa@@.",
+      "description": "vtable of a character's inventory component, the holder that Inventory::GetHolder (id 45) returns and that sits at [[actor+0x68]+0xB8]. [holder] is this vtable, [holder+8] the actor, a u8 at +0x10, the item buckets at +0x18 and a u32 bucket count at +0x20 (as mods check them). 46 slots on 2.03.02, 47 on 1.0.0.3392. RTTI .?AVClientInventoryActorComponent@pa@@. On 1.0.0.4084 the vtable at 0x5BA9798 keeps all 47 slots (0..46), including Slot10 (5535) at +0x50 and Slot26 (5536) at +0xD0; the constructor (0x9689890) obfuscates mov edi, 0xFFFF while keeping the same field initializations and destructor (0x968B530). Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "66 89 BB C8 02 00 00 66 89 BB D8 02 00 00 31 F6 89 B3 DC 02 00 00 66 89 BB E0 02 00 00",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.4084, from the game's code alone: constructor member init anchor -> func_start -> vtable store (tolerates protector obfuscation of mov edi, 0xFFFF; checked offline on 1.0.0.4014 and 1.0.0.4084)"
+        },
         {
           "pattern": "rtti .?AVClientInventoryActorComponent@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -654,15 +663,7 @@
           "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The game’s ClientInventoryActorComponent type descriptor and offset-zero complete-object locator identify its primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The game’s ClientInventoryActorComponent type descriptor and offset-zero complete-object locator identify its primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 92,
@@ -741,9 +742,16 @@
       "name": "pa::ItemInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of the item definition table that ItemInfoManager::sInstance (id 92) points to. 15 slots on 2.03.02. RTTI .?AVItemInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. LoadTable (642) is still slot 4. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 this vtable has 13 slots, not 14: the last slot (13, +0x68), a helper that copied a row's string through the row lookup, is gone; slots 0 to 12 kept their places, slot 2 still publishes the manager and slot 3 clears it, and the shared slot 12 (the row count getter) now reads +0x20 instead of +0x28 (PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "vtable of the item definition table that ItemInfoManager::sInstance (id 92) points to. 15 slots on 2.03.02. RTTI .?AVItemInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. LoadTable (642) is still slot 4. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 this vtable has 13 slots, not 14: the last slot (13, +0x68), a helper that copied a row's string through the row lookup, is gone; slots 0 to 12 kept their places, slot 2 still publishes the manager and slot 3 clears it, and the shared slot 12 (the row count getter) now reads +0x20 instead of +0x28 (PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.4084 this vtable keeps all 15 slots (0..14, 0xF) unchanged against 1.0.0.4014: slot 2 sets ItemInfoManager::sInstance (92), slot 3 clears it, slot 4 is LoadTable (642), slot 8 is ValidateRowsAndGroups (4136), and slot 12 is unchanged. The 0x1E -> 0xF slot-count audit change reflects a second 15-slot sibling vtable packed immediately after it at +0x78 on 1.0.0.4014 without an RTTI separator, whereas +0x78 is non-code on 1.0.0.4084. Checked offline on 1.0.0.4084 against 1.0.0.4014; no in-game validation.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 48 89 8B 88 00 00 00 48 89 8B 90 00 00 00 48 89 8B 98 00 00 00 48 89 8B A0 00 00 00 48 89 8B A8 00 00 00 48 89 8B B0 00 00 00 89 8B B8 00 00 00 C7 83 BC 00 00 00 FF FF FF FF",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.4084, from the game's code alone: constructor vtable store before member initialization (checked offline on 1.0.0.4014 and 1.0.0.4084)"
+        },
         {
           "pattern": "rtti .?AVItemInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -766,15 +774,7 @@
           "source": "CDAL secondary signature from game code. Slot 8 loads the duplicated non-reusable gimmick item diagnostic. The only pointer to this method in data identifies the table. Checked offline on 1.0.0.3999 and 1.0.0.4014."
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The ItemInfoManager type descriptor and offset-zero complete-object locator identify this vtable. Slots 2 and 3 set and clear the item definition manager pointer.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The ItemInfoManager type descriptor and offset-zero complete-object locator identify this vtable. Slots 2 and 3 set and clear the item definition manager pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 94,
