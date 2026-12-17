@@ -241,16 +241,9 @@ input[type="search"]:focus, input[type="text"]:focus, select:focus { border-colo
 .notice.warn { border-left-color: var(--warn); background: var(--warn-bg); }
 .notice.fail { border-left-color: var(--fail); background: var(--fail-bg); }
 .notice .muted { color: var(--muted); }
-.notice.notice-stack { flex-direction: column; align-items: stretch; gap: 8px; }
+.notice.notice-stack { flex-direction: column; align-items: stretch; gap: 6px; }
 .notice-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .progress-stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
-.progress-mods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.mod-chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px;
-  border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg); font-size: 12px;
-}
-.mod-chip a { color: inherit; text-decoration: none; font-weight: 500; }
-.mod-chip a:hover { text-decoration: underline; }
 
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
@@ -1068,8 +1061,14 @@ _PREVIEW_MOD_META = {
 }
 
 
-def _progress_details(ver: str, progress: dict | None, enrolled: list[dict] | None = None) -> str:
-    """Render public Wave 1 ID progress counts and preliminary enrolled-mod statuses (never error text)."""
+def _progress_details(
+    ver: str,
+    progress: dict | None,
+    enrolled: list[dict] | None = None,
+    *,
+    link_mods: bool = True,
+) -> str:
+    """Render compact Wave 1 ID progress and enrolled-mod count summary (per-mod preview lives in mods.html)."""
     if not isinstance(progress, dict) or progress.get("stage") not in ("initial", "analyzed"):
         return ""
     stage = progress["stage"]
@@ -1090,42 +1089,20 @@ def _progress_details(ver: str, progress: dict | None, enrolled: list[dict] | No
     out = [f'<div class="progress-stats" id="wave1-progress">{" &middot; ".join(stats_parts)}</div>']
     mod_states = progress.get("mods")
     if isinstance(mod_states, dict) and mod_states:
-        by_key = ({m["key"]: m for m in enrolled if isinstance(m, dict) and m.get("key")}
-                  if enrolled is not None else None)
-        items = []
+        allowed = ({m["key"] for m in enrolled if isinstance(m, dict) and m.get("key")}
+                   if enrolled is not None else None)
         counts = {"ok": 0, "partly": 0, "broken": 0}
         for key, st in mod_states.items():
-            if st not in _PREVIEW_MOD_META:
-                continue
-            if by_key is not None:
-                m = by_key.get(key)
-                if m is None:
-                    continue
-                name = str(m.get("name") or key)
-                nexus = str(m.get("nexus") or "")
-            else:
-                name = str(key)
-                nexus = ""
-            counts[st] += 1
-            order, tone, label = _PREVIEW_MOD_META[st]
-            items.append((order, name.casefold(), name, nexus, tone, label))
-        if items:
-            items.sort(key=lambda x: (x[0], x[1]))
-            chips = []
-            for _, _, name, nexus, tone, label in items:
-                title_html = (f'<a href="{escape(nexus)}" target="_blank" rel="noopener">{escape(name)}</a>'
-                              if nexus else f'<span>{escape(name)}</span>')
-                chips.append(f'<span class="mod-chip">{title_html}<span class="badge {tone}">{label}</span></span>')
-            summary = (f'Enrolled mods on <strong>{ver}</strong> (preliminary): '
-                       f'<strong>{counts["ok"]}</strong> working &middot; '
-                       f'<strong>{counts["partly"]}</strong> partial &middot; '
-                       f'<strong>{counts["broken"]}</strong> broken')
+            if st in counts and (allowed is None or key in allowed):
+                counts[st] += 1
+        if sum(counts.values()) > 0:
+            link = ' &middot; <a href="mods.html">See enrolled mods preview &rarr;</a>' if link_mods else ""
             out.append(
-                f'<div id="wave1-mods">'
-                f'<div class="kpi-sub">{summary}</div>'
-                f'<div class="progress-mods">{"".join(chips)}</div>'
-                f'<div class="kpi-sub">Preliminary Wave 1 status while verification and repairs run. '
-                f'Updates automatically as quarantined IDs are repaired.</div>'
+                f'<div class="kpi-sub" id="wave1-mods">'
+                f'Enrolled mods on <strong>{ver}</strong> (preliminary): '
+                f'<strong>{counts["ok"]}</strong> working &middot; '
+                f'<strong>{counts["partly"]}</strong> partial &middot; '
+                f'<strong>{counts["broken"]}</strong> broken{link}'
                 f'</div>'
             )
     return "".join(out)
@@ -1135,6 +1112,8 @@ def _pending_notice(
     latest_game: dict | None,
     patch: dict | None = None,
     enrolled: list[dict] | None = None,
+    *,
+    link_mods: bool = True,
 ) -> str:
     if latest_game and not latest_game.get("cdal_update_pending") and latest_game.get("repairs_in_progress"):
         return _repairs_notice(latest_game, patch) + _background_notice(latest_game, patch)
@@ -1142,7 +1121,7 @@ def _pending_notice(
         return _background_notice(latest_game, patch)
     ver = escape(latest_game.get("version") or "")
     pd = latest_game.get("patch_day")
-    details = _progress_details(ver, latest_game.get("progress"), enrolled)
+    details = _progress_details(ver, latest_game.get("progress"), enrolled, link_mods=link_mods)
     if pd in ("running", "failed"):
         cls = "notice warn"
         badge = '<span class="badge warn">Updating Now</span>'
@@ -3873,7 +3852,7 @@ def _build_mods(
     col_prev = f'On {escape(prev_id)}' if prev_id else "Previous Build"
     discord_url = shell_kw.get("discord_url", "https://discord.gg/Ucyp39ayUX")
     pager_hidden = "" if len(enrolled) > 10 else " hidden"
-    pending_html = _pending_notice(latest_game, patch, enrolled)
+    pending_html = _pending_notice(latest_game, patch, enrolled, link_mods=False)
 
     body = f"""{pending_html}
   <div class="notice">

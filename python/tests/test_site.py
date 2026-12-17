@@ -2067,16 +2067,19 @@ def test_wave1_progress_projects_strictly_filters_enrolled_and_renders_on_hub(si
         assert "Updating Now" in html
         assert "5,098" in html and "5,207" in html
         assert "109" in html and "quarantined and being repaired" in html
-        assert "Enrolled" in html and "Partial" in html
+        assert "<strong>0</strong> working &middot; <strong>1</strong> partial &middot; <strong>0</strong> broken" in html
+        assert "mod-chip" not in html and "progress-mods" not in html
         assert "private" not in html and "unlisted-private" not in html and "Download status unknown" not in html
         assert "\u2014" not in html
-    assert "Preview 3.0.0.0" in (out / "mods.html").read_text(encoding="utf-8")
+    assert "See enrolled mods preview" in (out / "index.html").read_text(encoding="utf-8")
+    mods_html = (out / "mods.html").read_text(encoding="utf-8")
+    assert "Preview 3.0.0.0" in mods_html and "Partial" in mods_html and "See enrolled mods preview" not in mods_html
     # Initial-stage scan wording renders cleanly before quarantine counts exist.
     init_html = site_hub._pending_notice({
         "version": "3.0.0.0", "cdal_update_pending": True, "patch_day": "running",
         "progress": {"stage": "initial", "resolved": 5166, "total": 5207, "quarantined": 0, "mods": {"enrolled": "ok"}},
     })
-    assert "Initial Wave 1 scan" in init_html and "5,166" in init_html and "41" in init_html and "Working" in init_html
+    assert "Initial Wave 1 scan" in init_html and "5,166" in init_html and "41" in init_html and "<strong>1</strong> working" in init_html
 
 
 def _quarantine(db, sid="5", reason="no signature matches on this build"):
