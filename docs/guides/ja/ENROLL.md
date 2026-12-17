@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 94c6764e -->
+<!-- translated from ENROLL.md @ 23f3a30e -->
 # MOD を登録する：ゲームのアップデートごとの状態
 
 > このページは自動翻訳です。[英語版](../ENROLL.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。
@@ -28,7 +28,7 @@ tools\cdal-studio.exe enroll <your mod's source> --name "My Mod" --author myname
 | ✅ | 動き続ける | すべての機能がオンです。 |
 | ⚠️ | 一部 | 一部の機能がオフです。MOD の残りは動きます。 |
 | ❌ | 壊れている | **中心機能** がオフか、半数を超える機能がオフです。 |
-| ⏳ | BSX 確認待ち | CDAL ID は解決済みですが、そのビルドでのゲーム内 `bsx_checked` 確認待ちの BSX Lua スクリプトです。 |
+| ⏳ | BSX 確認待ち | CDAL ID は解決済みですが、そのビルドでのゲーム内 `bsx_checked` 確認待ちの BSX 拡張または BSX Lua スクリプトです。 |
 | ❔ | 結果なし | そのゲームビルドの CDAL データがまだありません。 |
 
 状態が数えるのは、CDAL 自身によるゲームのチェックに基づく CDAL ID だけです。あなた自身の[アドレスパック](../PACKS.md)のアドレス、変更したゲームのデータファイル、構造体のレイアウトは、ゲームのアップデート後にご自身で確認してください。

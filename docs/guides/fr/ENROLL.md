@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 94c6764e -->
+<!-- translated from ENROLL.md @ 23f3a30e -->
 # Inscrire un mod : son état après chaque mise à jour du jeu
 
 > Cette page a été traduite automatiquement. La [version anglaise](../ENROLL.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL.
@@ -28,7 +28,7 @@ Inscrivez-le à nouveau quand une fonction se met à utiliser d’autres ID. Cha
 | ✅ | continue de fonctionner | Chaque fonction est active. |
 | ⚠️ | en partie | Certaines fonctions sont désactivées. Le reste du mod fonctionne. |
 | ❌ | cassé | Une fonction **essentielle** est désactivée, ou plus de la moitié des fonctions le sont. |
-| ⏳ | en attente de vérification BSX | Script BSX Lua dont les ID CDAL ont été résolus, en attente d’une validation `bsx_checked` en jeu pour ce build. |
+| ⏳ | en attente de vérification BSX | Plugin BSX ou script BSX Lua dont les ID CDAL ont été résolus, en attente d’une validation `bsx_checked` en jeu pour ce build. |
 | ❔ | pas de résultat | CDAL n’a pas encore de données pour ce build du jeu. |
 
 L’état ne compte que les ID CDAL, d’après la propre vérification du jeu par CDAL. Les adresses de votre [pack d’adresses](../PACKS.md), les fichiers de données du jeu modifiés et les dispositions de structures sont à vérifier par vous après une mise à jour du jeu.

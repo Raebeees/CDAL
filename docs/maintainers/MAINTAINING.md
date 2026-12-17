@@ -90,7 +90,7 @@ Options: `-AutoMerge` merges the build pull request as in step 7, `-NoAutoRepair
 
 Every patch gets a look in the [pitfalls register](../pitfalls/README.md) before its pull request is merged. Patch day's pull request ends with this as a reminder. On the branch:
 
-1. Read every entry whose status isn't `fixed`, and check it against the new build: is it still there, gone, or worse? Update the entry's status and fields.
+1. Read every entry whose status isn't `fixed`, and check it against the new build: is it still there, gone, or worse? Update the entry's status and fields. Patch day automatically extracts every active entry matching an enrolled mod (by mod name/key or shared CDAL ID) into the **Enrolled-mod pitfalls to review** section of `dumps\report-<build>.md`, Wave 1, and Wave 2 pull request descriptions (`python -m cdal_tools enrolled-pitfalls`). Verify every listed enrolled mod for hardcoded build-name checks, PE-timestamp tables, unchecked site packs, rigid compiled witnesses, or stale releases before calling it ready.
 2. Add an entry for anything this patch broke that no check caught (a wrong value found after the merge, a layout an author reported, a feature off in game), and for each new kind of change the patch made, even one CDAL handled: a layout that moved, a calling convention that changed, renumbered messages, vtables that grew. Name the IDs and the builds, and say which check catches it now, or that none does.
 3. When the register shows the same change in one ID of a family (one table manager, one class), check the other IDs of that family on the new build too, and write down what you found in their descriptions.
 4. Commit the register in the same pull request. A patch that changed nothing new needs no entry; say so in the pull request.
@@ -924,7 +924,8 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `nexus code-reviews [library] [--max N] [--list]` | AI code reviews of mods with no game address found; writes what two agents agree on into `db/compat-code-reviews.json` |
 | `enroll --name N --author A --source <mod source> [--pack <pack folder>] [--pinned-addresses]` | Adds a mod to the enrolled mods (`db/mods/`) shown in `docs/reference/mods.md`; `--source` also detects active version/PE-timestamp pins (`pinned_addresses`) ([ENROLL.md](../guides/ENROLL.md)) |
 | `enroll --code`, `enroll --from-code <code>`, `enroll --from-issue <file>` | The one-line enrollment code for the Discord form, and reading a code or an Enroll a mod issue back into `db/mods/` ([ENROLLMENT.md](../reference/ENROLLMENT.md#the-enrollment-code)) |
-| `enroll --source <BSX script folder>` | Enrolls a BSX Lua script from its `script.json` ([ENROLLMENT.md](../reference/ENROLLMENT.md#enroll-a-bsx-lua-script)) |
+| `enroll --source <BSX script folder>` | Enrolls a BSX Lua script from its `script.json` and scans `.lua` runtime API calls ([ENROLLMENT.md](../reference/ENROLLMENT.md#enroll-a-bsx-lua-script)) |
+| `enrolled-pitfalls [--include-fixed] [--json]` | Lists pitfalls register entries (`docs/pitfalls/README.md`) tied to enrolled mods by name or shared CDAL IDs, matching the list surfaced by `cdal patch-day` |
 
 ### Public scripts in `tools/`
 

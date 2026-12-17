@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (__version__, audit, binfmt, bsx_events, catalog, compat, docs_check, fixture, headergen, mod_review,
-               mods, nexus, overlay_i18n, pack, pe, port_scan, publish, request, rtti, site, sourcedb)
+               mods, nexus, overlay_i18n, pack, pe, pitfalls, port_scan, publish, request, rtti, site, sourcedb)
 from .pattern import parse_ops, resolve_signature
 
 REPO = Path(__file__).resolve().parents[2]
@@ -1423,6 +1423,8 @@ def cmd_enroll(args) -> int:
             setattr(mod, attr, getattr(args, attr).strip())
     if args.site_pack:
         mod.site_pack = True
+    if args.bsx_plugin is not None:
+        mod.bsx_plugin = args.bsx_plugin
     if args.public_ids is not None:
         mod.public_ids = args.public_ids
     if args.pack:
@@ -1434,10 +1436,14 @@ def cmd_enroll(args) -> int:
         mod.site_pack = True
     if args.source:
         if script:
-            found, uses_pack, uses_pins = [mods.Feature("Script", script["needs_ids"], core=True)], bool(script["packs"]), False
+            lua_extra = mods.scan_lua_runtime_ids(args.source, db.by_name())
+            ids_merged = list(dict.fromkeys([*script["needs_ids"], *lua_extra]))
+            found, uses_pack, uses_pins = [mods.Feature("Script", ids_merged, core=True)], bool(script["packs"]), False
         else:
             found, uses_pack = mods.scan_source(db, args.source)
             uses_pins = mods.has_pinned_addresses(db, args.source)
+            if args.bsx_plugin is None and mods.source_is_bsx_plugin(args.source):
+                mod.bsx_plugin = True
         if not found:
             print(f"error: found no cdal::require({{...}}) call or CDAL_ID_ array in {args.source}; "
                   "list the features with --feature instead", file=sys.stderr)
@@ -1506,6 +1512,21 @@ def _enroll_write(args, db, mod, path) -> int:
         if st["off"]:
             line += " (" + "; ".join(f"{o['feature']} misses {', '.join(o['missing'])}" for o in st["off"]) + ")"
         print(line)
+    return 0
+
+
+def cmd_enrolled_pitfalls(args) -> int:
+    """List pitfalls register entries tied to enrolled mods (docs/pitfalls/README.md)."""
+    reg = Path(args.register) if args.register else None
+    items = pitfalls.enrolled_pitfalls(Path(args.db), reg, include_fixed=args.include_fixed)
+    if args.json:
+        print(json.dumps(pitfalls.to_json_list(items), indent=2, ensure_ascii=False))
+        return 0
+    if not items:
+        scope = "matching" if args.include_fixed else "active"
+        print(f"No {scope} pitfalls tied to enrolled mods.")
+        return 0
+    print("\n".join(pitfalls.summary_lines(items, limit=len(items))).rstrip())
     return 0
 
 
@@ -2237,6 +2258,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--site-pack", action="store_true", help="the mod also uses its own site pack (docs/guides/PACKS.md)")
     p.add_argument("--pinned-addresses", action=argparse.BooleanOptionalAction, default=None,
                    help="mark a hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs")
+    p.add_argument("--bsx-plugin", action=argparse.BooleanOptionalAction, default=None,
+                   help="mark this mod as a native BSX plugin gated by bsx_checked on new game builds")
     p.add_argument("--public-ids", action=argparse.BooleanOptionalAction, default=None,
                    help="opt in to show this mod's name next to its declared IDs on the public ID Explorer (game-builds.html)")
     p.add_argument("--pack", metavar="FOLDER", help="the mod's signed site pack folder: adds how many addresses it "
@@ -2251,6 +2274,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--report", metavar="FILE", help="with --from-code or --from-issue: also write the result as "
                                                     "JSON (key, errors in plain words, status per build)")
     p.set_defaults(fn=cmd_enroll)
+
+    p = sub.add_parser("enrolled-pitfalls", help="list pitfalls register entries tied to enrolled mods "
+                                                 "(docs/pitfalls/README.md)")
+    p.add_argument("--register", metavar="FILE", help="pitfalls register markdown file (default: docs/pitfalls/README.md)")
+    p.add_argument("--include-fixed", action="store_true", help="include fixed entries in addition to active ones")
+    p.add_argument("--json", action="store_true", help="print matching pitfalls as JSON")
+    p.set_defaults(fn=cmd_enrolled_pitfalls)
 
     p = sub.add_parser("translations", help="check translation catalogs, or record re-translated texts "
                                             "(docs/maintainers/TRANSLATING.md)")

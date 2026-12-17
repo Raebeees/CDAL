@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 94c6764e -->
+<!-- translated from ENROLL.md @ 23f3a30e -->
 # 登记模组：它在每次游戏更新后的状态
 
 > 本页为自动翻译，以[英文版](../ENROLL.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。
@@ -28,7 +28,7 @@ tools\cdal-studio.exe enroll <your mod's source> --name "My Mod" --author myname
 | ✅ | 继续可用 | 每个功能都已开启。 |
 | ⚠️ | 部分可用 | 部分功能已关闭，模组的其余部分正常。 |
 | ❌ | 失效 | 某个 **核心** 功能已关闭，或超过一半的功能已关闭。 |
-| ⏳ | 等待 BSX 检查 | CDAL ID 已解析，正等待该版本完成游戏内 `bsx_checked` 确认的 BSX Lua 脚本。 |
+| ⏳ | 等待 BSX 检查 | CDAL ID 已解析，正等待该版本完成游戏内 `bsx_checked` 确认的 BSX 插件或 BSX Lua 脚本。 |
 | ❔ | 无结果 | CDAL 还没有该游戏版本的数据。 |
 
 状态只统计 CDAL ID，依据的是 CDAL 自己对游戏的检查。你自己[地址包](../PACKS.md)中的地址、被修改的游戏数据文件和结构体布局，需要你在游戏更新后自行检查。

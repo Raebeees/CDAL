@@ -39,6 +39,8 @@ pub struct Mod {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pinned_addresses: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bsx_plugin: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub public_ids: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pack: Option<Pack>,
@@ -274,6 +276,9 @@ pub fn to_code(cat: &Catalog, key: &str, m: &Mod) -> Result<String, String> {
     if m.pinned_addresses {
         s += ",\"pinned_addresses\":true";
     }
+    if m.bsx_plugin {
+        s += ",\"bsx_plugin\":true";
+    }
     if m.public_ids {
         s += ",\"public_ids\":true";
     }
@@ -319,6 +324,9 @@ pub fn command(m: &Mod, source: Option<&str>) -> String {
     }
     if m.pinned_addresses {
         parts.push("--pinned-addresses".into());
+    }
+    if m.bsx_plugin {
+        parts.push("--bsx-plugin".into());
     }
     if m.public_ids {
         parts.push("--public-ids".into());
@@ -455,6 +463,34 @@ mod tests {
         let hybrid_code = to_code(&cat, "my-mod", &hybrid).unwrap();
         assert!(hybrid_code.contains("\"pinned_addresses\":true,\"public_ids\":true"));
         assert!(command(&hybrid, None).contains("--pinned-addresses"));
+    }
+
+    #[test]
+    fn bsx_plugin_serializes_only_when_enabled() {
+        let cat = Catalog::embedded().unwrap();
+        let base = Mod {
+            name: "My Plugin".into(),
+            author: "me".into(),
+            features: vec![Feature {
+                name: "World".into(),
+                ids: vec!["WorldSystem::sInstance".into()],
+                core: true,
+                at: None,
+            }],
+            ..Default::default()
+        };
+        assert!(!to_json(&base).contains("bsx_plugin"));
+        assert!(!to_code(&cat, "my-plugin", &base).unwrap().contains("bsx_plugin"));
+        assert!(!command(&base, None).contains("--bsx-plugin"));
+
+        let plugin = Mod {
+            bsx_plugin: true,
+            ..base
+        };
+        assert!(to_json(&plugin).contains("\"bsx_plugin\": true"));
+        let code = to_code(&cat, "my-plugin", &plugin).unwrap();
+        assert!(code.contains("\"bsx_plugin\":true"));
+        assert!(command(&plugin, None).contains("--bsx-plugin"));
     }
 
     #[test]

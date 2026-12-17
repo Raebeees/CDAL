@@ -1283,6 +1283,7 @@ async fn enroll_from_source(st: State<'_, AppState>, folder: String, name: Strin
         author,
         site_pack: sf.site_pack,
         pinned_addresses: sf.pinned_addresses,
+        bsx_plugin: sf.bsx_plugin,
         script: sf.script.as_ref().map(|s| enroll::ScriptMeta {
             version: s.version.clone(),
             needs_plugins: s.needs_plugins.clone(),

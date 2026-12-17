@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ bf9b7803 -->
+<!-- translated from STUDIO.md @ 2509b1fe -->
 # CDAL Studio：1 つのウィンドウで MOD を移植・作成する
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -277,7 +277,7 @@ cdal-studio todo <copy>                    what's left to port in that copy; exi
 cdal-studio check <mod source>             the "Done means" checks, the verdict and what's left; exit 1 on a failure
 cdal-studio build <mod source> --install   build it (Release, x64) and copy the .asi into the game's bin64
 cdal-studio new cpp --name "My Mod" --sdk <SDK folder>
-cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --pinned-addresses, --public-ids)
+cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --pinned-addresses, --bsx-plugin, --public-ids)
 cdal-studio inspect MyMod.asi              a built mod: its patterns and their IDs, hook library, source links
 cdal-studio fetch <GitHub link> --dir <folder>   download a mod's source; prints the folder to port
 cdal-studio hooks --owner "My Mod"         read CDAL\hooks.log, with what to do under each refusal

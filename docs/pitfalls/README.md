@@ -197,6 +197,12 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-167](#pf-167-midhook-on-a-call-site-and-earlier-chain-hooks-changed-callee-return-addresses) | MidHook on a call site and earlier chain hooks changed callee return addresses | hook | fixed |
 | [PF-168](#pf-168-vtable-slots-can-agree-on-a-shifted-start) | Vtable slots can agree on a shifted start | value | fixed |
 | [PF-169](#pf-169-studio-check-and-port-scan-flagged-rc-data-bins-sysdir-dxgi-loads-and-overlay-hook-wrappers) | Studio Check and port-scan flagged .rc data bins, sysdir DXGI loads, and overlay hook wrappers | tool | fixed |
+| [PF-170](#pf-170-native-bsx-plugins-lacked-bsx-check-gating-in-enrolled-mod-status) | Native BSX plugins lacked BSX check gating in enrolled mod status | tool | fixed |
+| [PF-171](#pf-171-bsx-lua-script-enrollments-omitted-runtime-ids-outside-manifest-uses) | BSX Lua script enrollments omitted runtime IDs outside manifest uses | tool | fixed |
+| [PF-172](#pf-172-enrolled-asi-mods-hid-hardcoded-build-checks-and-rigid-witnesses-behind-passing-cdal-ids) | Enrolled ASI mods hid hardcoded build checks and rigid witnesses behind passing CDAL IDs | other mod | open |
+| [PF-173](#pf-173-enrolled-site-pack-mods-showed-requirements-met-when-their-pack-failed-completely) | Enrolled site-pack mods showed Requirements met when their pack failed completely | other mod | open |
+| [PF-174](#pf-174-published-nexus-archive-lagged-repository-fixes-on-an-enrolled-bsx-lua-script) | Published Nexus archive lagged repository fixes on an enrolled BSX Lua script | process | fixed |
+| [PF-175](#pf-175-patch-day-did-not-cross-check-enrolled-mods-against-open-pitfalls) | Patch day did not cross-check enrolled mods against open pitfalls | process | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2436,3 +2442,81 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Updated `python/cdal_tools/port_scan.py` and `studio/core/src/scan.rs` in parity: added `sl.interposer` to `SYSTEM_DLLS`; verified on-disk `.rc` `RCDATA` files within the scanned folder and skipped non-executable extensions whose header is neither PE (`MZ`) nor a compressed archive (missing files, PE/archive headers, `.asi`/`.dll`/`.exe` extensions, and paths outside the scan root still flag); recognized `GetSystemDirectory[AW]` / `GetSystemWow64Directory[AW]` buffers appended solely with literal `SYSTEM_DLLS` filenames (with no overwrites); extended `GetProcAddress` module tracing to `SYSTEM_DLLS` arrays; and added a cross-file wrapper pass that reclassifies `MH_CreateHook` and `VirtualProtect` helpers to non-game DLL-export or DirectX hooks only when every call site across the scanned source passes a provably non-game Win32/system DLL export or DirectX/DXGI COM vtable target (helpers with zero callers or any non-proven caller stay flagged).
 - **Check that catches it now:** `studio::core::scan::tests::rc_non_pe_bin_sysdir_load_and_overlay_hook_wrappers`, `studio::core::check::tests::overlay_wrappers_rc_data_bins_and_sysdir_dxgi_pass_check`, `test_port_scan_rc_non_pe_bin_sysdir_load_and_overlay_wrappers` in `python/tests/test_tools.py`, and `test_overlay_wrappers_rc_non_pe_and_sysdir_parity` in `python/tests/test_studio_parity.py`.
 - **Lessons:** Checking the first bytes of on-disk `.rc` assets and requiring every caller of a hook or vtable wrapper to resolve to a non-game system/DirectX target removes overlay false positives without weakening detection of real embedded binaries or unported game hooks.
+
+### PF-170: Native BSX plugins lacked BSX check gating in enrolled mod status
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-17, offline audit of all nine enrolled mods on `1.0.0.4014`.
+- **Builds:** Any new build before `bsx_checked` is recorded.
+- **IDs:** none
+- **What broke:** Custom Mounts Framework (`BSX/plugins/CustomMounts.dll`) depends on BSX `FRAME` and `SAVE` events, which `BSX.asi` keeps disabled on builds without `bsx_checked` (PF-128). Because `mods.status()` only checked `bsx_checked` when `mod.script` was present, native C/C++ BSX plugins without a `script` block would falsely show `Requirements met` on an unchecked build instead of `Awaiting BSX check`.
+- **Root cause:** The enrollment schema had no flag distinguishing a native BSX plugin from a standalone `.asi` mod.
+- **Fix or workaround:** Added the optional `"bsx_plugin": true` enrollment field (`python/cdal_tools/mods.py`, `python/cdal_tools/cli.py`, `studio/core/src/enroll.rs`, `studio/core/src/features.rs`, `studio/cli/src/main.rs`), auto-detected `bsx_plugin_query`/`bsx_plugin_load` during source scans, gated `bsx_unchecked` on `mod.script is not None or mod.bsx_plugin`, and set `"bsx_plugin": true` in `db/mods/custom-mounts-framework.json`.
+- **Check that catches it now:** Unit tests in `python/tests/test_enrolled_pitfalls.py`, `python/tests/test_studio_parity.py`, and `studio/core/src/enroll.rs` verify `bsx_unchecked` and `Awaiting BSX check` for `bsx_plugin` enrollments on unchecked builds.
+- **Lessons:** Native BSX plugins share the same `bsx_checked` event gate as BSX Lua scripts and must carry explicit BSX gating in the enrollment schema.
+
+### PF-171: BSX Lua script enrollments omitted runtime IDs outside manifest uses
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-17, offline cross-check of enrolled BSX Lua scripts against `bsx/lua/*.cpp`.
+- **Builds:** All builds running BSX Lua API 4 through 9.
+- **IDs:** 221, 323, 404, 713, 714, 1044, 1066, 1198, 1601, 1887, 2898, 3356, 3357, 3362, 5844, 6029, 6073, 6136
+- **What broke:** Three enrolled BSX Lua mods omitted CDAL IDs actually queried by their C++ runtimes: Crimson Frame missed 11 IDs across `camera_input_runtime.cpp` (404, 1066, 3356, 3357) and `hud_runtime.cpp` (221, 1198, 2898, 3362, 5844, 6029, 6136); Parley - NPC Dialogue Framework missed 5 `game.ui.state` IDs (323, 713, 714, 1601, 1887) plus `CommonTargetActorComponent::UpdateTargetKey` (1044) for `game.world.target`; Havok Physics - Ragdoll - Destruction and Blood Control missed `Unclassified::EffectDisplayParamsConstruct` (6073). All 18 IDs resolved on `1.0.0.4014`, so nothing failed yet, but a break in any of them on a future patch would have been invisible on the status board.
+- **Root cause:** `bsx/lua/manifest.cpp` keeps newer capability lists (`hud`, `camera`, `photo`, `blood`, `physics`, `combat`) empty for soft load-time gating, so `enroll --source` only expanded the legacy `uses` lists and missed dynamic runtime IDs unless added manually.
+- **Fix or workaround:** Added the missing IDs to `db/mods/crimson-frame.json`, `db/mods/parley.json`, and `db/mods/havok-physics-ragdoll-blood.json`, and added Lua API call scanning (`game.ui.state`, `game.world.target`, `game.input.set_capture`, `game.hud.*`) to both `python/cdal_tools/mods.py` and `studio/core/src/features.rs`.
+- **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` verifies that enrolled in-repo BSX Lua scripts declare every CDAL ID referenced by the C++ runtime files their Lua APIs invoke, and checks `scan_lua_runtime_ids` during script enrollment.
+- **Lessons:** Load-time manifest gates can stay permissive, but enrollment must still declare every runtime CDAL ID a script depends on so patch day tracks regressions.
+
+### PF-172: Enrolled ASI mods hid hardcoded build checks and rigid witnesses behind passing CDAL IDs
+
+- **Status:** open
+- **Kind:** other mod
+- **Reported:** 2026-12-17, offline binary and disassembly audit of published Nexus archives for enrolled mods on `1.0.0.4014`.
+- **Builds:** 1.0.0.3999, 1.0.0.4014, 1.0.0.4084, and future game builds until each author removes build-pinned checks.
+- **IDs:** 226, 227, 6322, 6323
+- **What broke:** Even when every enrolled CDAL ID resolved on `1.0.0.4014`, five enrolled `.asi` mods carried non-CDAL build gates, hardcoded RVA tables, or rigid compiled witnesses: (1) Player Status Modifier (Updated) (`PSM_CDAL` `1.0.229.49`) hardcodes `cdal_build_name() == "1.0.0.3850"` in three enrolled features (Blackstar roof summon, Blackstar town dismount diagnostic, Blackstar village summon), turning all three off on `1.0.0.3999` and `1.0.0.4014`, and hardcodes exact `"1.0.0.3999"`/`"1.0.0.4014"` checks in Oxygen and Unmounted mount Health diagnostic that fail or regress on newer builds; (2) KC - Live Character Editor (Chromatic Edition) checks exact `cdal_build_name() == "1.0.0.4014"` in three of four binaries (camera zoom stride `0x90` vs `0x8C` in `KaehoticCreation.asi`, offset `0x2CC` vs `0x2BC` in `KaehoticCreation.Body.asi`, and a build branch in `KaehoticCreation.Equipment.asi`), causing silent fallback to pre-4014 values on newer builds; (3) Crimson FastLoad `1.2.7` works on `1.0.0.4014` via `6322`/`6323` and `226` (ignoring legacy `227`), while its unported PE-timestamp features are tracked separately under `"pinned_addresses": true` ([PF-166](#pf-166-enrolled-hybrid-mod-showed-working-after-patch-while-non-cdal-pinned-features-went-off)); (4) Super Axiom Force (Updated) (`SAF_CDAL` `2.07.01-r48`) validates roughly 144 rigid byte-sequence witnesses across three compiled build profiles (`3850`, `3999`, `4014`) that disable features on minor codegen drift; (5) KC - Start Menu Changer `v3` core features work on `1.0.0.4014`, while its opt-in `[Debug] Trace=1` diagnostic fails 4 of 7 RTTI lookups (`GameStartInfoManager` and three `TrocTr` classes) stripped in 2.07 (PF-120).
+- **Root cause:** CDAL ID enrollment verifies only declared CDAL IDs; exact `cdal_build_name()` branches, PE-timestamp RVA tables, and compiled instruction-byte profiles bypass CDAL's version abstraction.
+- **Fix or workaround:** Keep this entry open so `cdal patch-day` flags these five enrolled mods on every new build; notify external authors to replace exact build-name branches with CDAL offset IDs or instruction-level `cdal::hooks::read_original` checks, and enforce the same check during future ports ([PORTING.md](../agents/PORTING.md)).
+- **Check that catches it now:** `cdal enrolled-pitfalls` and `cdal patch-day` (`python/cdal_tools/pitfalls.py`) automatically list this open entry in Wave 1 and Wave 2 reports on every game patch.
+- **Lessons:** Never branch on `cdal_build_name() == "<build>"` or embed PE-timestamp RVA tables in a CDAL mod; inspect binaries for hidden build checks and witnesses before treating green ID coverage as proof a mod survives the next patch.
+
+### PF-173: Enrolled site-pack mods showed Requirements met when their pack failed completely
+
+- **Status:** open
+- **Kind:** other mod
+- **Reported:** 2026-12-17, offline audit of Parley - NPC Dialogue Framework `0.6.0` on `1.0.0.4014`.
+- **Builds:** 1.0.0.3999, 1.0.0.4014, 1.0.0.4084.
+- **IDs:** 336
+- **What broke:** All 6 site-pack entries in Parley - NPC Dialogue Framework (`parley-1.0.0.3850.cdal` and `parley-signatures.cdal`) fail to resolve on `1.0.0.3999` and `1.0.0.4014`: two fail because `ClientAiActorComponent` RTTI was stripped (PF-120), four fail their byte patterns, and `Parley.asi`'s built-in fallback RVAs only run when `cdal_build_name() == "1.0.0.3850"`. Only `ClientRequest::Framework` (336) resolves, leaving the native `Parley.asi` layer completely inactive (understood as an incomplete port), yet the Hub displayed a green `Requirements met` badge with only a secondary footnote.
+- **Root cause:** CDAL's status board evaluates only declared CDAL IDs, and `_mod_build_label()` rendered the same green `Requirements met` badge for mods carrying unchecked external site packs.
+- **Fix or workaround:** Updated `python/cdal_tools/site_hub.py` so enrolled mods with `site_pack` render an amber `IDs met (pack unchecked)` badge instead of green `Requirements met` when CDAL IDs pass, and kept this pitfall open until Parley finishes porting its native layer to 2.07+ builds.
+- **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` verifies the `IDs met (pack unchecked)` badge for site-pack mods, and `cdal patch-day` surfaces this open entry in patch-day reports via `python/cdal_tools/pitfalls.py`.
+- **Lessons:** Never show an unqualified green `Requirements met` badge when a mod still depends on an unverified site pack; surface unchecked packs visibly and track incomplete ports as open pitfalls.
+
+### PF-174: Published Nexus archive lagged repository fixes on an enrolled BSX Lua script
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-17, diff of the published Nexus Mods archive for Havok Physics - Ragdoll - Destruction and Blood Control (`1.1.0`) against `bsx/lua/examples/havok_physics_ragdoll_blood/`.
+- **Builds:** All builds running BSX Lua API 9.
+- **IDs:** none
+- **What broke:** The published Nexus Mods archive for Havok Physics - Ragdoll - Destruction and Blood Control (`1.1.0`) still carried `script.json` version `1.0.0` and lacked the PF-144 and PF-146 repository fixes across `main.lua`, `profiles.lua`, all six `ui_*.lua` modules, and all 15 locale files, leaving players on the old `debris_restitution = 0.98` float-endpoint batch rejection and pre-fix Arena return and profile error paths.
+- **Root cause:** Repository fixes and `db/mods/havok-physics-ragdoll-blood.json` were updated without bumping `script.json` and republishing the Nexus archive.
+- **Fix or workaround:** Bumped `bsx/lua/examples/havok_physics_ragdoll_blood/script.json` and `db/mods/havok-physics-ragdoll-blood.json` to `1.2.0`, packaged all 29 script/locale/notice files, uploaded `1.2.0` (Nexus file `27869`, archiving `1.1.0`), and posted the `1.2.0` changelog on Nexus Mods.
+- **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` verifies in-repo BSX Lua script enrollment coverage, and `cdal enrolled-pitfalls` surfaces active enrolled-mod pitfalls on every patch day.
+- **Lessons:** Whenever an enrolled in-repo mod receives bug fixes, bump `script.json` version, update `db/mods/<key>.json`, and publish the matching Nexus archive together.
+
+### PF-175: Patch day did not cross-check enrolled mods against open pitfalls
+
+- **Status:** fixed
+- **Kind:** process
+- **Reported:** 2026-12-17, maintainer review after auditing enrolled mods on `1.0.0.4014`.
+- **Builds:** All builds handled by `cdal patch-day`.
+- **IDs:** none
+- **What broke:** Patch day logged enrolled-mod ID transitions (`enrolled_transitions`) and printed a generic footer note to read `docs/pitfalls/README.md`, but never matched active pitfall entries against enrolled mods by name or shared IDs. Known mod-specific risks (hardcoded build checks, unchecked site packs, stale releases, or fragile witnesses) could go unreviewed during Wave 1 and Wave 2.
+- **Root cause:** `patch_day.py` had no parser connecting `docs/pitfalls/README.md` entries to `db/mods/*.json`.
+- **Fix or workaround:** Added `python/cdal_tools/pitfalls.py`, the `cdal enrolled-pitfalls` command, and automatic **Enrolled-mod pitfalls to review** sections in `dumps/report-<build>.md`, Wave 1 PR descriptions (`wave1_body`), and Wave 2 PR descriptions (`wave2_body`), plus updated `docs/maintainers/MAINTAINING.md`, `docs/agents/MAINTAINER_NOTES.md`, and `docs/agents/PORTING.md`.
+- **Check that catches it now:** `python/tests/test_enrolled_pitfalls.py` and `python/tests/test_pitfalls.py` verify that active pitfalls naming an enrolled mod or sharing one of its CDAL IDs appear in `enrolled_pitfalls()`, `wave1_body()`, and `wave2_body()`.
+- **Lessons:** Record every discovered issue on an enrolled or newly ported mod in `docs/pitfalls/README.md` and let patch day surface every active match automatically on every game update.

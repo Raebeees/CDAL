@@ -120,7 +120,7 @@ export interface AgentStart { folder: string; files: number; skipped?: string[];
 export interface ScanResult { report: ScanReport; findings: Finding[]; features: PlanFeature[]; markdown: string; millis: number }
 export interface Feature { name: string; ids: string[]; core?: boolean; at?: string | null }
 export interface Mod {
-  name: string; author: string; nexus?: string; discord?: string; site_pack?: boolean; pinned_addresses?: boolean; public_ids?: boolean;
+  name: string; author: string; nexus?: string; discord?: string; site_pack?: boolean; pinned_addresses?: boolean; bsx_plugin?: boolean; public_ids?: boolean;
   pack?: { sites: number; signed: number } | null;
   script?: { version: string; needs_plugins: string[]; packs: string[] } | null;
   features: Feature[];

@@ -1150,7 +1150,7 @@ def _pending_notice(
     return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
 
 
-def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
+def _mod_build_label(bstat: dict, st: str, *, has_site_pack: bool = False) -> tuple[str, str, str]:
     """(tone, label, hover) of an enrolled mod's status badge on one build. A mod whose missing IDs all have new IDs
     (mod_update) says it needs a mod update and names them, so nobody takes a CDAL update as its fix."""
     if bstat.get("mod_update"):
@@ -1178,6 +1178,13 @@ def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
             ids = f"{ad} CDAL ID{'s' if ad != 1 else ''}" if isinstance(ad, int) and ad > 0 else "CDAL IDs"
             hover += f" Works via CDAL contract adapter for {ids}; requires an updated cdal.dll."
         return ("warn", "CDAL IDs met (hybrid)", hover)
+    if st == "ok" and has_site_pack:
+        return (
+            "warn",
+            "IDs met (pack unchecked)",
+            "All declared CDAL IDs have addresses, but this mod also uses addresses from its own site pack, "
+            "which CDAL does not verify after a game update.",
+        )
     tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
     label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else ("Broken" if st == "broken" else st))
     hover = ""
@@ -1236,7 +1243,7 @@ def _build_overview(
     for m in enrolled[:6]:
         bstat = (m.get("builds") or {}).get(newest_id, {})
         st = bstat.get("status", "unknown")
-        tone, label, hover = _mod_build_label(bstat, st)
+        tone, label, hover = _mod_build_label(bstat, st, has_site_pack=bool(m.get("site_pack")))
         feat_cnt, id_cnt = _mod_counts(m, newest_id)
         build_tag = f'{escape(label)} on {escape(newest_id)}' if newest_id else escape(label)
         title = f' title="{escape(hover, quote=True)}"' if hover else ""
@@ -3821,9 +3828,9 @@ def _build_mods(
         preview_ver = str(latest_game.get("version") or "")
         preview_mods = dict(latest_game["progress"]["mods"])
 
-    def fmt_st(bstat: dict) -> str:
+    def fmt_st(bstat: dict, has_site_pack: bool = False) -> str:
         st = bstat.get("status", "unchecked")
-        cls, lbl, hover = _mod_build_label(bstat, st)
+        cls, lbl, hover = _mod_build_label(bstat, st, has_site_pack=has_site_pack)
         if st == "partly" and not bstat.get("mod_update") and not bstat.get("bsx_unchecked"):
             lbl = "Some features off"
         title = f' title="{escape(hover, quote=True)}"' if hover else ""
@@ -3859,8 +3866,8 @@ def _build_mods(
           <td>{escape(author)}</td>
           <td class="num">{feat_cnt} features</td>
           <td class="num">{id_cnt} IDs</td>{preview_td}
-          <td>{fmt_st(b1)}</td>
-          <td>{fmt_st(b0)}</td>
+          <td>{fmt_st(b1, bool(m.get("site_pack")))}</td>
+          <td>{fmt_st(b0, bool(m.get("site_pack")))}</td>
         </tr>""")
     colspan = 7 if preview_mods else 6
     tbody_rows = "".join(rows) or f'<tr><td colspan="{colspan}" style="color:var(--muted)">No mods enrolled yet.</td></tr>'

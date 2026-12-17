@@ -2,6 +2,7 @@
   "name": "Custom Mounts Framework",
   "author": "Ratrider",
   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4880",
+  "bsx_plugin": true,
   "features": [
     {
       "name": "Mount Pack VFS & Live Tables",

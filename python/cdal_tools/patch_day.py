@@ -863,9 +863,11 @@ def _queue_rows(queue: list[dict], limit: int) -> list[str]:
 
 def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolved: int, source: str,
                check_line: str, lua_note: str, blockers: list[str], auto_merge: bool, issue: int | None,
-               report_name: str, transitions=()) -> str:
+               report_name: str, transitions=(), enrolled_pitfalls=()) -> str:
     """The build pull request's description: what the build keeps, what is quarantined by tier, and whether it
     may merge by itself. The whole report stays in dumps\\report-<build>.md."""
+    from . import pitfalls
+
     a = analysis or {}
     queue = a.get("queue") or []
     t = tier_counts(queue)
@@ -881,6 +883,7 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
            f"- repair queue: **{t[0]}** for BSX and enrolled mods (tier 0), **{t[1]}** used by scanned Nexus mods "
            f"(tier 1), **{t[2]}** research only (tier 2)", "", check_line, "", lua_note, ""]
     out += transition_lines(transitions)
+    out += pitfalls.summary_lines(list(enrolled_pitfalls))
     if blockers:
         out += [("**Not merging by itself:** " if auto_merge else "**`-AutoMerge` would not merge this:** ")
                 + "; ".join(blockers) + ".", ""]
@@ -903,7 +906,9 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
     footer = (f"\nMade by `cdal patch-day` (`tools/patch-day.ps1`) from {source}. The whole report is in "
               f"`dumps\\{report_name}` on the PC that ran it. Merging this publishes a data release with the new "
               "`.cdal` files.\n\nBefore merging: add this patch to `docs/pitfalls/README.md` (what broke, why, "
-              "what was fixed, what stays open), and check its open entries against this build.\n")
+              "what was fixed, what stays open), review every enrolled-mod pitfall listed above (including "
+              "hardcoded build gates, site packs, rigid witnesses, and stale packages), and check open register "
+              "entries against this build.\n")
     if issue:
         footer += f"\nCloses #{issue}.\n"
     return limit_body("\n".join(out), footer, report_name) + footer
@@ -914,7 +919,10 @@ def wave2_title(build: str, queue: list[dict]) -> str:
     return f"Repair quarantined/missing IDs for {build} (Tier 0: {t[0]}, Tier 1: {t[1]}, Tier 2: {t[2]})"
 
 
-def wave2_body(build: str, queue: list[dict], wave1_url: str | None, queue_name: str) -> str:
+def wave2_body(build: str, queue: list[dict], wave1_url: str | None, queue_name: str,
+               enrolled_pitfalls=()) -> str:
+    from . import pitfalls
+
     out = [f"Wave 2 of patch day for {build}: the IDs the build pull request "
            f"{'(' + wave1_url + ') ' if wave1_url else ''}quarantined or left without a value, most needed first. "
            f"Repair them on this branch (`git switch repair/{build}`; docs/agents/ID_FINDING.md), take each one "
@@ -923,6 +931,7 @@ def wave2_body(build: str, queue: list[dict], wave1_url: str | None, queue_name:
            f"The whole queue, with each ID's old value and repair suggestion, is in `dumps\\{queue_name}` on the "
            "PC that ran patch day. `python -m cdal_tools diff-query` keeps both builds loaded for checking a "
            "candidate signature in milliseconds (docs/maintainers/MAINTAINING.md).", ""]
+    out += pitfalls.summary_lines(list(enrolled_pitfalls))
     tier0 = [q for q in queue if q.get("tier") == 0]
     enrolled_t0 = [q for q in tier0 if is_enrolled_queue_item(q)]
     if enrolled_t0:
@@ -1633,11 +1642,19 @@ class Run:
             self.update_packs(image)
 
         # --- The report ---
+        from . import pitfalls
+
         transitions = enrolled_transitions(db, prev, build) if analysis is not None else []
+        ep = pitfalls.enrolled_pitfalls(db, wt / "docs" / "pitfalls" / "README.md")
+        if ep:
+            codes = ", ".join(item.entry.code for item in ep)
+            self.say(f"Enrolled-mod pitfalls to review on {build}: {len(ep)} active ({codes}).")
         # The disk report describes raw values before adapters, repairs and quarantine.
         parts = [report.read_text(encoding="utf-8").partition("### Enrolled mods")[0]]
         if transitions:
             parts.append("\n".join(transition_lines(transitions)))
+        if ep:
+            parts.append("\n".join(pitfalls.summary_lines(ep)))
         if amd.exists():
             parts.append(amd.read_text(encoding="utf-8"))
         parts += [n for n in notes]
@@ -1671,7 +1688,7 @@ class Run:
         report_name = f"report-{build}.md"
         issue = None if o.no_pull_request else self.issue(slug)
         body = wave1_body(build, analysis, stored, prev_resolved, source, check_line, lua_note, blockers,
-                          o.auto_merge, issue, report_name, transitions)
+                          o.auto_merge, issue, report_name, transitions, ep)
         if o.rehearse:
             copy = self.dumps / f"rehearsal-{build}.md"
             copy.write_text(full_text, encoding="utf-8")
@@ -1680,7 +1697,7 @@ class Run:
                 q = self.dumps / f"rehearsal-repair-queue-{build}.json"
                 shutil.copy2(queue_file, q)
                 (self.dumps / f"rehearsal-{build}-repair-pr-body.md").write_text(
-                    wave2_body(build, queue, None, q.name), encoding="utf-8")
+                    wave2_body(build, queue, None, q.name, ep), encoding="utf-8")
             for t in ("Commit and push build branch", "Pull request", "Merge", "Repair queue (wave 2)"):
                 self.status.plan(t, "skipped", "rehearsal")
             gate = "would merge by itself" if not blockers else "would not merge by itself: " + "; ".join(blockers)

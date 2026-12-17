@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 94c6764e -->
+<!-- translated from ENROLL.md @ 23f3a30e -->
 # 모드 등록하기: 게임 업데이트마다의 상태
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../ENROLL.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요.
@@ -28,7 +28,7 @@ tools\cdal-studio.exe enroll <your mod's source> --name "My Mod" --author myname
 | ✅ | 계속 동작함 | 모든 기능이 켜져 있어요. |
 | ⚠️ | 일부 | 일부 기능이 꺼져 있어요. 모드의 나머지는 동작해요. |
 | ❌ | 고장 | **핵심** 기능이 꺼져 있거나, 절반이 넘는 기능이 꺼져 있어요. |
-| ⏳ | BSX 확인 대기 | CDAL ID는 찾았지만, 해당 빌드의 게임 내 `bsx_checked` 승인을 기다리는 BSX Lua 스크립트예요. |
+| ⏳ | BSX 확인 대기 | CDAL ID는 찾았지만, 해당 빌드의 게임 내 `bsx_checked` 승인을 기다리는 BSX 플러그인 또는 BSX Lua 스크립트예요. |
 | ❔ | 결과 없음 | 그 게임 빌드의 CDAL 데이터가 아직 없어요. |
 
 상태가 세는 것은 CDAL이 직접 게임을 검사해 얻은 CDAL ID뿐이에요. 당신의 [주소 팩](../PACKS.md)에 있는 주소, 수정한 게임 데이터 파일, 구조체 레이아웃은 게임 업데이트 후 직접 확인하세요.

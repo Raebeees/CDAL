@@ -53,6 +53,7 @@ pub struct SourceFeatures {
     pub features: Vec<Feature>,
     pub site_pack: bool,
     pub pinned_addresses: bool,
+    pub bsx_plugin: bool,
     /// The script.json fields, when the folder is a BSX Lua script.
     pub script: Option<Script>,
 }
@@ -147,6 +148,7 @@ struct Res {
     c_token: Regex,
     comment: Regex,
     pack: Regex,
+    bsx_plugin: Regex,
     forbidden: Regex,
 }
 
@@ -163,6 +165,7 @@ fn res() -> &'static Res {
         c_token: Regex::new(r"\bCDAL_ID_\w+").unwrap(),
         comment: Regex::new(r"^\s*(?://+|/\*+)\s*(.*?)\s*(?:\*+/)?\s*$").unwrap(),
         pack: Regex::new(r"\bcdal::Pack\b|\bcdal_pack_open\b").unwrap(),
+        bsx_plugin: Regex::new(r"\bbsx_plugin_query\b|\bbsx_plugin_load\b").unwrap(),
         forbidden: Regex::new(r"[*_`~|\[\]<>@#\\\n\r\t]").unwrap(),
     })
 }
@@ -251,6 +254,60 @@ pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
                 }
             }
         }
+        let script_root = m.parent().unwrap_or(folder);
+        let skip = |d: &str| SKIP_DIRS.contains(&d.to_lowercase().as_str());
+        if let Ok(lua_files) = text::walk_checked(script_root, &skip) {
+            let mut joined = String::new();
+            for p in lua_files {
+                if text::ext_lower(&p) == ".lua" {
+                    if let Ok(content) = text::read_lossy(&p) {
+                        joined.push_str(&content);
+                        joined.push('\n');
+                    }
+                }
+            }
+            if !joined.is_empty() {
+                let api_rules: &[(&str, &[&str])] = &[
+                    ("game.ui.state", &[
+                        "UiControlManager::GetMenuTimeScale",
+                        "UiControl::DescriptorLink",
+                        "UiControlDescriptor::RequestedTimeScale",
+                        "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable",
+                        "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable",
+                    ]),
+                    ("game.world.target", &[
+                        "CommonTargetActorComponent::UpdateTargetKey",
+                    ]),
+                    ("game.input.set_capture", &[
+                        "Camera::BuildParameterSnapshot",
+                        "PlatformInput::PollXInput",
+                        "PlayerCameraMode::Slot4",
+                        "PlayerCameraTPSMode::Slot2",
+                    ]),
+                    ("game.hud.", &[
+                        "UIClassList::Remove",
+                        "UIElement::RefreshClassStyle",
+                        "UiControlManager::FindByName",
+                        "UiNameList::AddAndRefresh",
+                        "Unclassified::UIScriptSetFloatProperty",
+                        "pa::IndexedStringA::Global_CppNone",
+                        "pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded",
+                    ]),
+                ];
+                for (needle, names) in api_rules {
+                    if !joined.contains(needle) {
+                        continue;
+                    }
+                    for name in *names {
+                        if cat.by_name(name).is_some_and(|sym| !sym.retired && sym.name == *name)
+                            && !ids.iter().any(|x| x == name)
+                        {
+                            ids.push((*name).to_string());
+                        }
+                    }
+                }
+            }
+        }
         return Ok(SourceFeatures {
             features: vec![Feature {
                 name: "Script".into(),
@@ -260,6 +317,7 @@ pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
             }],
             site_pack: !s.packs.is_empty(),
             pinned_addresses: false,
+            bsx_plugin: false,
             script: Some(s),
         });
     }
@@ -283,6 +341,7 @@ pub fn read(cat: &Catalog, folder: &Path) -> Result<SourceFeatures> {
     for path in files {
         let Ok(content) = text::read_lossy(&path) else { continue };
         out.site_pack |= r.pack.is_match(&content);
+        out.bsx_plugin |= r.bsx_plugin.is_match(&content);
         let lines = text::splitlines(&content);
         let at = text::rel(folder, &path);
         if !out.pinned_addresses {

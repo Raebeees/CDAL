@@ -104,20 +104,31 @@
     {
       "name": "Camera, Free Cam, DOF and UI state",
       "ids": [
+        "Camera::BuildParameterSnapshot",
         "ClientInputActorComponent::BlockFlags",
         "ClientInputActorComponent::ControlGateBranch",
         "ClientInputActorComponent::PlayerInputMode",
         "ClientInputActorComponent::RefreshBlockFlags",
         "ICamera::GetTransform",
+        "PlatformInput::PollXInput",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTPSMode::Slot2",
+        "UIClassList::Remove",
+        "UIElement::RefreshClassStyle",
         "UiControl::DescriptorLink",
         "UiControlDescriptor::RequestedTimeScale",
+        "UiControlManager::FindByName",
         "UiControlManager::GetMenuTimeScale",
+        "UiNameList::AddAndRefresh",
+        "Unclassified::UIScriptSetFloatProperty",
         "ViewRenderer::ComposeCamera",
         "ViewRenderer::ComposeCamera_FovBlendStore",
         "ViewRenderer::ComposeCamera_FovStore",
         "ViewRenderer::WriteCameraPose",
+        "pa::IndexedStringA::Global_CppNone",
         "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable",
-        "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable"
+        "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable",
+        "pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded"
       ]
     },
     {

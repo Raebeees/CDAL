@@ -28,7 +28,7 @@ KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 TEXT_FORBIDDEN = re.compile(r"[*_`~|\[\]<>@#\\\n\r\t]")
 NEXUS_RE = re.compile(r"^https://www\.nexusmods\.com/crimsondesert/mods/\d+$")
 DISCORD_RE = re.compile(r"^\d{17,20}$")
-FIELDS = ("name", "author", "nexus", "discord", "site_pack", "pinned_addresses", "public_ids", "pack", "features", "script")
+FIELDS = ("name", "author", "nexus", "discord", "site_pack", "pinned_addresses", "bsx_plugin", "public_ids", "pack", "features", "script")
 STATUS_EMOJI = {"ok": "✅", "partly": "⚠️", "broken": "❌"}
 STATUS_WORDS = {"ok": "keeps working", "partly": "partly: some features off", "broken": "broken"}
 
@@ -54,6 +54,7 @@ class Mod:
     script: dict | None = None  # optional Lua metadata: version, needs_plugins, packs; IDs stay in features
     public_ids: bool = False  # opt-in to show this mod's name on the Hub's public ID Explorer
     pinned_addresses: bool = False  # hybrid mod that also keeps private build-pinned addresses outside CDAL and site packs
+    bsx_plugin: bool = False  # native C/C++ BSX plugin gated by bsx_checked on new game builds
 
     def ids(self) -> list[str]:
         """Every CDAL ID the mod uses, once."""
@@ -71,7 +72,8 @@ def from_doc(key: str, doc: dict, file: str = "") -> Mod:
     return Mod(key, str(doc.get("name", "")), str(doc.get("author", "")), str(doc.get("nexus", "")),
                str(doc.get("discord", "")), bool(doc.get("site_pack", False)) or pack is not None, feats, file,
                dict(pack) if isinstance(pack, dict) else pack, doc.get("script"),
-               bool(doc.get("public_ids", False)), bool(doc.get("pinned_addresses", False)))
+               bool(doc.get("public_ids", False)), bool(doc.get("pinned_addresses", False)),
+               bool(doc.get("bsx_plugin", False)))
 
 
 def to_doc(mod: Mod) -> dict:
@@ -84,6 +86,8 @@ def to_doc(mod: Mod) -> dict:
         doc["site_pack"] = True
     if mod.pinned_addresses:
         doc["pinned_addresses"] = True
+    if mod.bsx_plugin:
+        doc["bsx_plugin"] = True
     if mod.public_ids:
         doc["public_ids"] = True
     if mod.pack is not None:
@@ -131,7 +135,7 @@ def _doc_errors(doc) -> list[str]:
     for name in ("key", "name", "author", "nexus", "discord"):
         if name in doc and not isinstance(doc[name], str):
             errors.append(f"{name} must be text")
-    for flag in ("site_pack", "pinned_addresses", "public_ids"):
+    for flag in ("site_pack", "pinned_addresses", "bsx_plugin", "public_ids"):
         if flag in doc and not isinstance(doc[flag], bool):
             errors.append(f"{flag} must be true or false")
     feats = doc.get("features")
@@ -457,7 +461,7 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None,
     out = {"status": word, "off": off}
     if adapted_list:
         out["adapted"] = adapted_list
-    if is_script and not bsx_checked:
+    if (is_script or mod.bsx_plugin) and not bsx_checked:
         out["bsx_unchecked"] = True
     if mod.pinned_addresses:
         out["pinned_addresses"] = True
@@ -561,7 +565,7 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
         "comment": BANNER + " One entry per enrolled mod (docs/guides/ENROLL.md). builds: oldest first. Per build, "
                    "bsx_checked says whether BSX was checked in game on that build; per mod and build, "
                    "status is ok (every feature on), partly (some features off) or broken (a core feature or "
-                   "more than half of them off); bsx_unchecked is true on BSX Lua scripts for builds without "
+                   "more than half of them off); bsx_unchecked is true on BSX plugins and BSX Lua scripts for builds without "
                    "bsx_checked (BSX keeps game events off by default there until checked in game); pinned_addresses "
                    "is true on hybrid mods that also keep private build-pinned addresses outside CDAL and site packs "
                    "(status counts only declared CDAL IDs, and unported features switch off after a game patch until "
@@ -742,6 +746,73 @@ CPP_TOKEN = re.compile(r"[A-Za-z_]\w*(?:\s*::\s*[A-Za-z_]\w*)*")
 C_TOKEN = re.compile(r"\bCDAL_ID_\w+")
 COMMENT_RE = re.compile(r"^\s*(?://+|/\*+)\s*(.*?)\s*(?:\*+/)?\s*$")
 PACK_RE = re.compile(r"\bcdal::Pack\b|\bcdal_pack_open\b")
+BSX_PLUGIN_RE = re.compile(r"\bbsx_plugin_query\b|\bbsx_plugin_load\b")
+
+# Lua APIs whose underlying C++ runtime IDs are checked dynamically rather than via manifest.cpp's hard
+# load-gate `uses` list, so `enroll --source <script folder>` still tracks their CDAL IDs.
+LUA_RUNTIME_API_IDS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\bgame\.ui\.state\b"), (
+        "UiControlManager::GetMenuTimeScale",
+        "UiControl::DescriptorLink",
+        "UiControlDescriptor::RequestedTimeScale",
+        "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable",
+        "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable",
+    )),
+    (re.compile(r"\bgame\.world\.target\b"), (
+        "CommonTargetActorComponent::UpdateTargetKey",
+    )),
+    (re.compile(r"\bgame\.input\.set_capture\b"), (
+        "Camera::BuildParameterSnapshot",
+        "PlatformInput::PollXInput",
+        "PlayerCameraMode::Slot4",
+        "PlayerCameraTPSMode::Slot2",
+    )),
+    (re.compile(r"\bgame\.hud\."), (
+        "UIClassList::Remove",
+        "UIElement::RefreshClassStyle",
+        "UiControlManager::FindByName",
+        "UiNameList::AddAndRefresh",
+        "Unclassified::UIScriptSetFloatProperty",
+        "pa::IndexedStringA::Global_CppNone",
+        "pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded",
+    )),
+)
+
+
+def source_is_bsx_plugin(folder: str | Path) -> bool:
+    """True when C/C++ source files in `folder` define a native BSX plugin entrypoint."""
+    for path in _source_files(Path(folder)):
+        if BSX_PLUGIN_RE.search(path.read_text(encoding="utf-8", errors="replace")):
+            return True
+    return False
+
+
+def scan_lua_runtime_ids(folder: str | Path, symbols: dict[str, Symbol]) -> list[str]:
+    """Extra CDAL IDs implied by Lua API calls in a BSX script folder that manifest `uses` omits."""
+    root = Path(folder)
+    if root.is_file():
+        root = root.parent
+    if not root.is_dir():
+        return []
+    lua_texts = [
+        p.read_text(encoding="utf-8", errors="replace")
+        for p in sorted(root.rglob("*.lua"))
+        if p.is_file() and not any(part.lower() in SKIP_DIRS for part in p.relative_to(root).parts[:-1])
+    ]
+    if not lua_texts:
+        return []
+    joined = "\n".join(lua_texts)
+    out: list[str] = []
+    seen: set[str] = set()
+    for pat, names in LUA_RUNTIME_API_IDS:
+        if not pat.search(joined):
+            continue
+        for name in names:
+            s = symbols.get(name)
+            if s and not s.retired and name not in seen:
+                seen.add(name)
+                out.append(name)
+    return out
 
 
 def _source_files(folder: Path) -> list[Path]:

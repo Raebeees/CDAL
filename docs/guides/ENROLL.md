@@ -25,7 +25,7 @@ Enroll again when a feature starts using other IDs. Every field of the file, the
 | ✅ | keeps working | Every feature is on. |
 | ⚠️ | partly | Some features are off. The rest of the mod works. |
 | ❌ | broken | A **core** feature is off, or more than half of the features are. |
-| ⏳ | awaiting BSX check | BSX Lua script whose CDAL IDs resolved, waiting for an in-game `bsx_checked` sign-off on that build. |
+| ⏳ | awaiting BSX check | BSX plugin or Lua script whose CDAL IDs resolved, waiting for an in-game `bsx_checked` sign-off on that build. |
 | ❔ | no result | CDAL has no data for that game build yet. |
 
 The status counts only CDAL IDs, from CDAL's own check of the game. Addresses in your own [site pack](PACKS.md), changed game data files and struct layouts are yours to check after a patch.

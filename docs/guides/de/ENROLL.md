@@ -1,4 +1,4 @@
-<!-- translated from ENROLL.md @ 94c6764e -->
+<!-- translated from ENROLL.md @ 23f3a30e -->
 # Einen Mod anmelden: sein Status nach jedem Spielupdate
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../ENROLL.md); melde Fehler in #porting-help auf dem CDAL-Discord.
@@ -28,7 +28,7 @@ Melde ihn neu an, wenn eine Funktion andere IDs zu nutzen beginnt. Jedes Feld de
 | ✅ | funktioniert weiter | Jede Funktion ist an. |
 | ⚠️ | teilweise | Einige Funktionen sind aus. Der Rest des Mods funktioniert. |
 | ❌ | kaputt | Eine **Kern**-Funktion ist aus, oder mehr als die Hälfte der Funktionen. |
-| ⏳ | warte auf BSX-Prüfung | BSX-Lua-Skript, dessen CDAL-IDs gefunden wurden, und das noch auf die Bestätigung (`bsx_checked`) für diesen Build wartet. |
+| ⏳ | warte auf BSX-Prüfung | BSX-Plugin oder BSX-Lua-Skript, dessen CDAL-IDs gefunden wurden, und das noch auf die Bestätigung (`bsx_checked`) für diesen Build wartet. |
 | ❔ | kein Ergebnis | CDAL hat noch keine Daten für diesen Spiel-Build. |
 
 Der Status zählt nur CDAL-IDs, aus CDALs eigener Prüfung des Spiels. Adressen in deinem eigenen [Adresspaket](../PACKS.md), geänderte Spieldatendateien und Strukturlayouts musst du nach einem Spielupdate selbst prüfen.

@@ -105,6 +105,14 @@ def test_enrollment_code_matches_python(tmp_path, capsys):
                             check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
     assert rs_pub == py_pub and '"public_ids":true' in py_pub
 
+    # --bsx-plugin produces identical CDAL-ENROLL-1 output in Python and Rust.
+    assert cli.main(["--db", str(ROOT / "db"), "enroll", *args, "--source", str(src), "--bsx-plugin", "--code"]) == 0
+    py_bsx = capsys.readouterr().out.strip()
+    rs_bsx = subprocess.run([str(EXE), "enroll", str(src), *args, "--bsx-plugin", "--code",
+                             "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
+                            check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
+    assert rs_bsx == py_bsx and '"bsx_plugin":true' in py_bsx
+
 
 def test_dual_build_scan_parity(tmp_path):
     """Python port-scan and Rust cdal-studio scan agree on .rc preprocessing, .uibin, system-DLL arrays,
@@ -179,5 +187,3 @@ def test_overlay_wrappers_rc_non_pe_and_sysdir_parity(tmp_path):
     assert rs == py
     assert [b[1] for b in py["binaries"] if b[2] == "embed"] == [3, 4, 5, 6]
     assert [b[1] for b in py["binaries"] if b[2] == "load"] == [9, 11, 13]
-
-

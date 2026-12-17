@@ -49,7 +49,13 @@
         "Climate::DustTermA",
         "Climate::DustTermB",
         "Weather::GetRainIntensity",
-        "Weather::GetSnowIntensity"
+        "Weather::GetSnowIntensity",
+        "UiControlManager::GetMenuTimeScale",
+        "UiControl::DescriptorLink",
+        "UiControlDescriptor::RequestedTimeScale",
+        "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable",
+        "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable",
+        "CommonTargetActorComponent::UpdateTargetKey"
       ]
     },
     {

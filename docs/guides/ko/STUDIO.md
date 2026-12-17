@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ bf9b7803 -->
+<!-- translated from STUDIO.md @ 2509b1fe -->
 # CDAL Studio: 창 하나에서 모드 포팅하거나 시작하기
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -277,7 +277,7 @@ cdal-studio todo <copy>                    그 복사본에서 포팅할 남은 
 cdal-studio check <mod source>             "Done means" 검사, 판정과 남은 것. 실패하면 exit 1
 cdal-studio build <mod source> --install   빌드(Release, x64)하고 .asi를 게임의 bin64에 복사
 cdal-studio new cpp --name "My Mod" --sdk <SDK folder>
-cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --pinned-addresses, --public-ids)
+cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod.json   (--code, --pinned-addresses, --bsx-plugin, --public-ids)
 cdal-studio inspect MyMod.asi              빌드된 모드: 패턴과 그 ID, hook 라이브러리, 소스 링크
 cdal-studio fetch <GitHub link> --dir <folder>   모드 소스를 내려받고 포팅할 폴더를 출력
 cdal-studio hooks --owner "My Mod"         CDAL\hooks.log를 읽고 거부마다 할 일을 보여 줌

@@ -3,7 +3,7 @@
   "author": "Ratrider",
   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4799",
   "script": {
-    "version": "1.0.0",
+    "version": "1.2.0",
     "needs_plugins": [],
     "packs": []
   },
@@ -58,6 +58,7 @@
         "SkinnedDecalList::Update",
         "SkinnedDecalManager::BuildInstanceData",
         "TransformSnapshot::RelativeFrame",
+        "Unclassified::EffectDisplayParamsConstruct",
         "Unclassified::ReflectObjectDerivedDefaultConstructorA",
         "Unclassified::SceneObject_SetLocalTransform_NativeBody",
         "Unclassified::WhiteCrowCompanionFunctionA",

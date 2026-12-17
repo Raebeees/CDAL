@@ -269,8 +269,11 @@ def deliver(run, slug, data=None):
             tree = run.git("rev-parse", f"{parent}^{{tree}}", check=True).stdout.strip()
             data["repair_head"] = run.git("commit-tree", tree, "-p", parent, "-m",
                                           f"Start repairs for {build}", check=True).stdout.strip()
+            from . import pitfalls
+
             data["repair_base"] = base
-            data["repair_body"] = pd.wave2_body(build, queue, url, saved.name)
+            ep = pitfalls.enrolled_pitfalls(run.wt / "db", run.wt / "docs" / "pitfalls" / "README.md") if run.wt else []
+            data["repair_body"] = pd.wave2_body(build, queue, url, saved.name, ep)
             save()
             repair_url, repaired = draft_status()
         state["wave2"] = "merged" if repaired else "draft"
