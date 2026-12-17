@@ -393,11 +393,18 @@ def test_start_auto_repair_hook_passes_automation_flags_and_falls_back_to_wmi(tm
     assert seen[-1]["CDAL_REPAIR_AUTO_MERGE"] == "1" and seen[-1]["CDAL_REPAIR_ALL_TIERS"] == "1"
     # On Windows Job Objects that forbid breakaway, PermissionError falls back to WMI launcher (PF-165).
     wmi = []
+    real_wmi = pd._launch_hook_via_wmi
     monkeypatch.setattr(pd.os, "name", "nt")
     monkeypatch.setattr(pd.subprocess, "Popen", lambda *a, **kw: (_ for _ in ()).throw(PermissionError("job denied")))
     monkeypatch.setattr(pd, "_launch_hook_via_wmi", lambda cmd, hv, log, repo, sd, b: wmi.append((hv, b)) or True)
     assert pd.start_auto_repair_hook(*args, auto_merge=True, all_tiers=True)
     assert len(wmi) == 1 and wmi[0][1] == "1.0.0.4084" and wmi[0][0]["CDAL_REPAIR_AUTO_MERGE"] == "1"
+    # _launch_hook_via_wmi must write its PowerShell wrapper redirection to a separate launch log, never `log`.
+    monkeypatch.setattr(pd.subprocess, "run", lambda *a, **kw: type("R", (), {"returncode": 0})())
+    assert real_wmi(["powershell.exe"], {"CDAL_BUILD": "1.0.0.4084"},
+                    tmp_path / "auto-repair-ai-1.0.0.4084.log", tmp_path, tmp_path, "1.0.0.4084")
+    ps_text = (tmp_path / "auto-repair-launch-1.0.0.4084.ps1").read_text(encoding="utf-8")
+    assert "auto-repair-launch-1.0.0.4084.log" in ps_text and "auto-repair-ai-1.0.0.4084.log" not in ps_text
 
 
 def test_the_finished_detail_names_both_waves():

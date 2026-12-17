@@ -1856,13 +1856,15 @@ def _ps_quote(value: str) -> str:
 def _launch_hook_via_wmi(cmd: list[str], hook_vars: dict[str, str], log: Path, repo: Path,
                          state_dir: Path, build: str) -> bool:
     """Spawn the Wave 2 hook via WMI Win32_Process.Create so Windows Task Scheduler's Job Object cannot kill it
-    when `CDAL patch watch` exits (PF-165)."""
+    when `CDAL patch watch` exits (PF-165). Redirects the wrapper's output to a separate launcher log so
+    PowerShell's `*>>` exclusive write lock never collides with `auto-repair-ai.py` opening `log`."""
     launcher = state_dir / f"auto-repair-launch-{build}.ps1"
+    launch_log = state_dir / f"auto-repair-launch-{build}.log"
     lines = ["$ErrorActionPreference = 'Continue'"]
     for k, v in sorted(hook_vars.items()):
         lines.append(f"$env:{k} = {_ps_quote(v)}")
     lines.append(f"Set-Location -LiteralPath {_ps_quote(str(repo))}")
-    call = "& " + " ".join(_ps_quote(c) for c in cmd) + f" *>> {_ps_quote(str(log))}"
+    call = "& " + " ".join(_ps_quote(c) for c in cmd) + f" *>> {_ps_quote(str(launch_log))}"
     lines.append(call)
     launcher.write_text("\n".join(lines) + "\n", encoding="utf-8")
     cmdline = f'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{launcher}"'
