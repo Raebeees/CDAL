@@ -278,7 +278,8 @@ class Status:
         if not self.enabled:
             return
         try:
-            _write_json(self.step_file, {"step": msg, "build": self.build, "state": state, "at": int(time.time())})
+            _write_json(self.step_file, {"step": msg, "build": self.build, "state": state, "at": int(time.time()),
+                                         "pid": os.getpid(), "wave": 1})
         except OSError:
             pass
 
@@ -286,7 +287,8 @@ class Status:
         if not self.enabled:
             return
         try:
-            _write_json(self.plan_file, {"items": [{"title": t, "state": "todo", "detail": ""} for t in PLAN_STEPS]})
+            _write_json(self.plan_file, {"build": self.build,
+                                         "items": [{"title": t, "state": "todo", "detail": ""} for t in PLAN_STEPS]})
         except OSError:
             pass
 
@@ -301,6 +303,8 @@ class Status:
             doc = json.loads(self.plan_file.read_text(encoding="utf-8")) if self.plan_file.exists() else {}
         except (OSError, ValueError):
             doc = {}
+        if self.build and not doc.get("build"):
+            doc["build"] = self.build
         items = doc.setdefault("items", [])
         hit = next((i for i in items if i.get("title") == title), None)
         if hit is None:
@@ -1186,16 +1190,7 @@ class Run:
         self.publish_status("running", progress=prog)
 
     def start_progress_window(self) -> None:
-        app = self.repo / "tools" / "patch-progress.pyw"
-        if not app.exists():
-            return
-        pyw = Path(self.py).with_name("pythonw.exe")
-        try:
-            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-            subprocess.Popen([str(pyw if pyw.exists() else self.py), str(app)], creationflags=flags,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
-        except OSError as e:
-            self.say(f"No progress window: {e}")
+        launch_progress_window(self.repo, self.py, say=self.say)
 
     def start_ghidra(self, prev: str | None) -> None:
         """The background Ghidra import of the new build (tools\\ghidra\\import-build.ps1), only with --ghidra.
@@ -1340,6 +1335,8 @@ class Run:
                 return s.code
             if full:
                 write_result(result_file, **{**self.result, "exit_code": code})
+                if code == 0 and self.result.get("repair_hook") != "started":
+                    self.status.step(self.status.last or "Patch day finished.", "done")
             return code
         except (Failure, Exception) as e:
             failed = True
@@ -1851,6 +1848,46 @@ def hook_env(queue: Path, build: str, prev: str | None, branch: str, pr: str | N
 
 def _ps_quote(value: str) -> str:
     return "'" + str(value).replace("'", "''") + "'"
+
+
+def _launch_progress_via_wmi(exe: Path, app: Path, repo: Path) -> bool:
+    """Spawn tools/patch-progress.pyw via WMI Win32_Process.Create so Windows Task Scheduler's Job Object
+    cannot close the progress window when Wave 1 exits (PF-165)."""
+    cmdline = f'"{exe}" "{app}"'
+    ps = ("$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ "
+          f"CommandLine = {_ps_quote(cmdline)}; CurrentDirectory = {_ps_quote(str(repo))} }}; "
+          "if ($r.ReturnValue -ne 0) { exit 1 }")
+    r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                       capture_output=True, text=True, timeout=30)
+    return r.returncode == 0
+
+
+def launch_progress_window(repo: Path, python_exe: str | Path | None = None, say=print) -> bool:
+    """Open tools/patch-progress.pyw detached from the caller and from Windows Task Scheduler Job Objects, so
+    Wave 1's window stays open into Wave 2. patch-progress.pyw holds a single-instance lock, so calling this
+    again from Wave 2 is a no-op when a window is already open."""
+    app = Path(repo) / "tools" / "patch-progress.pyw"
+    if not app.exists():
+        return False
+    py = Path(python_exe or sys.executable)
+    pyw = py.with_name("pythonw.exe")
+    exe = pyw if pyw.exists() else py
+    base_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    breakaway = getattr(subprocess, "CREATE_BREAKAWAY_FROM_JOB", 0x01000000) if os.name == "nt" else 0
+    try:
+        try:
+            subprocess.Popen([str(exe), str(app)], creationflags=base_flags | breakaway,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             close_fds=True, cwd=str(repo))
+        except PermissionError:
+            if os.name != "nt" or not _launch_progress_via_wmi(exe, app, Path(repo)):
+                subprocess.Popen([str(exe), str(app)], creationflags=base_flags,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 close_fds=True, cwd=str(repo))
+        return True
+    except OSError as e:
+        say(f"No progress window: {e}")
+        return False
 
 
 def _launch_hook_via_wmi(cmd: list[str], hook_vars: dict[str, str], log: Path, repo: Path,

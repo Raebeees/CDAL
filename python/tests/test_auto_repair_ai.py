@@ -1092,3 +1092,37 @@ def test_all_tiers_runs_tier0_first_then_remaining_tiers(tmp_path, monkeypatch):
     rc = ar.main(["--build", NEW, "--repo", str(tmp_path), "--all-tiers", "--auto-merge", "--pr", "https://x/1"])
     assert rc == ar.EXIT_OK
     assert seen == [(0, "https://x/1"), (2, None)]
+    w2 = json.loads((tmp_path / "CDAL" / "wave2-status.json").read_text(encoding="utf-8"))
+    assert w2["state"] == "done" and w2["build"] == NEW and w2["phases_total"] == 2
+    step = json.loads((tmp_path / "CDAL" / "patch-day-step.json").read_text(encoding="utf-8"))
+    assert step["wave"] == 2 and step["state"] == "done"
+
+
+def test_wave2_progress_updates_status_step_and_plan(tmp_path):
+    plan_file = tmp_path / "patch-day-plan.json"
+    plan_file.write_text(json.dumps({
+        "build": NEW,
+        "items": [{"title": "Merge", "state": "done", "detail": ""}],
+    }), encoding="utf-8")
+    log_path = tmp_path / f"auto-repair-ai-{NEW}.log"
+    p = ar.Wave2Progress(tmp_path, NEW, log_path, engine="agy", model="gemini-4-neon-xhigh", enabled=True)
+    p.start_phase(1, 2, "Tier 0 (enrolled first)", "Starting...")
+    p.update("Batch 1/2 researching", batch=1, batches_total=2, eligible=21, totals=ar.Totals(repaired=[65, 203]))
+    w2 = json.loads((tmp_path / "wave2-status.json").read_text(encoding="utf-8"))
+    assert w2["state"] == "running" and w2["batch"] == 1 and w2["batches_total"] == 2 and w2["repaired"] == 2
+    plan = json.loads(plan_file.read_text(encoding="utf-8"))
+    titles = [i["title"] for i in plan["items"]]
+    assert "Merge" in titles and "Auto-Repair AI (wave 2)" in titles
+    w2_item = next(i for i in plan["items"] if i["title"] == "Auto-Repair AI (wave 2)")
+    assert w2_item["log"] == str(log_path) and w2_item["state"] == "running"
+    p.finish("done", "Finished (2 IDs repaired)")
+    w2_done = json.loads((tmp_path / "wave2-status.json").read_text(encoding="utf-8"))
+    assert w2_done["state"] == "done"
+
+
+def test_agy_event_note_extracts_live_progress():
+    note = ar.Agy._event_note
+    assert note(json.dumps({"event": "init", "conversation_id": "abcdef123456"})) == "session abcdef12"
+    assert note(json.dumps({"tool": "run_command", "summary": "Checking xrefs"})) == "run_command: Checking xrefs"
+    assert note(json.dumps({"event": "result", "result": {"status": "SUCCESS", "usage": {"total_tokens": 1200}}})) == "result: success (1,200 tok)"
+    assert note("not json") is None

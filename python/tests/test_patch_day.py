@@ -622,3 +622,36 @@ def test_replacement_group_requires_all_helpers(tmp_path, monkeypatch):
         doc["features"] = [{"name": "Load", "core": True, "ids": ["T::F1", "T::F2", "T::F3"]}]
         path.write_text(json.dumps(doc))
         assert pd.enrolled_breaks(root, "1.0.0.1", "1.0.0.2") == expected
+
+
+def test_launch_progress_window_falls_back_to_wmi_on_permission_error(tmp_path, monkeypatch):
+    app = tmp_path / "tools" / "patch-progress.pyw"
+    app.parent.mkdir(parents=True)
+    app.write_text("# stub\n", encoding="utf-8")
+    calls = []
+
+    def fake_popen(cmd, **kw):
+        calls.append(("popen", cmd, kw.get("creationflags", 0)))
+        if len(calls) == 1:
+            raise PermissionError("job object refuses breakaway")
+        raise AssertionError("should not fall back to plain Popen when WMI succeeds")
+
+    wmi_calls = []
+
+    def fake_wmi(exe, script, repo):
+        wmi_calls.append((exe, script, repo))
+        return True
+
+    monkeypatch.setattr(pd.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(pd, "_launch_progress_via_wmi", fake_wmi)
+    monkeypatch.setattr(pd.os, "name", "nt")
+    assert pd.launch_progress_window(tmp_path, tmp_path / "python.exe", say=lambda *_: None) is True
+    assert len(calls) == 1
+    assert len(wmi_calls) == 1 and wmi_calls[0][1] == app
+
+
+def test_patch_watch_keeps_progress_window_on_noask():
+    text = (pd.REPO / "tools" / "patch-watch.ps1").read_text(encoding="utf-8")
+    assert "[switch]$NoProgressWindow" in text
+    assert "if ($NoProgressWindow -or $resume)" in text
+    assert "if ($NoAsk -or $resume) { $options += \" -NoProgressWindow\" }" not in text

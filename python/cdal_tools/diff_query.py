@@ -262,7 +262,10 @@ def serve_tcp(session: Session, port: int, lock: threading.Lock) -> socketserver
 
                 def flush(s):
                     s.w.flush()
-            serve_stream(session, inp, W(self.wfile), lock)
+            try:
+                serve_stream(session, inp, W(self.wfile), lock)
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                return
 
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", port), Handler)
     srv.daemon_threads = True

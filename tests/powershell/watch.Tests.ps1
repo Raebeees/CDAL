@@ -87,7 +87,7 @@ try {
     Assert-Equal ([Diagnostics.Process]::GetProcessById($workerId).HasExited) $false
     Assert-Equal (Read-WatchState).state 'pending'
     Assert-Equal (Read-WatchState).exe $null
-    Assert-Equal (Get-Content -LiteralPath "$local\calls" -Tail 1) 'False/False/True/True/True'
+    Assert-Equal (Get-Content -LiteralPath "$local\calls" -Tail 1) 'False/False/False/True/True'
     Assert-Equal (Test-Path -LiteralPath "$base\published.txt") $false
     # Migrate an old-style handled stamp if the saved result still describes an open PR.
     @{ exe = $stamp } | ConvertTo-Json | Set-Content -LiteralPath $state -Encoding UTF8

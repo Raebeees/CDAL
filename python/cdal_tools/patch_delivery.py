@@ -287,12 +287,15 @@ def deliver(run, slug, data=None):
                 manual("A saved image changed. Review the repair inputs manually.")
             state["repair_hook"] = "starting"
             save()  # never start a second paid job after an interrupted launch
+            run.status.plan("Auto-Repair AI (wave 2)", "running", "starting...",
+                            log=run.state / f"auto-repair-ai-{build}.log")
             launched = pd.start_auto_repair_hook(run.state, saved, build, prev, repair, repair_url, image, prev_image,
                                                  run.repo, run.say, preview_dir=data.get("preview_dir"),
                                                  auto_merge=bool(auto), all_tiers=bool(auto))
             state["repair_hook"] = "started" if launched else "manual"
             save()
             if not launched:
+                run.status.plan("Auto-Repair AI (wave 2)", "failed", "repair hook did not start")
                 manual("Repair hook did not start. Check its log and run the worker manually.")
         state.setdefault("repair_hook", "off")
         if repaired:
