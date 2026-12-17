@@ -723,6 +723,1723 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6612,
+      "name": "Renderer::sInstance",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the global pointer slot holding the active Renderer* singleton. Dereference once for Renderer*, then add Renderer::Settings and dereference for RenderSettings*.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 3A 00 48 8B 05 ?? ?? ?? ?? 0F 9F C2 48 8B 88 ?? ?? 00 00 88 91 ?? ?? 00 00 C3",
+          "ops": [
+            "add 3",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Renderer::sInstance load in RenderSettings boolean setter callback"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique 27-byte callback compares [rdx] > 0, loads global Renderer* from [rip+disp32] into RAX, reads RenderSettings* at [rax+Renderer::Settings], and stores the boolean flag.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6613,
+      "name": "Renderer::Settings",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of the RenderSettings* pointer member inside Renderer (0x5F0 on 1.0.0.3999/4014/4084, 0x5E8 on 1.0.0.3663-3850). Read pointer at [Renderer::sInstance] + offset.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 3A 00 48 8B 05 ?? ?? ?? ?? 0F 9F C2 48 8B 88 ?? ?? 00 00 88 91 ?? ?? 00 00 C3",
+          "ops": [
+            "add 13",
+            "expect 48 8B 88 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: mov rcx, [rax+Renderer::Settings] in RenderSettings setter callback"
+        },
+        {
+          "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00",
+          "ops": [
+            "add 23",
+            "expect 4C 8B 8A ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: mov r9, [rdx+Renderer::Settings] in Renderer::SetLightingQuality"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Both the RenderSettings setter callback (mov rcx, [rax+disp32]) and Renderer::SetLightingQuality (mov r9, [rdx+disp32]) load RenderSettings* from this exact offset inside Renderer.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6614,
+      "name": "Renderer::SetLightingQuality",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Applies a lighting quality preset (0..6, 0 = Minimum) to RenderSettings and four lighting engine variables: void fn(void* unused, void* renderer in RDX, uint8_t level in R8B, uint8_t unused).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Renderer::SetLightingQuality range-checked 7-way jump-table prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique function prologue checking r8b <= 6, loading RenderSettings* from [rdx+Renderer::Settings] into R9, and dispatching through a 7-entry jump table that writes 24 RenderSettings fields and four lighting engine variables.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6615,
+      "name": "Lighting::QualityVarA",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the first float engine-variable object (hash 0x005AFFC2, live float value at +0x38) updated via EngineVariable::SetFloat inside Renderer::SetLightingQuality.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 C2 FF 5A 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0x005AFFC2"
+        },
+        {
+          "pattern": "41 B8 C2 FF 5A 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 26",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: vtable store to engine variable object 0x005AFFC2"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0x005AFFC2 uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6616,
+      "name": "Lighting::QualityVarB",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the second float engine-variable object (hash 0x2A062594, live float value at +0x38) updated via EngineVariable::SetFloat inside Renderer::SetLightingQuality.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 94 25 06 2A 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0x2A062594"
+        },
+        {
+          "pattern": "41 B8 94 25 06 2A 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 26",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: vtable store to engine variable object 0x2A062594"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0x2A062594 uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6617,
+      "name": "Lighting::QualityVarC",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the boolean engine-variable object (hash 0xC4CE345B, live u8 value at +0x38) updated via EngineVariable::SetBool inside Renderer::SetLightingQuality.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 5B 34 CE C4 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0xC4CE345B"
+        },
+        {
+          "pattern": "41 B8 5B 34 CE C4 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 26",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: vtable store to engine variable object 0xC4CE345B"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0xC4CE345B uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6618,
+      "name": "Lighting::QualityVarD",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the int32 engine-variable object (hash 0x6B2EC921, live i32 value at +0x38) updated via EngineVariable::SetInt32 inside Renderer::SetLightingQuality.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 21 C9 2E 6B 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0x6B2EC921"
+        },
+        {
+          "pattern": "41 B8 21 C9 2E 6B 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 26",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: vtable store to engine variable object 0x6B2EC921"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0x6B2EC921 uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6619,
+      "name": "RenderSettings::RenderRaytracedDiffuseGI",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderRaytracedDiffuseGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderRaytracedDiffuseGI",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderRaytracedDiffuseGI followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderRaytracedDiffuseGI",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderRaytracedDiffuseGI"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedDiffuseGI' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6620,
+      "name": "RenderSettings::RenderRaytracedSpecularGI",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderRaytracedSpecularGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderRaytracedSpecularGI",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderRaytracedSpecularGI followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderRaytracedSpecularGI",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderRaytracedSpecularGI"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedSpecularGI' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6621,
+      "name": "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _useAdaptiveRayBudgetForSpecularGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _useAdaptiveRayBudgetForSpecularGI",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _useAdaptiveRayBudgetForSpecularGI followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _useAdaptiveRayBudgetForSpecularGI",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _useAdaptiveRayBudgetForSpecularGI"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_useAdaptiveRayBudgetForSpecularGI' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6622,
+      "name": "RenderSettings::RenderRaytracedLocalLights",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderRaytracedLocalLights inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderRaytracedLocalLights",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderRaytracedLocalLights followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderRaytracedLocalLights",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderRaytracedLocalLights"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedLocalLights' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6623,
+      "name": "RenderSettings::EnableDirectionalLightShadow",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _enableDirectionalLightShadow inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _enableDirectionalLightShadow",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _enableDirectionalLightShadow followed by mov rsi,[rdi+0x28] and add rsi, imm8"
+        },
+        {
+          "pattern": "str _enableDirectionalLightShadow",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _enableDirectionalLightShadow"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_enableDirectionalLightShadow' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm8' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6624,
+      "name": "RenderSettings::RenderShadowAO",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderShadowAO inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderShadowAO",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderShadowAO followed by mov rsi,[rdi+0x28] and add rsi, imm8"
+        },
+        {
+          "pattern": "str _renderShadowAO",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderShadowAO"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderShadowAO' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm8' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6625,
+      "name": "RenderSettings::EnableHBAO",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _enableHBAO inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _enableHBAO",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _enableHBAO followed by mov rsi,[rdi+0x28] and add rsi, imm8"
+        },
+        {
+          "pattern": "str _enableHBAO",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _enableHBAO"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_enableHBAO' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm8' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6626,
+      "name": "RenderSettings::RenderCloud",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderCloud inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderCloud",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderCloud followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderCloud",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderCloud"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderCloud' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6627,
+      "name": "RenderSettings::RenderParticipatingMedia",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderParticipatingMedia inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderParticipatingMedia",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderParticipatingMedia followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderParticipatingMedia",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderParticipatingMedia"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderParticipatingMedia' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6628,
+      "name": "RenderSettings::RenderScreenSpaceReflections",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderScreenSpaceReflections inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderScreenSpaceReflections",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderScreenSpaceReflections followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderScreenSpaceReflections",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderScreenSpaceReflections"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderScreenSpaceReflections' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6629,
+      "name": "RenderSettings::UpdateEnvironmentMaps",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _updateEnvironmentMaps inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _updateEnvironmentMaps",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _updateEnvironmentMaps followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _updateEnvironmentMaps",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _updateEnvironmentMaps"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_updateEnvironmentMaps' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6630,
+      "name": "RenderSettings::EnableGlobalIllumination",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _enableGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _enableGlobalIllumination",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _enableGlobalIllumination followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _enableGlobalIllumination",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _enableGlobalIllumination"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_enableGlobalIllumination' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6631,
+      "name": "RenderSettings::RenderDiffuseGlobalIllumination",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderDiffuseGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderDiffuseGlobalIllumination",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderDiffuseGlobalIllumination followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderDiffuseGlobalIllumination",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderDiffuseGlobalIllumination"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderDiffuseGlobalIllumination' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6632,
+      "name": "RenderSettings::RenderSpecularGlobalIllumination",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderSpecularGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderSpecularGlobalIllumination",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderSpecularGlobalIllumination followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderSpecularGlobalIllumination",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderSpecularGlobalIllumination"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderSpecularGlobalIllumination' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6633,
+      "name": "RenderSettings::GenerateSceneVoxels",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _generateSceneVoxels inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _generateSceneVoxels",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _generateSceneVoxels followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _generateSceneVoxels",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _generateSceneVoxels"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_generateSceneVoxels' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6634,
+      "name": "RenderSettings::GenerateSDFVoxelsFromObjects",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _generateSDFVoxelsFromObjects inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _generateSDFVoxelsFromObjects",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _generateSDFVoxelsFromObjects followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _generateSDFVoxelsFromObjects",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _generateSDFVoxelsFromObjects"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_generateSDFVoxelsFromObjects' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6635,
+      "name": "RenderSettings::RenderRaytracedDirectionalLights",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderRaytracedDirectionalLights inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderRaytracedDirectionalLights",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderRaytracedDirectionalLights followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderRaytracedDirectionalLights",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderRaytracedDirectionalLights"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedDirectionalLights' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6636,
+      "name": "RenderSettings::RenderRaytracedSoftShadowLighting",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _renderRaytracedSoftShadowLighting inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _renderRaytracedSoftShadowLighting",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _renderRaytracedSoftShadowLighting followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _renderRaytracedSoftShadowLighting",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _renderRaytracedSoftShadowLighting"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedSoftShadowLighting' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6637,
+      "name": "RenderSettings::EnableTemporalAA",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _enableTemporalAA inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _enableTemporalAA",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _enableTemporalAA followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _enableTemporalAA",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _enableTemporalAA"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_enableTemporalAA' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6638,
+      "name": "RenderSettings::EnablePostProcessSharpen",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Byte offset of boolean field _enablePostProcessSharpen inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str _enablePostProcessSharpen",
+          "index": 0,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderSettings serializer string _enablePostProcessSharpen followed by mov rsi,[rdi+0x28] and add rsi, imm32"
+        },
+        {
+          "pattern": "str _enablePostProcessSharpen",
+          "index": 1,
+          "ops": [
+            "add 0x20",
+            "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+            "read u32 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: second RenderSettings serializer site for _enablePostProcessSharpen"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first RenderSettings serializer reference to the ASCII property name '_enablePostProcessSharpen' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6639,
+      "name": "RenderDevice::UpdateAntiLag",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Per-frame AMD Anti-Lag 2 driver update (D3D12 RenderDevice vtable slot +0x2A0, called from FrameLoop::Update_AntiLagCall): void fn(void* device in RCX). Returns immediately if [rcx+0xAA8] is zero.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 83 EC 48 80 B9 ?? 0A 00 00 00 74 ?? 0F B6 05 ?? ?? ?? ?? 84 C0 74 ?? 8B 15 ?? ?? ?? ?? 48 89 5C 24 40",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderDevice::UpdateAntiLag prologue and flag checks"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique function entry checking byte [rcx+0xAA8], two Anti-Lag globals, and calling COM slot +0x18 on [rcx+0xA98] with struct size 0x20 and version 1 (AMD Anti-Lag 2 UpdateAntiLagState).",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6640,
+      "name": "RenderDevice::CreateComputePipelineState",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "D3D12 compute pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x918.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 30 48 8B D9 48 8B 41 08 48 8B 10 48 8B B2 18 09 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderDevice::CreateComputePipelineState prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique D3D12 compute PSO wrapper loading the device pointer at +0x918 from [[rcx+8]] and dispatching CreateComputePipelineState.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6641,
+      "name": "RenderDevice::CreateGraphicsPipelineState",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "D3D12 graphics pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x920 and calls COM slot +0x178.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 30 48 8B D9 48 8B 41 08 48 8B 10 48 8B B2 20 09 00 00 48 8B 06 4C 8B B0 78 01 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderDevice::CreateGraphicsPipelineState prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique D3D12 graphics PSO wrapper loading the device pointer at +0x920 from [[rcx+8]] and loading COM vtable slot +0x178 (CreatePipelineState).",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6642,
+      "name": "RenderDevice::Present",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "D3D12 swapchain Present wrapper: uint64_t fn(void* self in RCX, uint64_t a2, uint64_t a3).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 20 56 48 81 EC E0 00 00 00 48 89 68 08 48 8B F2 48 89 78 10 48 8B D9 48 8B 41 40 80 78 44 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: RenderDevice::Present prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique D3D12 swapchain Present wrapper on the same RenderDevice vtable as UpdateAntiLag, checking [[rcx+0x40]+0x44] before presenting.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6643,
+      "name": "ShaderReflection::Reflect",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "DXIL shader and library reflection entry point: uint64_t fn(void* self in RCX, void* blobDesc in RDX, void* out1 in R8, void* out2 in R9). Obtains thread-local IDxcUtils, extracts DXBC hash, calls IDxcUtils::CreateReflection, and extracts shader or library reflection data.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str ShaderReflection",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: sole reference to 'ShaderReflection' via func_start"
+        },
+        {
+          "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 53 56 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 4C 8B EA 48 8B F1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback prologue signature for ShaderReflection::Reflect"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Sole code reference to 'ShaderReflection' sits in the OOM retry handler of the reflection routine that calls GetThreadDxcUtils, ExtractDxbcHash, IDxcUtils::CreateReflection, ExtractShader, and ExtractLibrary; func_start gives the entry.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6644,
+      "name": "ShaderReflection::ExtractShader",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Copies reflection metadata from an ID3D12ShaderReflection COM object into the engine output structure (5 arguments: self, ID3D12ShaderReflection*, shaderDesc, out1, out2).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str ShaderReflection",
+          "ops": [
+            "func_start",
+            "find_in_func 4C 8B 46 38 48 8B 54 24 38 E8 ?? ?? ?? ?? EB 12",
+            "add 9",
+            "rip 1 5",
+            "expect 48 89 5C 24 10 4C 89 4C 24 20 4C 89 44 24 18 48 89 4C 24 08 55 56 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: non-library branch call inside ShaderReflection::Reflect"
+        },
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 FE FF FF 48 81 EC 30 02 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback prologue signature for ShaderReflection::ExtractShader"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called from ShaderReflection::Reflect when [rsi+0x20] != 6 (shader, not library) with ID3D12ShaderReflection* in RDX and [rsi+0x38] in R8.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6645,
+      "name": "ShaderReflection::ExtractLibrary",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Copies reflection metadata from an ID3D12LibraryReflection COM object into the engine output structure (4 arguments: self, ID3D12LibraryReflection*, out1, out2).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str ShaderReflection",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8B 54 24 40 E8 ?? ?? ?? ?? 0F B6 D8",
+            "add 5",
+            "rip 1 5",
+            "expect 48 89 5C 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: library branch call inside ShaderReflection::Reflect"
+        },
+        {
+          "pattern": "48 89 5C 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 4D 8B E9 4D 8B F8 48 8B DA 4C 8B F1 48 8B 79 08",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback prologue signature for ShaderReflection::ExtractLibrary"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called from ShaderReflection::Reflect when [rsi+0x20] == 6 (DXIL library) with ID3D12LibraryReflection* in RDX.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6646,
+      "name": "ShaderReflection::GetThreadDxcUtils",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Returns the calling thread's lazily initialized IDxcUtils* COM interface: void* fn().",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str ShaderReflection",
+          "ops": [
+            "func_start",
+            "find_in_func 4C 89 7C 24 40 E8 ?? ?? ?? ?? 4C 8B F0",
+            "add 5",
+            "rip 1 5",
+            "expect 40 53 48 83 EC 20 65 48 8B 04 25 58 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: first call inside ShaderReflection::Reflect"
+        },
+        {
+          "pattern": "4C 89 7C 24 40 E8 ?? ?? ?? ?? 4C 8B F0 48 89 44 24 50 4C 8B E0",
+          "ops": [
+            "add 5",
+            "rip 1 5",
+            "expect 40 53 48 83 EC 20 65 48 8B 04 25 58 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback call-site signature for ShaderReflection::GetThreadDxcUtils"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "First direct call inside ShaderReflection::Reflect; accesses thread-local storage via gs:[0x58] and lazily creates an IDxcUtils COM instance.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6647,
+      "name": "ShaderReflection::ExtractDxbcHash",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Extracts the 16-byte DXBC 'HASH' chunk digest into [self+0x40]: uint8_t fn(void* self in RCX, void* dxcUtils in RDX, const void* dxcBuffer in R8).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str ShaderReflection",
+          "ops": [
+            "func_start",
+            "find_in_func 4C 8D 44 24 60 49 8B D6 48 8B CE E8 ?? ?? ?? ?? 90 49 8B 04 24",
+            "add 11",
+            "rip 1 5",
+            "expect 40 55 53 56 57 41 56 48 8B EC 48 83 EC 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: hash-extraction call inside ShaderReflection::Reflect"
+        },
+        {
+          "pattern": "40 55 53 56 57 41 56 48 8B EC 48 83 EC 40 4D 8B D0 4C 8B DA",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback prologue signature for ShaderReflection::ExtractDxbcHash"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called from ShaderReflection::Reflect immediately before IDxcUtils::CreateReflection with self in RCX, IDxcUtils* in RDX, and the DxcBuffer on stack in R8.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6648,
+      "name": "Upscaler::FsrInitialize",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "FidelityFX FSR upscaler and frame-generation backend initialization virtual method (slot +0x20): void fn(void* self in RCX, uint64_t a2 in RDX, uint64_t a3 in R8).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 57 41 54",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Upscaler::FsrInitialize unique prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique prologue on the FSR upscaler/FG backend vtable slot +0x20; writes initialization state at +0x39, capability flags at +0x3A, FSR4 flag at +0x69, and version string at +0x60.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6649,
+      "name": "Upscaler::XessInitialize",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Intel XeSS upscaler backend initialization virtual method (slot +0x20): void fn(void* self in RCX, uint64_t a2 in RDX, uint64_t a3 in R8).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "4C 89 44 24 18 48 89 54 24 10 53 55 57 41 56 48 81 EC 98 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Upscaler::XessInitialize unique prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique prologue on the XeSS upscaler backend vtable slot +0x20; writes initialization state at +0x39 and support flag at +0x3A.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6650,
+      "name": "Upscaler::XessFgProbeSupport",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Intel XeSS Frame Generation capability probe: uint8_t fn(void* ctx in RCX). Logs '[XeSS-FG] ' and returns non-zero when XeSS Frame Generation is supported.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 55 57 41 56 48 8D 6C 24 B9 48 81 EC F0 00 00 00 48 8B 79 18 48 8B D9 48 85 FF",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Upscaler::XessFgProbeSupport prologue and device check"
+        },
+        {
+          "pattern": "48 8D 4C 24 40 E8 ?? ?? ?? ?? 0F B6 F8 48 8B 4C 24 48 48 85 C9 74 0B FF 15",
+          "ops": [
+            "add 5",
+            "rip 1 5",
+            "expect 48 89 5C 24 10 48 89 74 24 18 55 57 41 56"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct call from FrameGeneration option probe"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called directly from the FrameGeneration settings probe; loads [rcx+0x18]+0x918 (ID3D12Device), initializes XeSS-FG context, and passes '[XeSS-FG] ' to the logging callback.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6651,
+      "name": "Upscaler::ProbeFsrUpscalerReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after the virtual call [rax+0x20] to Upscaler::FsrInitialize inside the upscale-mode capability probe function. UpscalerProbeCache matches _ReturnAddress() against this address.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str UI_GameSetting_Render_UpscaleMode_DLSSDesc",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8B 01 4C 8B C2 FF 50 20 8B F3 45 85 FF 74",
+            "add 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: FSR upscaler probe return inside UpscaleMode probe function"
+        },
+        {
+          "pattern": "48 8B 01 4C 8B C2 FF 50 20 8B F3 45 85 FF 74 ?? 8B CE 49 8B 04 24 4C 8B 34 C8",
+          "ops": [
+            "add 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback byte signature for Upscaler::ProbeFsrUpscalerReturn"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the unique function referencing 'UI_GameSetting_Render_UpscaleMode_DLSSDesc', call qword ptr [rax+0x20] invokes FsrInitialize on the temporary upscaler probe object; +9 is the return instruction mov esi, ebx.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6652,
+      "name": "Upscaler::ProbeXessUpscalerReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after the virtual call [rax+0x20] to Upscaler::XessInitialize inside the upscale-mode capability probe function.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str UI_GameSetting_Render_UpscaleMode_DLSSDesc",
+          "ops": [
+            "func_start",
+            "find_in_func 41 80 49 3A 01 49 8B 01 4C 8B C2 49 8B C9 FF 50 20 E8",
+            "add 17"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: XeSS upscaler probe return inside UpscaleMode probe function"
+        },
+        {
+          "pattern": "41 80 49 3A 01 49 8B 01 4C 8B C2 49 8B C9 FF 50 20 E8 ?? ?? ?? ?? BA 10 00 00 00 B9 88 00 00 00",
+          "ops": [
+            "add 17"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback byte signature for Upscaler::ProbeXessUpscalerReturn"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the unique function referencing 'UI_GameSetting_Render_UpscaleMode_DLSSDesc', sets bit 0 at [r9+0x3A] and calls [rax+0x20] (XessInitialize); +17 is the immediately following call instruction.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6653,
+      "name": "Upscaler::ProbeFsrFrameGenReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after the virtual call [rax+0x20] to Upscaler::FsrInitialize inside the frame-generation capability probe function.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str UI_GameSetting_Render_FrameGeneration",
+          "index": 0,
+          "ops": [
+            "func_start",
+            "find_in_func 41 80 4F 3A 02 49 8B 07 4C 8B C6 48 8B D6 49 8B CF FF 50 20 E8",
+            "add 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: FSR frame-gen probe return inside FrameGeneration probe function"
+        },
+        {
+          "pattern": "41 80 4F 3A 02 49 8B 07 4C 8B C6 48 8B D6 49 8B CF FF 50 20 E8 ?? ?? ?? ?? 8B C7",
+          "ops": [
+            "add 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback byte signature for Upscaler::ProbeFsrFrameGenReturn"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the first function referencing 'UI_GameSetting_Render_FrameGeneration', sets bit 1 at [r15+0x3A] and calls [rax+0x20] (FsrInitialize); +20 is the immediately following call instruction.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6654,
+      "name": "Upscaler::ProbeXessFrameGenReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after the direct call to Upscaler::XessFgProbeSupport inside the frame-generation capability probe function.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str UI_GameSetting_Render_FrameGeneration",
+          "index": 0,
+          "ops": [
+            "func_start",
+            "find_in_func 48 8D 4C 24 40 E8 ?? ?? ?? ?? 0F B6 F8 48 8B 4C 24 48 48 85 C9",
+            "add 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: XeSS frame-gen probe return inside FrameGeneration probe function"
+        },
+        {
+          "pattern": "48 8D 4C 24 40 E8 ?? ?? ?? ?? 0F B6 F8 48 8B 4C 24 48 48 85 C9 74 0B FF 15",
+          "ops": [
+            "add 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback byte signature for Upscaler::ProbeXessFrameGenReturn"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the first function referencing 'UI_GameSetting_Render_FrameGeneration', calls XessFgProbeSupport with a stack context in RCX; +10 is the immediately following movzx edi, al.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
     }
   ]
 }

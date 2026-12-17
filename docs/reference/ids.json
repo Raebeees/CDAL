@@ -83,19 +83,19 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5135
+   "values": 5216
   },
   {
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5197
+   "values": 5278
   },
   {
    "build": "1.0.0.4084",
    "pe_timestamp": "0x6B22B315",
    "size_of_image": "0x13A49000",
-   "values": 5109
+   "values": 5190
   }
  ],
  "ids": [
@@ -502327,6 +502327,5560 @@
     },
     "1.0.0.4084": {
      "value": "0xD8CF60",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6589,
+   "name": "LoadingManager::SequenceId",
+   "cpp": "cdal::ids::LoadingManager::SequenceId",
+   "c": "CDAL_ID_LoadingManager_SequenceId",
+   "kind": "offset",
+   "area": "startup",
+   "retired": false,
+   "description": "Signed 32-bit active loading sequence ID at LoadingManager+offset (-1 when no loading sequence is active; 0x26C on 1.0.0.3999/4014/4084, 0x264 on 1.0.0.3663-3850). Read directly from LoadingManager.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "In LoadingManager::Update stage 4, cmp dword ptr [rdi+disp32], -1 tests whether a loading sequence is active before checking SequencePhase >= 1; stage 10 and stage 21 test the same displacement.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 BF ?? ?? 00 00 FF 0F 84 ?? ?? 00 00 80 BF ?? ?? 00 00 01 0F 82 ?? ?? 00 00",
+     "ops": [
+      "read u32 2"
+     ]
+    },
+    {
+     "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 03 73 ?? 32 C0",
+     "ops": [
+      "read u32 2"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x26C",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x26C",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x26C",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6590,
+   "name": "LoadingManager::SequencePhase",
+   "cpp": "cdal::ids::LoadingManager::SequencePhase",
+   "c": "CDAL_ID_LoadingManager_SequencePhase",
+   "kind": "offset",
+   "area": "startup",
+   "retired": false,
+   "description": "Unsigned 8-bit loading sequence callback phase at LoadingManager+offset (0x268 on 1.0.0.3999/4014/4084, 0x260 on 1.0.0.3663-3850). Stages 4, 10, and 21 wait for phase >= 1, 2, and 3 respectively while SequenceId != -1.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Immediately after testing SequenceId != -1 in LoadingManager::Update stage 4, cmp byte ptr [rdi+disp32], 1 checks the sequence callback phase; stages 10 and 21 test the same byte against 2 and 3.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 BF ?? ?? 00 00 FF 0F 84 ?? ?? 00 00 80 BF ?? ?? 00 00 01 0F 82 ?? ?? 00 00",
+     "ops": [
+      "add 13",
+      "expect 80 BF ?? ?? ?? ?? 01",
+      "read u32 2"
+     ]
+    },
+    {
+     "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 03 73 ?? 32 C0",
+     "ops": [
+      "add 9",
+      "expect 80 B9 ?? ?? ?? ?? 03",
+      "read u32 2"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x268",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x268",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x268",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6591,
+   "name": "LoadingManager::Update_Stage4SequenceWait",
+   "cpp": "cdal::ids::LoadingManager::Update_Stage4SequenceWait",
+   "c": "CDAL_ID_LoadingManager_Update_Stage4SequenceWait",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "The 6-byte jb rel32 instruction (0F 82 ...) inside LoadingManager::Update stage 4 that defers stage 4 completion while LoadingManager::SequencePhase < 1 (when SequenceId != -1). RDI holds LoadingManager*.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique sequence wait check in LoadingManager::Update stage 4: cmp dword [rdi+SequenceId], -1; je; cmp byte [rdi+SequencePhase], 1; jb rel32 (at +0x14).",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 BF ?? ?? 00 00 FF 0F 84 ?? ?? 00 00 80 BF ?? ?? 00 00 01 0F 82 ?? ?? 00 00",
+     "ops": [
+      "add 0x14"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DB47A",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8DB47A",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x8DBB6A",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6592,
+   "name": "LoadingManager::Update_Stage10SequenceWait",
+   "cpp": "cdal::ids::LoadingManager::Update_Stage10SequenceWait",
+   "c": "CDAL_ID_LoadingManager_Update_Stage10SequenceWait",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 10 that passes the wait when LoadingManager::SequencePhase >= 2 (when SequenceId != -1). RCX holds LoadingManager*.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique sequence wait check in LoadingManager::Update stage 10: cmp dword [rcx+SequenceId], -1; je; cmp byte [rcx+SequencePhase], 2; jae rel8 (at +0x10); xor al, al.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 02 73 ?? 32 C0",
+     "ops": [
+      "add 0x10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DBD98",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8DBD98",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x8DC488",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6593,
+   "name": "LoadingManager::Update_Stage21SequenceWait",
+   "cpp": "cdal::ids::LoadingManager::Update_Stage21SequenceWait",
+   "c": "CDAL_ID_LoadingManager_Update_Stage21SequenceWait",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 21 that passes the wait when LoadingManager::SequencePhase >= 3 (when SequenceId != -1). RCX holds LoadingManager*.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique sequence wait check in LoadingManager::Update stage 21: cmp dword [rcx+SequenceId], -1; je; cmp byte [rcx+SequencePhase], 3; jae rel8 (at +0x10); xor al, al.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 03 73 ?? 32 C0",
+     "ops": [
+      "add 0x10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DDD63",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8DDD63",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x8DE453",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6594,
+   "name": "LoadingManager::Update_Stage13TerrainWait",
+   "cpp": "cdal::ids::LoadingManager::Update_Stage13TerrainWait",
+   "c": "CDAL_ID_LoadingManager_Update_Stage13TerrainWait",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "The 2-byte xor edx, edx (33 D2) instruction inside LoadingManager::Update stage 13 that passes skipTerrain=0 to Scene::IsReady(scene, skipTerrain). RCX holds the Scene* loaded from [rdi+0x188].",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "In LoadingManager::Update stage 13, mov rcx, [rdi+0x188]; mov rax, [rcx]; xor edx, edx; call [rax+0x288] invokes Scene::IsReady with skipTerrain=0; the xor edx, edx at +0x0A is unique across both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 8F ?? 01 00 00 48 8B 01 33 D2 FF 90 ?? 02 00 00 84 C0 0F 84 ?? 04 00 00 48 8B 87 ?? 01 00 00",
+     "ops": [
+      "add 0xA"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DAA48",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8DAA48",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x8DB138",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6595,
+   "name": "LoadingManager::Update_Stage16TerrainWait",
+   "cpp": "cdal::ids::LoadingManager::Update_Stage16TerrainWait",
+   "c": "CDAL_ID_LoadingManager_Update_Stage16TerrainWait",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "The 2-byte xor edx, edx (33 D2) instruction inside LoadingManager::Update stage 16 that passes skipTerrain=0 to Scene::IsReady(scene, skipTerrain). RCX holds the Scene* loaded from [rcx+0x188].",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "In LoadingManager::Update stage 16, mov rcx, [rcx+0x188]; mov rax, [rcx]; xor edx, edx; call [rax+0x288]; test al, al; jz loops until Scene::IsReady returns true; the xor edx, edx at +0x0A is unique across both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 89 ?? 01 00 00 48 8B 01 33 D2 FF 90 ?? 02 00 00 84 C0 74 ?? 80 BD ?? 02 00 00 00",
+     "ops": [
+      "add 0xA"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DCD3F",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8DCD3F",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x8DD42F",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6596,
+   "name": "StartupTelemetry::Upload",
+   "cpp": "cdal::ids::StartupTelemetry::Upload",
+   "c": "CDAL_ID_StartupTelemetry_Upload",
+   "kind": "function",
+   "area": "startup",
+   "retired": false,
+   "description": "Synchronous HTTP log upload to https://open-pers.pearlapis.com/logstash invoked during startup. uint64_t fn(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4); returns non-zero (1) on sent.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first code reference to 'https://open-pers.pearlapis.com/logstash' loads R9 followed by mov r8, rbx; mov dl, 1 inside the synchronous upload function; func_start recovers the function entry on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str https://open-pers.pearlapis.com/logstash",
+     "ops": [
+      "expect 4C 8D 0D ?? ?? ?? ?? 4C 8B C3 B2 01",
+      "func_start"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "48 89 5C 24 08 4C 89 4C 24 20 88 54 24 10 55 56 57 48 83 EC 40 49 8B F8 48 8B F1 48 8D 2D ?? ?? ?? ?? 48 89 6C 24 20 C6 44 24 30",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x163ABB0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x163AC80",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x163D230",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6597,
+   "name": "VirtualServerWaitAsync::PollSleepReturn",
+   "cpp": "cdal::ids::VirtualServerWaitAsync::PollSleepReturn",
+   "c": "CDAL_ID_VirtualServerWaitAsync_PollSleepReturn",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "Return address immediately after call [rip+Sleep] (Sleep(1000)) inside the virtual-server startup wait loop (pa::VirtualServerWaitAsync). Lies in the executable's upper code section (plain x86-64 on disk). Crimson FastLoad's ServerPoll matches _ReturnAddress() against this address.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique 34-byte poll loop testing two completion bytes on RSI (+0x349/+0x34A on 4014/4084), calling Sleep(1000) via mov ecx, 0x3E8; call [rip+IAT], and jumping back (EB DE); +0x20 is the jmp back (return address of Sleep).",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "80 BE ?? 03 00 00 00 75 19 48 8D 9E ?? 03 00 00 80 3B 00 75 10 B9 E8 03 00 00 FF 15 ?? ?? ?? ?? EB DE",
+     "ops": [
+      "add 0x20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x985ED60",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x975C400",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x9800800",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6598,
+   "name": "LauncherSplash::PollSleepReturn",
+   "cpp": "cdal::ids::LauncherSplash::PollSleepReturn",
+   "c": "CDAL_ID_LauncherSplash_PollSleepReturn",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "Return address immediately after call [rip+Sleep] (Sleep(100)) inside the launcher splash wait loop (testing byte [rbx+0x58]). Lies in the executable's upper code section (plain x86-64 on disk).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique Sleep(100) loop mov ecx, 0x64; call [rip+Sleep]; movzx eax, byte ptr [rbx+0x58]; test al, al; je -0x13; +11 is the instruction immediately after call [rip+Sleep].",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "B9 64 00 00 00 FF 15 ?? ?? ?? ?? 0F B6 43 58 84 C0 74 ED",
+     "ops": [
+      "add 11"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x891BA6E",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x8902DEE",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x88094EE",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6599,
+   "name": "StartupHandshake::Stage1PollSleepReturn",
+   "cpp": "cdal::ids::StartupHandshake::Stage1PollSleepReturn",
+   "c": "CDAL_ID_StartupHandshake_Stage1PollSleepReturn",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "Return address immediately after call [rip+Sleep] (Sleep(100)) in the first startup thread handshake wait loop (inside the function logging 'RunThread[%u] begin.').",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The sole function referencing 'RunThread[%u] begin.' polls byte [rdi+0x112] with Sleep(100) before starting thread work; +11 after mov ecx, 0x64; call [rip+Sleep] is the return address.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str RunThread[%u] begin.",
+     "ops": [
+      "func_start",
+      "find_in_func B9 64 00 00 00 FF 15 ?? ?? ?? ?? 80 BF 12 01 00 00 00 74 EC",
+      "add 11"
+     ]
+    },
+    {
+     "pattern": "B9 64 00 00 00 FF 15 ?? ?? ?? ?? 80 BF 12 01 00 00 00 74 EC",
+     "ops": [
+      "add 11"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x3BA7BE",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x3BA7BE",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x3BA99E",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6600,
+   "name": "StartupHandshake::Stage2PollSleepReturn",
+   "cpp": "cdal::ids::StartupHandshake::Stage2PollSleepReturn",
+   "c": "CDAL_ID_StartupHandshake_Stage2PollSleepReturn",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "Return address immediately after call [rip+Sleep] (Sleep(100)) in the second startup thread handshake wait loop (testing byte [rbx+0x108]). Lies in the executable's upper code section (plain x86-64 on disk).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique Sleep(100) loop mov ecx, 0x64; call [rip+Sleep]; cmp byte ptr [rbx+0x108], 0; je -0x14; +11 is the instruction immediately after call [rip+Sleep].",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "B9 64 00 00 00 FF 15 ?? ?? ?? ?? 80 BB 08 01 00 00 00 74 EC",
+     "ops": [
+      "add 11"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xDF14B0E",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xDB58EEE",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xDEB3D5E",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6601,
+   "name": "StartupJobQueue::PollSleepReturn",
+   "cpp": "cdal::ids::StartupJobQueue::PollSleepReturn",
+   "c": "CDAL_ID_StartupJobQueue_PollSleepReturn",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "Return address immediately after call [rip+Sleep] (Sleep(500)) inside the startup job-queue polling loop.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique Sleep(500) loop mov ecx, 0x1F4; call [rip+Sleep]; jmp -0xB2; +11 is the jmp instruction immediately after call [rip+Sleep].",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "B9 F4 01 00 00 FF 15 ?? ?? ?? ?? E9 4E FF FF FF",
+     "ops": [
+      "add 11"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x16B98ED",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x16B99BD",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x16BBF6D",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6602,
+   "name": "ClientActorManager::UpdateBudgetUs",
+   "cpp": "cdal::ids::ClientActorManager::UpdateBudgetUs",
+   "c": "CDAL_ID_ClientActorManager_UpdateBudgetUs",
+   "kind": "data",
+   "area": "engine",
+   "retired": false,
+   "description": "Address of the signed 32-bit microsecond per-frame budget value (+0x38 of engine variable 0xF162D7CB, default 500) read by the per-frame client actor-manager update loop.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0xF162D7CB uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 CB D7 62 F1 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 CB D7 62 F1 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+     "ops": [
+      "add 33",
+      "rip 2 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x6FED948",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x6FED948",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x6FF19C8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6603,
+   "name": "ClientActorManager::Stage7UpdateBudgetUs",
+   "cpp": "cdal::ids::ClientActorManager::Stage7UpdateBudgetUs",
+   "c": "CDAL_ID_ClientActorManager_Stage7UpdateBudgetUs",
+   "kind": "data",
+   "area": "engine",
+   "retired": false,
+   "description": "Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0xBA583241, default 500) read by the stage-7 client actor pass.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0xBA583241 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 41 32 58 BA 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 41 32 58 BA 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+     "ops": [
+      "add 33",
+      "rip 2 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x6FED998",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x6FED998",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x6FF1A18",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6604,
+   "name": "ClientActorManager::LoginCompletePerFrameEnable",
+   "cpp": "cdal::ids::ClientActorManager::LoginCompletePerFrameEnable",
+   "c": "CDAL_ID_ClientActorManager_LoginCompletePerFrameEnable",
+   "kind": "data",
+   "area": "engine",
+   "retired": false,
+   "description": "Address of the unsigned 8-bit boolean value (+0x38 of gv_clientActorManager_LoginCompletePerFrameEnable, hash 0x93F97C5E, default 0). When non-zero, logging-in actors update every frame instead of on the frame-index schedule.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The sole code reference to 'gv_clientActorManager_LoginCompletePerFrameEnable' sits in its static initializer right after mov r8d, 0x93F97C5E and directly before lea rcx, [rip+var]; adding 0x38 yields the live value field.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str gv_clientActorManager_LoginCompletePerFrameEnable",
+     "ops": [
+      "add 7",
+      "expect 48 8D 0D ?? ?? ?? ?? E8",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 5E 7C F9 93 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8",
+     "ops": [
+      "add 13",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x6FED808",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x6FED808",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x6FF1888",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6605,
+   "name": "StaticMeshStreaming::BudgetUs",
+   "cpp": "cdal::ids::StaticMeshStreaming::BudgetUs",
+   "c": "CDAL_ID_StaticMeshStreaming_BudgetUs",
+   "kind": "data",
+   "area": "engine",
+   "retired": false,
+   "description": "Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0x48887075, default 500) read by static mesh LOD streaming jobs.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x48887075 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 75 70 88 48 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 75 70 88 48 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+     "ops": [
+      "add 33",
+      "rip 2 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x707EB58",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x707EB58",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x7082C18",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6606,
+   "name": "TextureStreaming::BudgetUs",
+   "cpp": "cdal::ids::TextureStreaming::BudgetUs",
+   "c": "CDAL_ID_TextureStreaming_BudgetUs",
+   "kind": "data",
+   "area": "engine",
+   "retired": false,
+   "description": "Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0x63469D60, default 500) read by texture streaming jobs.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x63469D60 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 60 9D 46 63 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 60 9D 46 63 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+     "ops": [
+      "add 33",
+      "rip 2 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x709CE28",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x709CE28",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x70A0EE8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6607,
+   "name": "EngineVariable::SetFloat",
+   "cpp": "cdal::ids::EngineVariable::SetFloat",
+   "c": "CDAL_ID_EngineVariable_SetFloat",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "Typed float engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const float* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly from Renderer::SetLightingQuality case 0 after writing [r9+0x158]=2 to update float lighting engine variables; callee compares [rdx] against [rcx+0x38] with vucomiss and notifies callbacks on change.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+     "ops": [
+      "find_in_func 41 C7 81 58 01 00 00 02 00 00 00 E8 ?? ?? ?? ?? C5 FA 10 05",
+      "add 11",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 C5 FA 10 02"
+     ]
+    },
+    {
+     "pattern": "41 C7 81 58 01 00 00 02 00 00 00 E8 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 45 28 48 8D 55 28 48 8D 0D ?? ?? ?? ?? E8",
+     "ops": [
+      "add 11",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 C5 FA 10 02"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x1636980",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x1636A50",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x1639000",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6608,
+   "name": "EngineVariable::SetBool",
+   "cpp": "cdal::ids::EngineVariable::SetBool",
+   "c": "CDAL_ID_EngineVariable_SetBool",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "Typed boolean engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const uint8_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly from Renderer::SetLightingQuality case 0 with byte [rbp+0x28]=0 to update the boolean lighting engine variable; callee compares byte [rdx] against [rcx+0x38] and notifies callbacks on change.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+     "ops": [
+      "find_in_func 48 8D 55 28 C6 45 28 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C7 45 28 01 00 00 00",
+      "add 15",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 0F B6 02"
+     ]
+    },
+    {
+     "pattern": "48 8D 55 28 C6 45 28 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C7 45 28 01 00 00 00 E9",
+     "ops": [
+      "add 15",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 0F B6 02"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x16378E0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x16379B0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x1639F60",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6609,
+   "name": "EngineVariable::SetInt32",
+   "cpp": "cdal::ids::EngineVariable::SetInt32",
+   "c": "CDAL_ID_EngineVariable_SetInt32",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "Typed int32 engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const int32_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly at the shared epilogue of Renderer::SetLightingQuality to update the int32 lighting engine variable; callee compares dword [rdx] against [rcx+0x38] and notifies callbacks on change.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+     "ops": [
+      "find_in_func C7 45 28 02 00 00 00 48 8D 55 28 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C5 F8 28 74 24 20",
+      "add 18",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 8B 02"
+     ]
+    },
+    {
+     "pattern": "C7 45 28 02 00 00 00 48 8D 55 28 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C5 F8 28 74 24 20 48 83 C4 30 5D C3",
+     "ops": [
+      "add 18",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 8B 02"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x1636380",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x1636450",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x1638A00",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6610,
+   "name": "FrameLoop::Update_AntiLagCall",
+   "cpp": "cdal::ids::FrameLoop::Update_AntiLagCall",
+   "c": "CDAL_ID_FrameLoop_Update_AntiLagCall",
+   "kind": "code",
+   "area": "engine",
+   "retired": false,
+   "description": "The 6-byte call qword ptr [rax+0x2A0] (FF 90 A0 02 00 00) instruction inside FrameLoop::Update (217) that dispatches RenderDevice::UpdateAntiLag on [[r13+0x18]+0x30]. Its return address is this + 6.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique 17-byte indirect call sequence inside FrameLoop::Update loading [[r13+0x18]+0x30] into RCX and calling vtable slot +0x2A0 (RenderDevice::UpdateAntiLag); +11 is the 6-byte call instruction.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "49 8B 45 18 48 8B 48 30 48 8B 01 FF 90 A0 02 00 00",
+     "ops": [
+      "add 11"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xC8BA3E",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xC8BB0E",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xC8C26E",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6611,
+   "name": "FrameTimer::GetCutSceneFastForwardSpeed",
+   "cpp": "cdal::ids::FrameTimer::GetCutSceneFastForwardSpeed",
+   "c": "CDAL_ID_FrameTimer_GetCutSceneFastForwardSpeed",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "Returns the active cutscene fast-forward speed multiplier as float in XMM0: float fn(void* owner in RCX). Returns the 8.0f fast-path variable for flagged cutscenes ([RCX+0x10B6]==1 and helper), otherwise _cutSceneFastForwardSpeed._value from EngineOptionLanguage.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly from FrameTimer::Update when byte [rcx+0x10B4] is non-zero; tests [rcx+0x10B6] == 1 and returns either the 8.0f fast-path float or the configured cutscene fast-forward multiplier from EngineOptionLanguage.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "40 53 48 83 EC 20 80 B9 B6 10 00 00 01 48 8B D9 75 17 E8 ?? ?? ?? ?? 84 C0 74 0E C5 FA 10 05 ?? ?? ?? ?? 48 83 C4 20 5B C3",
+     "ops": []
+    },
+    {
+     "pattern": "80 B9 B4 10 00 00 00 74 09 E8 ?? ?? ?? ??",
+     "ops": [
+      "add 9",
+      "rip 1 5",
+      "expect 40 53 48 83 EC 20 80 B9 B6 10 00 00 01"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xACF170",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xACF240",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xACF980",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6612,
+   "name": "Renderer::sInstance",
+   "cpp": "cdal::ids::Renderer::sInstance",
+   "c": "CDAL_ID_Renderer_sInstance",
+   "kind": "data",
+   "area": "render",
+   "retired": false,
+   "description": "Address of the global pointer slot holding the active Renderer* singleton. Dereference once for Renderer*, then add Renderer::Settings and dereference for RenderSettings*.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique 27-byte callback compares [rdx] > 0, loads global Renderer* from [rip+disp32] into RAX, reads RenderSettings* at [rax+Renderer::Settings], and stores the boolean flag.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 3A 00 48 8B 05 ?? ?? ?? ?? 0F 9F C2 48 8B 88 ?? ?? 00 00 88 91 ?? ?? 00 00 C3",
+     "ops": [
+      "add 3",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x70F1E20",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x70F1E20",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x70F5E80",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6613,
+   "name": "Renderer::Settings",
+   "cpp": "cdal::ids::Renderer::Settings",
+   "c": "CDAL_ID_Renderer_Settings",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of the RenderSettings* pointer member inside Renderer (0x5F0 on 1.0.0.3999/4014/4084, 0x5E8 on 1.0.0.3663-3850). Read pointer at [Renderer::sInstance] + offset.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Both the RenderSettings setter callback (mov rcx, [rax+disp32]) and Renderer::SetLightingQuality (mov r9, [rdx+disp32]) load RenderSettings* from this exact offset inside Renderer.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "83 3A 00 48 8B 05 ?? ?? ?? ?? 0F 9F C2 48 8B 88 ?? ?? 00 00 88 91 ?? ?? 00 00 C3",
+     "ops": [
+      "add 13",
+      "expect 48 8B 88 ?? ?? ?? ??",
+      "read u32 3"
+     ]
+    },
+    {
+     "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00",
+     "ops": [
+      "add 23",
+      "expect 4C 8B 8A ?? ?? ?? ??",
+      "read u32 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x5F0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x5F0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x5F0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6614,
+   "name": "Renderer::SetLightingQuality",
+   "cpp": "cdal::ids::Renderer::SetLightingQuality",
+   "c": "CDAL_ID_Renderer_SetLightingQuality",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Applies a lighting quality preset (0..6, 0 = Minimum) to RenderSettings and four lighting engine variables: void fn(void* unused, void* renderer in RDX, uint8_t level in R8B, uint8_t unused).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique function prologue checking r8b <= 6, loading RenderSettings* from [rdx+Renderer::Settings] into R9, and dispatching through a 7-entry jump table that writes 24 RenderSettings fields and four lighting engine variables.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x3779600",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x37796D0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x377BF60",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6615,
+   "name": "Lighting::QualityVarA",
+   "cpp": "cdal::ids::Lighting::QualityVarA",
+   "c": "CDAL_ID_Lighting_QualityVarA",
+   "kind": "data",
+   "area": "render",
+   "retired": false,
+   "description": "Address of the first float engine-variable object (hash 0x005AFFC2, live float value at +0x38) updated via EngineVariable::SetFloat inside Renderer::SetLightingQuality.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x005AFFC2 uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 C2 FF 5A 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "41 B8 C2 FF 5A 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 26",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x70A1A10",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x70A1A10",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x70A5AD0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6616,
+   "name": "Lighting::QualityVarB",
+   "cpp": "cdal::ids::Lighting::QualityVarB",
+   "c": "CDAL_ID_Lighting_QualityVarB",
+   "kind": "data",
+   "area": "render",
+   "retired": false,
+   "description": "Address of the second float engine-variable object (hash 0x2A062594, live float value at +0x38) updated via EngineVariable::SetFloat inside Renderer::SetLightingQuality.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x2A062594 uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 94 25 06 2A 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "41 B8 94 25 06 2A 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 26",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x70A1B00",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x70A1B00",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x70A5BC0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6617,
+   "name": "Lighting::QualityVarC",
+   "cpp": "cdal::ids::Lighting::QualityVarC",
+   "c": "CDAL_ID_Lighting_QualityVarC",
+   "kind": "data",
+   "area": "render",
+   "retired": false,
+   "description": "Address of the boolean engine-variable object (hash 0xC4CE345B, live u8 value at +0x38) updated via EngineVariable::SetBool inside Renderer::SetLightingQuality.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0xC4CE345B uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 5B 34 CE C4 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "41 B8 5B 34 CE C4 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 26",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x709FD70",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x709FD70",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x70A3E30",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6618,
+   "name": "Lighting::QualityVarD",
+   "cpp": "cdal::ids::Lighting::QualityVarD",
+   "c": "CDAL_ID_Lighting_QualityVarD",
+   "kind": "data",
+   "area": "render",
+   "retired": false,
+   "description": "Address of the int32 engine-variable object (hash 0x6B2EC921, live i32 value at +0x38) updated via EngineVariable::SetInt32 inside Renderer::SetLightingQuality.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x6B2EC921 uniquely constructs this engine variable object in RCX and installs its vtable at offset 0; Renderer::SetLightingQuality passes the same object pointer to its typed EngineVariable setter.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 21 C9 2E 6B 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "41 B8 21 C9 2E 6B 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 26",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x7047370",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x7047370",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x704B430",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6619,
+   "name": "RenderSettings::RenderRaytracedDiffuseGI",
+   "cpp": "cdal::ids::RenderSettings::RenderRaytracedDiffuseGI",
+   "c": "CDAL_ID_RenderSettings_RenderRaytracedDiffuseGI",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderRaytracedDiffuseGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedDiffuseGI' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderRaytracedDiffuseGI",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderRaytracedDiffuseGI",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x268",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x268",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x268",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6620,
+   "name": "RenderSettings::RenderRaytracedSpecularGI",
+   "cpp": "cdal::ids::RenderSettings::RenderRaytracedSpecularGI",
+   "c": "CDAL_ID_RenderSettings_RenderRaytracedSpecularGI",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderRaytracedSpecularGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedSpecularGI' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderRaytracedSpecularGI",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderRaytracedSpecularGI",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x269",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x269",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x269",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6621,
+   "name": "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+   "cpp": "cdal::ids::RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+   "c": "CDAL_ID_RenderSettings_UseAdaptiveRayBudgetForSpecularGI",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _useAdaptiveRayBudgetForSpecularGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_useAdaptiveRayBudgetForSpecularGI' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _useAdaptiveRayBudgetForSpecularGI",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _useAdaptiveRayBudgetForSpecularGI",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x26A",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x26A",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x26A",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6622,
+   "name": "RenderSettings::RenderRaytracedLocalLights",
+   "cpp": "cdal::ids::RenderSettings::RenderRaytracedLocalLights",
+   "c": "CDAL_ID_RenderSettings_RenderRaytracedLocalLights",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderRaytracedLocalLights inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedLocalLights' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderRaytracedLocalLights",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderRaytracedLocalLights",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x26D",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x26D",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x26D",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6623,
+   "name": "RenderSettings::EnableDirectionalLightShadow",
+   "cpp": "cdal::ids::RenderSettings::EnableDirectionalLightShadow",
+   "c": "CDAL_ID_RenderSettings_EnableDirectionalLightShadow",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _enableDirectionalLightShadow inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_enableDirectionalLightShadow' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm8' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _enableDirectionalLightShadow",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+      "read u8 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _enableDirectionalLightShadow",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+      "read u8 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x71",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x71",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x71",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6624,
+   "name": "RenderSettings::RenderShadowAO",
+   "cpp": "cdal::ids::RenderSettings::RenderShadowAO",
+   "c": "CDAL_ID_RenderSettings_RenderShadowAO",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderShadowAO inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderShadowAO' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm8' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderShadowAO",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+      "read u8 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderShadowAO",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+      "read u8 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x78",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x78",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x78",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6625,
+   "name": "RenderSettings::EnableHBAO",
+   "cpp": "cdal::ids::RenderSettings::EnableHBAO",
+   "c": "CDAL_ID_RenderSettings_EnableHBAO",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _enableHBAO inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_enableHBAO' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm8' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _enableHBAO",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+      "read u8 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _enableHBAO",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 83 C6 ?? 48 8B 07",
+      "read u8 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x7F",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x7F",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x7F",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6626,
+   "name": "RenderSettings::RenderCloud",
+   "cpp": "cdal::ids::RenderSettings::RenderCloud",
+   "c": "CDAL_ID_RenderSettings_RenderCloud",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderCloud inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderCloud' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderCloud",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderCloud",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xA6",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xA6",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xA6",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6627,
+   "name": "RenderSettings::RenderParticipatingMedia",
+   "cpp": "cdal::ids::RenderSettings::RenderParticipatingMedia",
+   "c": "CDAL_ID_RenderSettings_RenderParticipatingMedia",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderParticipatingMedia inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderParticipatingMedia' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderParticipatingMedia",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderParticipatingMedia",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xA7",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xA7",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xA7",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6628,
+   "name": "RenderSettings::RenderScreenSpaceReflections",
+   "cpp": "cdal::ids::RenderSettings::RenderScreenSpaceReflections",
+   "c": "CDAL_ID_RenderSettings_RenderScreenSpaceReflections",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderScreenSpaceReflections inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderScreenSpaceReflections' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderScreenSpaceReflections",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderScreenSpaceReflections",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xB3",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xB3",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xB3",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6629,
+   "name": "RenderSettings::UpdateEnvironmentMaps",
+   "cpp": "cdal::ids::RenderSettings::UpdateEnvironmentMaps",
+   "c": "CDAL_ID_RenderSettings_UpdateEnvironmentMaps",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _updateEnvironmentMaps inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_updateEnvironmentMaps' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _updateEnvironmentMaps",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _updateEnvironmentMaps",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xB7",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xB7",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xB7",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6630,
+   "name": "RenderSettings::EnableGlobalIllumination",
+   "cpp": "cdal::ids::RenderSettings::EnableGlobalIllumination",
+   "c": "CDAL_ID_RenderSettings_EnableGlobalIllumination",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _enableGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_enableGlobalIllumination' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _enableGlobalIllumination",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _enableGlobalIllumination",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xBA",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xBA",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xBA",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6631,
+   "name": "RenderSettings::RenderDiffuseGlobalIllumination",
+   "cpp": "cdal::ids::RenderSettings::RenderDiffuseGlobalIllumination",
+   "c": "CDAL_ID_RenderSettings_RenderDiffuseGlobalIllumination",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderDiffuseGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderDiffuseGlobalIllumination' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderDiffuseGlobalIllumination",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderDiffuseGlobalIllumination",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xBB",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xBB",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xBB",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6632,
+   "name": "RenderSettings::RenderSpecularGlobalIllumination",
+   "cpp": "cdal::ids::RenderSettings::RenderSpecularGlobalIllumination",
+   "c": "CDAL_ID_RenderSettings_RenderSpecularGlobalIllumination",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderSpecularGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderSpecularGlobalIllumination' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderSpecularGlobalIllumination",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderSpecularGlobalIllumination",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x114",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x114",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x114",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6633,
+   "name": "RenderSettings::GenerateSceneVoxels",
+   "cpp": "cdal::ids::RenderSettings::GenerateSceneVoxels",
+   "c": "CDAL_ID_RenderSettings_GenerateSceneVoxels",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _generateSceneVoxels inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_generateSceneVoxels' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _generateSceneVoxels",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _generateSceneVoxels",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x134",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x134",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x134",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6634,
+   "name": "RenderSettings::GenerateSDFVoxelsFromObjects",
+   "cpp": "cdal::ids::RenderSettings::GenerateSDFVoxelsFromObjects",
+   "c": "CDAL_ID_RenderSettings_GenerateSDFVoxelsFromObjects",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _generateSDFVoxelsFromObjects inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_generateSDFVoxelsFromObjects' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _generateSDFVoxelsFromObjects",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _generateSDFVoxelsFromObjects",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x136",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x136",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x136",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6635,
+   "name": "RenderSettings::RenderRaytracedDirectionalLights",
+   "cpp": "cdal::ids::RenderSettings::RenderRaytracedDirectionalLights",
+   "c": "CDAL_ID_RenderSettings_RenderRaytracedDirectionalLights",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderRaytracedDirectionalLights inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedDirectionalLights' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderRaytracedDirectionalLights",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderRaytracedDirectionalLights",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x26B",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x26B",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x26B",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6636,
+   "name": "RenderSettings::RenderRaytracedSoftShadowLighting",
+   "cpp": "cdal::ids::RenderSettings::RenderRaytracedSoftShadowLighting",
+   "c": "CDAL_ID_RenderSettings_RenderRaytracedSoftShadowLighting",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _renderRaytracedSoftShadowLighting inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_renderRaytracedSoftShadowLighting' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _renderRaytracedSoftShadowLighting",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _renderRaytracedSoftShadowLighting",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x26F",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x26F",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x26F",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6637,
+   "name": "RenderSettings::EnableTemporalAA",
+   "cpp": "cdal::ids::RenderSettings::EnableTemporalAA",
+   "c": "CDAL_ID_RenderSettings_EnableTemporalAA",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _enableTemporalAA inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_enableTemporalAA' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _enableTemporalAA",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _enableTemporalAA",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x16A",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x16A",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x16A",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6638,
+   "name": "RenderSettings::EnablePostProcessSharpen",
+   "cpp": "cdal::ids::RenderSettings::EnablePostProcessSharpen",
+   "c": "CDAL_ID_RenderSettings_EnablePostProcessSharpen",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of boolean field _enablePostProcessSharpen inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first RenderSettings serializer reference to the ASCII property name '_enablePostProcessSharpen' loads the string in RDX, interns it, loads the RenderSettings object pointer from [rdi+0x28] into RSI, and adds the member displacement via 'add rsi, imm32' on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str _enablePostProcessSharpen",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "str _enablePostProcessSharpen",
+     "ops": [
+      "add 0x20",
+      "expect 48 8B 77 28 48 81 C6 ?? ?? ?? ?? 48 8B 07",
+      "read u32 7"
+     ],
+     "index": 1
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x173",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x173",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x173",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6639,
+   "name": "RenderDevice::UpdateAntiLag",
+   "cpp": "cdal::ids::RenderDevice::UpdateAntiLag",
+   "c": "CDAL_ID_RenderDevice_UpdateAntiLag",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Per-frame AMD Anti-Lag 2 driver update (D3D12 RenderDevice vtable slot +0x2A0, called from FrameLoop::Update_AntiLagCall): void fn(void* device in RCX). Returns immediately if [rcx+0xAA8] is zero.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique function entry checking byte [rcx+0xAA8], two Anti-Lag globals, and calling COM slot +0x18 on [rcx+0xA98] with struct size 0x20 and version 1 (AMD Anti-Lag 2 UpdateAntiLagState).",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 83 EC 48 80 B9 ?? 0A 00 00 00 74 ?? 0F B6 05 ?? ?? ?? ?? 84 C0 74 ?? 8B 15 ?? ?? ?? ?? 48 89 5C 24 40",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4328DD0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4328EA0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x432B750",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6640,
+   "name": "RenderDevice::CreateComputePipelineState",
+   "cpp": "cdal::ids::RenderDevice::CreateComputePipelineState",
+   "c": "CDAL_ID_RenderDevice_CreateComputePipelineState",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "D3D12 compute pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x918.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique D3D12 compute PSO wrapper loading the device pointer at +0x918 from [[rcx+8]] and dispatching CreateComputePipelineState.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 30 48 8B D9 48 8B 41 08 48 8B 10 48 8B B2 18 09 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4351DD0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4351EA0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x4354750",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6641,
+   "name": "RenderDevice::CreateGraphicsPipelineState",
+   "cpp": "cdal::ids::RenderDevice::CreateGraphicsPipelineState",
+   "c": "CDAL_ID_RenderDevice_CreateGraphicsPipelineState",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "D3D12 graphics pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x920 and calls COM slot +0x178.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique D3D12 graphics PSO wrapper loading the device pointer at +0x920 from [[rcx+8]] and loading COM vtable slot +0x178 (CreatePipelineState).",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 41 56 48 83 EC 30 48 8B D9 48 8B 41 08 48 8B 10 48 8B B2 20 09 00 00 48 8B 06 4C 8B B0 78 01 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4351E60",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4351F30",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x43547E0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6642,
+   "name": "RenderDevice::Present",
+   "cpp": "cdal::ids::RenderDevice::Present",
+   "c": "CDAL_ID_RenderDevice_Present",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "D3D12 swapchain Present wrapper: uint64_t fn(void* self in RCX, uint64_t a2, uint64_t a3).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique D3D12 swapchain Present wrapper on the same RenderDevice vtable as UpdateAntiLag, checking [[rcx+0x40]+0x44] before presenting.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 20 56 48 81 EC E0 00 00 00 48 89 68 08 48 8B F2 48 89 78 10 48 8B D9 48 8B 41 40 80 78 44 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4321A10",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4321AE0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x4324390",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6643,
+   "name": "ShaderReflection::Reflect",
+   "cpp": "cdal::ids::ShaderReflection::Reflect",
+   "c": "CDAL_ID_ShaderReflection_Reflect",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "DXIL shader and library reflection entry point: uint64_t fn(void* self in RCX, void* blobDesc in RDX, void* out1 in R8, void* out2 in R9). Obtains thread-local IDxcUtils, extracts DXBC hash, calls IDxcUtils::CreateReflection, and extracts shader or library reflection data.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Sole code reference to 'ShaderReflection' sits in the OOM retry handler of the reflection routine that calls GetThreadDxcUtils, ExtractDxbcHash, IDxcUtils::CreateReflection, ExtractShader, and ExtractLibrary; func_start gives the entry.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str ShaderReflection",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 53 56 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 4C 8B EA 48 8B F1",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39BD810",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39BD8E0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C0190",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6644,
+   "name": "ShaderReflection::ExtractShader",
+   "cpp": "cdal::ids::ShaderReflection::ExtractShader",
+   "c": "CDAL_ID_ShaderReflection_ExtractShader",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Copies reflection metadata from an ID3D12ShaderReflection COM object into the engine output structure (5 arguments: self, ID3D12ShaderReflection*, shaderDesc, out1, out2).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called from ShaderReflection::Reflect when [rsi+0x20] != 6 (shader, not library) with ID3D12ShaderReflection* in RDX and [rsi+0x38] in R8.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str ShaderReflection",
+     "ops": [
+      "func_start",
+      "find_in_func 4C 8B 46 38 48 8B 54 24 38 E8 ?? ?? ?? ?? EB 12",
+      "add 9",
+      "rip 1 5",
+      "expect 48 89 5C 24 10 4C 89 4C 24 20 4C 89 44 24 18 48 89 4C 24 08 55 56 57"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 4C 89 4C 24 20 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 FE FF FF 48 81 EC 30 02 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39BEB50",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39BEC20",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C14D0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6645,
+   "name": "ShaderReflection::ExtractLibrary",
+   "cpp": "cdal::ids::ShaderReflection::ExtractLibrary",
+   "c": "CDAL_ID_ShaderReflection_ExtractLibrary",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Copies reflection metadata from an ID3D12LibraryReflection COM object into the engine output structure (4 arguments: self, ID3D12LibraryReflection*, out1, out2).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called from ShaderReflection::Reflect when [rsi+0x20] == 6 (DXIL library) with ID3D12LibraryReflection* in RDX.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str ShaderReflection",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8B 54 24 40 E8 ?? ?? ?? ?? 0F B6 D8",
+      "add 5",
+      "rip 1 5",
+      "expect 48 89 5C 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 4D 8B E9 4D 8B F8 48 8B DA 4C 8B F1 48 8B 79 08",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39BEF70",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39BF040",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C18F0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6646,
+   "name": "ShaderReflection::GetThreadDxcUtils",
+   "cpp": "cdal::ids::ShaderReflection::GetThreadDxcUtils",
+   "c": "CDAL_ID_ShaderReflection_GetThreadDxcUtils",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Returns the calling thread's lazily initialized IDxcUtils* COM interface: void* fn().",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "First direct call inside ShaderReflection::Reflect; accesses thread-local storage via gs:[0x58] and lazily creates an IDxcUtils COM instance.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str ShaderReflection",
+     "ops": [
+      "func_start",
+      "find_in_func 4C 89 7C 24 40 E8 ?? ?? ?? ?? 4C 8B F0",
+      "add 5",
+      "rip 1 5",
+      "expect 40 53 48 83 EC 20 65 48 8B 04 25 58 00 00 00"
+     ]
+    },
+    {
+     "pattern": "4C 89 7C 24 40 E8 ?? ?? ?? ?? 4C 8B F0 48 89 44 24 50 4C 8B E0",
+     "ops": [
+      "add 5",
+      "rip 1 5",
+      "expect 40 53 48 83 EC 20 65 48 8B 04 25 58 00 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39BD7A0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39BD870",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C0120",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6647,
+   "name": "ShaderReflection::ExtractDxbcHash",
+   "cpp": "cdal::ids::ShaderReflection::ExtractDxbcHash",
+   "c": "CDAL_ID_ShaderReflection_ExtractDxbcHash",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Extracts the 16-byte DXBC 'HASH' chunk digest into [self+0x40]: uint8_t fn(void* self in RCX, void* dxcUtils in RDX, const void* dxcBuffer in R8).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called from ShaderReflection::Reflect immediately before IDxcUtils::CreateReflection with self in RCX, IDxcUtils* in RDX, and the DxcBuffer on stack in R8.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str ShaderReflection",
+     "ops": [
+      "func_start",
+      "find_in_func 4C 8D 44 24 60 49 8B D6 48 8B CE E8 ?? ?? ?? ?? 90 49 8B 04 24",
+      "add 11",
+      "rip 1 5",
+      "expect 40 55 53 56 57 41 56 48 8B EC 48 83 EC 40"
+     ]
+    },
+    {
+     "pattern": "40 55 53 56 57 41 56 48 8B EC 48 83 EC 40 4D 8B D0 4C 8B DA",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39BF170",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39BF240",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C1AF0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6648,
+   "name": "Upscaler::FsrInitialize",
+   "cpp": "cdal::ids::Upscaler::FsrInitialize",
+   "c": "CDAL_ID_Upscaler_FsrInitialize",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "FidelityFX FSR upscaler and frame-generation backend initialization virtual method (slot +0x20): void fn(void* self in RCX, uint64_t a2 in RDX, uint64_t a3 in R8).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique prologue on the FSR upscaler/FG backend vtable slot +0x20; writes initialization state at +0x39, capability flags at +0x3A, FSR4 flag at +0x69, and version string at +0x60.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 57 41 54",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4467DE0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4467EB0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x446A760",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6649,
+   "name": "Upscaler::XessInitialize",
+   "cpp": "cdal::ids::Upscaler::XessInitialize",
+   "c": "CDAL_ID_Upscaler_XessInitialize",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Intel XeSS upscaler backend initialization virtual method (slot +0x20): void fn(void* self in RCX, uint64_t a2 in RDX, uint64_t a3 in R8).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique prologue on the XeSS upscaler backend vtable slot +0x20; writes initialization state at +0x39 and support flag at +0x3A.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 89 44 24 18 48 89 54 24 10 53 55 57 41 56 48 81 EC 98 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x44697B0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4469880",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x446C130",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6650,
+   "name": "Upscaler::XessFgProbeSupport",
+   "cpp": "cdal::ids::Upscaler::XessFgProbeSupport",
+   "c": "CDAL_ID_Upscaler_XessFgProbeSupport",
+   "kind": "function",
+   "area": "render",
+   "retired": false,
+   "description": "Intel XeSS Frame Generation capability probe: uint8_t fn(void* ctx in RCX). Logs '[XeSS-FG] ' and returns non-zero when XeSS Frame Generation is supported.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly from the FrameGeneration settings probe; loads [rcx+0x18]+0x918 (ID3D12Device), initializes XeSS-FG context, and passes '[XeSS-FG] ' to the logging callback.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 10 48 89 74 24 18 55 57 41 56 48 8D 6C 24 B9 48 81 EC F0 00 00 00 48 8B 79 18 48 8B D9 48 85 FF",
+     "ops": []
+    },
+    {
+     "pattern": "48 8D 4C 24 40 E8 ?? ?? ?? ?? 0F B6 F8 48 8B 4C 24 48 48 85 C9 74 0B FF 15",
+     "ops": [
+      "add 5",
+      "rip 1 5",
+      "expect 48 89 5C 24 10 48 89 74 24 18 55 57 41 56"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4320DB0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4320E80",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x4323730",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6651,
+   "name": "Upscaler::ProbeFsrUpscalerReturn",
+   "cpp": "cdal::ids::Upscaler::ProbeFsrUpscalerReturn",
+   "c": "CDAL_ID_Upscaler_ProbeFsrUpscalerReturn",
+   "kind": "code",
+   "area": "render",
+   "retired": false,
+   "description": "Return address immediately after the virtual call [rax+0x20] to Upscaler::FsrInitialize inside the upscale-mode capability probe function. UpscalerProbeCache matches _ReturnAddress() against this address.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the unique function referencing 'UI_GameSetting_Render_UpscaleMode_DLSSDesc', call qword ptr [rax+0x20] invokes FsrInitialize on the temporary upscaler probe object; +9 is the return instruction mov esi, ebx.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str UI_GameSetting_Render_UpscaleMode_DLSSDesc",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8B 01 4C 8B C2 FF 50 20 8B F3 45 85 FF 74",
+      "add 9"
+     ]
+    },
+    {
+     "pattern": "48 8B 01 4C 8B C2 FF 50 20 8B F3 45 85 FF 74 ?? 8B CE 49 8B 04 24 4C 8B 34 C8",
+     "ops": [
+      "add 9"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x37BA499",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x37BA569",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x37BCDF9",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6652,
+   "name": "Upscaler::ProbeXessUpscalerReturn",
+   "cpp": "cdal::ids::Upscaler::ProbeXessUpscalerReturn",
+   "c": "CDAL_ID_Upscaler_ProbeXessUpscalerReturn",
+   "kind": "code",
+   "area": "render",
+   "retired": false,
+   "description": "Return address immediately after the virtual call [rax+0x20] to Upscaler::XessInitialize inside the upscale-mode capability probe function.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the unique function referencing 'UI_GameSetting_Render_UpscaleMode_DLSSDesc', sets bit 0 at [r9+0x3A] and calls [rax+0x20] (XessInitialize); +17 is the immediately following call instruction.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str UI_GameSetting_Render_UpscaleMode_DLSSDesc",
+     "ops": [
+      "func_start",
+      "find_in_func 41 80 49 3A 01 49 8B 01 4C 8B C2 49 8B C9 FF 50 20 E8",
+      "add 17"
+     ]
+    },
+    {
+     "pattern": "41 80 49 3A 01 49 8B 01 4C 8B C2 49 8B C9 FF 50 20 E8 ?? ?? ?? ?? BA 10 00 00 00 B9 88 00 00 00",
+     "ops": [
+      "add 17"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x37BAE0C",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x37BAEDC",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x37BD76C",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6653,
+   "name": "Upscaler::ProbeFsrFrameGenReturn",
+   "cpp": "cdal::ids::Upscaler::ProbeFsrFrameGenReturn",
+   "c": "CDAL_ID_Upscaler_ProbeFsrFrameGenReturn",
+   "kind": "code",
+   "area": "render",
+   "retired": false,
+   "description": "Return address immediately after the virtual call [rax+0x20] to Upscaler::FsrInitialize inside the frame-generation capability probe function.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the first function referencing 'UI_GameSetting_Render_FrameGeneration', sets bit 1 at [r15+0x3A] and calls [rax+0x20] (FsrInitialize); +20 is the immediately following call instruction.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str UI_GameSetting_Render_FrameGeneration",
+     "ops": [
+      "func_start",
+      "find_in_func 41 80 4F 3A 02 49 8B 07 4C 8B C6 48 8B D6 49 8B CF FF 50 20 E8",
+      "add 20"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "41 80 4F 3A 02 49 8B 07 4C 8B C6 48 8B D6 49 8B CF FF 50 20 E8 ?? ?? ?? ?? 8B C7",
+     "ops": [
+      "add 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x37BB9F9",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x37BBAC9",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x37BE359",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6654,
+   "name": "Upscaler::ProbeXessFrameGenReturn",
+   "cpp": "cdal::ids::Upscaler::ProbeXessFrameGenReturn",
+   "c": "CDAL_ID_Upscaler_ProbeXessFrameGenReturn",
+   "kind": "code",
+   "area": "render",
+   "retired": false,
+   "description": "Return address immediately after the direct call to Upscaler::XessFgProbeSupport inside the frame-generation capability probe function.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the first function referencing 'UI_GameSetting_Render_FrameGeneration', calls XessFgProbeSupport with a stack context in RCX; +10 is the immediately following movzx edi, al.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str UI_GameSetting_Render_FrameGeneration",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8D 4C 24 40 E8 ?? ?? ?? ?? 0F B6 F8 48 8B 4C 24 48 48 85 C9",
+      "add 10"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "48 8D 4C 24 40 E8 ?? ?? ?? ?? 0F B6 F8 48 8B 4C 24 48 48 85 C9 74 0B FF 15",
+     "ops": [
+      "add 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x37BC06C",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x37BC13C",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x37BE9CC",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6655,
+   "name": "TerrainCollisionManager::Update",
+   "cpp": "cdal::ids::TerrainCollisionManager::Update",
+   "c": "CDAL_ID_TerrainCollisionManager_Update",
+   "kind": "function",
+   "area": "physics",
+   "retired": false,
+   "description": "Per-tick terrain collision streaming/tile manager update: void fn(void* mgr in RCX, void* arg in RDX). Queues readbacks referencing 'TerrainCollisionManager::onProcessingUpdateSceneReadback'.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Sole code reference to 'TerrainCollisionManager::onProcessingUpdateSceneReadback' sits inside the terrain collision update routine; func_start recovers the function entry on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str TerrainCollisionManager::onProcessingUpdateSceneReadback",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 50 10 48 89 48 08 53 56 57 41 54 41 55 41 56 41 57 48 81 EC 20 05 00 00 C5 F8 29 70 B8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39C5020",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39C50F0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C79A0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6656,
+   "name": "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+   "cpp": "cdal::ids::TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+   "c": "CDAL_ID_TerrainCollisionManager_OnProcessingUpdateSceneReadback",
+   "kind": "function",
+   "area": "physics",
+   "retired": false,
+   "description": "Callback receiving completed terrain heightfield readback bundles: void fn(void* mgr in RCX, void* arg2 in RDX, void* bundle in R8, uint8_t status in R9B, uint8_t* outStatus on stack).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The first code reference to 'Ptr<HeightFieldPhysicsGeometry>' interns the readback bundle element tag inside OnProcessingUpdateSceneReadback; func_start recovers the entry matching the status switch 0..3 -> 0..4 and bundle element checks.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str Ptr<HeightFieldPhysicsGeometry>",
+     "ops": [
+      "func_start"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 50 FF FF FF 48 81 EC B0 01 00 00 49 8B D8 48 8B F1",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x39C4940",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x39C4A10",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x39C72C0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6657,
+   "name": "TerrainCollisionManager::UseJoltBackend",
+   "cpp": "cdal::ids::TerrainCollisionManager::UseJoltBackend",
+   "c": "CDAL_ID_TerrainCollisionManager_UseJoltBackend",
+   "kind": "data",
+   "area": "physics",
+   "retired": false,
+   "description": "Address of the unsigned 8-bit boolean value (+0x38 of engine variable 0x5A8415E3) indicating whether terrain heightfield collision uses the Jolt backend (non-zero) or PhysX (0).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x5A8415E3 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 E3 15 84 5A 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 E3 15 84 5A 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 66 89 1D ?? ?? ?? ??",
+     "ops": [
+      "add 33",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x708C438",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x708C438",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x70904F8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6658,
+   "name": "TerrainCollision::ShapeAddRef",
+   "cpp": "cdal::ids::TerrainCollision::ShapeAddRef",
+   "c": "CDAL_ID_TerrainCollision_ShapeAddRef",
+   "kind": "function",
+   "area": "physics",
+   "retired": false,
+   "description": "Atomically increments the reference count on a terrain Jolt physics shape wrapper: void fn(void* shape in RCX). Checks [rcx+8] != 0 then lock xadd.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique 16-byte function testing [rcx+8] != 0 and atomically adding 1 via lock xadd on the wrapper's refcount, directly preceding ShapeRelease.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 83 79 08 00 74 0B B8 01 00 00 00 F0 48 0F C1",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x46523C0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x4652490",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x4654D40",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6659,
+   "name": "TerrainCollision::ShapeRelease",
+   "cpp": "cdal::ids::TerrainCollision::ShapeRelease",
+   "c": "CDAL_ID_TerrainCollision_ShapeRelease",
+   "kind": "function",
+   "area": "physics",
+   "retired": false,
+   "description": "Atomically decrements the reference count on a terrain Jolt physics shape wrapper and destroys it on zero: void fn(void* shape in RCX).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique 16-byte function testing [rcx+8] != 0 and atomically adding -1 via lock xadd on the wrapper's refcount, directly following ShapeAddRef.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 83 79 08 00 74 1A 48 C7 C0 FF FF FF FF F0 48",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x4652410",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x46524E0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x4654D90",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6660,
+   "name": "TerrainCollision::HeightFieldGeometryDataTag",
+   "cpp": "cdal::ids::TerrainCollision::HeightFieldGeometryDataTag",
+   "c": "CDAL_ID_TerrainCollision_HeightFieldGeometryDataTag",
+   "kind": "data",
+   "area": "physics",
+   "retired": false,
+   "description": "Address of the u32 interned type-tag global for 'HeightFieldPhysicsGeometryData*' compared against bundle element 0 tag (+0x18) inside TerrainCollisionManager::OnProcessingUpdateSceneReadback.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside TerrainCollisionManager::OnProcessingUpdateSceneReadback, lazily interned from 'HeightFieldPhysicsGeometryData*' and compared with bundle->elems[0]->tag via cmp dword ptr [rip+disp32], eax.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str Ptr<HeightFieldPhysicsGeometry>",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8B 43 10 48 8B 08 8B 41 18 39 05 ?? ?? ?? ?? 75 04 48 8B 79 10",
+      "add 10",
+      "rip 2 6"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "48 8B 43 10 48 8B 08 8B 41 18 39 05 ?? ?? ?? ?? 75 04 48 8B 79 10 43 8B 04 2F",
+     "ops": [
+      "add 10",
+      "rip 2 6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x73B2B14",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x73B2B14",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x73B6C64",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6661,
+   "name": "TerrainCollision::HeightFieldGeometryPtrTag",
+   "cpp": "cdal::ids::TerrainCollision::HeightFieldGeometryPtrTag",
+   "c": "CDAL_ID_TerrainCollision_HeightFieldGeometryPtrTag",
+   "kind": "data",
+   "area": "physics",
+   "retired": false,
+   "description": "Address of the u32 interned type-tag global for 'Ptr<HeightFieldPhysicsGeometry>' compared against bundle element 1 tag (+0x18) inside TerrainCollisionManager::OnProcessingUpdateSceneReadback.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Immediately after loading 'Ptr<HeightFieldPhysicsGeometry>' into RDX inside OnProcessingUpdateSceneReadback, lea rcx, [rip+disp32] passes this u32 global to IndexedStringA::Intern and then compares it with bundle->elems[1]->tag.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str Ptr<HeightFieldPhysicsGeometry>",
+     "ops": [
+      "add 7",
+      "expect 48 8D 0D ?? ?? ?? ?? E8",
+      "rip 3 7"
+     ],
+     "index": 0
+    },
+    {
+     "pattern": "4C 8B 78 08 41 8B 47 18 39 05 ?? ?? ?? ?? 74 05 4D 8B FE EB 04 49 83 C7 10",
+     "ops": [
+      "add 8",
+      "rip 2 6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x73B2B1C",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x73B2B1C",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x73B6C6C",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6662,
+   "name": "KeyGuideButton::HoldDurationLong",
+   "cpp": "cdal::ids::KeyGuideButton::HoldDurationLong",
+   "c": "CDAL_ID_KeyGuideButton_HoldDurationLong",
+   "kind": "data",
+   "area": "interaction",
+   "retired": false,
+   "description": "Address of the mutable 32-bit float setting (+0x38 of engine variable 0x3495BEDA, default 0.5f) used as the long key-guide hold duration by KeyGuideButton::InteractionHoldStore (610) and InteractionUi::RefreshHoldStore (611).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0x3495BEDA uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 DA BE 95 34 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 DA BE 95 34 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 05",
+     "ops": [
+      "add 41",
+      "rip 4 8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x6FFF1B8",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x6FFF1B8",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x7003238",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6663,
+   "name": "KeyGuideButton::HoldDurationShort",
+   "cpp": "cdal::ids::KeyGuideButton::HoldDurationShort",
+   "c": "CDAL_ID_KeyGuideButton_HoldDurationShort",
+   "kind": "data",
+   "area": "interaction",
+   "retired": false,
+   "description": "Address of the mutable 32-bit float setting (+0x38 of engine variable 0xFB61D2AC, default 0.25f) used as the short key-guide hold duration by KeyGuideButton::InteractionHoldStore (610) and InteractionUi::RefreshHoldStore (611).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer mov r8d, 0xFB61D2AC uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 AC D2 61 FB 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+     "ops": [
+      "add 6",
+      "rip 3 7",
+      "add 0x38"
+     ]
+    },
+    {
+     "pattern": "41 B8 AC D2 61 FB 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 05",
+     "ops": [
+      "add 41",
+      "rip 4 8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x6FFF208",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x6FFF208",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x7003288",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6664,
+   "name": "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControl_Common_RandomBox_Slot162",
+   "kind": "function",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Primary vtable slot 162 (+0x510) of pa::uiCommonScript::UIGamePlayControl_Common_RandomBox (vtable 6084): item result component event handler receiving the UI event ID pointer in RDX.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary RTTI vtable slot 162 (+0x510) of pa::uiCommonScript::UIGamePlayControl_Common_RandomBox clears [rcx+0xC0] and compares [rdx] against IndexedStringA::Global_Show (6063) and Global_Hide.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVUIGamePlayControl_Common_RandomBox@uiCommonScript@pa@@",
+     "ops": [
+      "ptr 0x510",
+      "expect 48 89 5C 24 08 57 48 83 EC 20 8B 02 48 8B D9 C6 81 C0 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x1361CF0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x1361DC0",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x13642A0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6665,
+   "name": "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControl_Root_RandomBox_Slot17",
+   "kind": "function",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Primary vtable slot 17 (+0x88) of pa::uiCommonScript::UIGamePlayControl_Root_RandomBox (vtable 6083): shows the next queued item result popup component (root+0x180).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary RTTI vtable slot 17 (+0x88) of pa::uiCommonScript::UIGamePlayControl_Root_RandomBox advances the queued RandomBox item component stored at root+0x180.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVUIGamePlayControl_Root_RandomBox@uiCommonScript@pa@@",
+     "ops": [
+      "ptr 0x88",
+      "expect 40 53 48 83 EC 20 48 8B D9 E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x1360BA0",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x1360C70",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x1363150",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6666,
+   "name": "pa::IndexedStringA::Global_Hide",
+   "cpp": "cdal::ids::pa::IndexedStringA::Global_Hide",
+   "c": "CDAL_ID_pa_IndexedStringA_Global_Hide",
+   "kind": "data",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Address of the u32 interned pa::IndexedStringA global for 'Hide' (4 bytes after pa::IndexedStringA::Global_Show, ID 6063).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Directly follows pa::IndexedStringA::Global_Show (ID 6063) in the UI Show/Hide state comparison (mov r8d, [Global_Show]; mov edx, [Global_Hide]; cmp eax, r8d; je +6; cmp eax, edx; jne +0x15) and is initialized right before 'HideEnd'.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "44 8B 05 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 41 3B C0 74 06 3B C2 75 15 EB 04",
+     "ops": [
+      "add 7",
+      "rip 2 6"
+     ]
+    },
+    {
+     "pattern": "str HideEnd",
+     "ops": [
+      "add -0x13",
+      "expect 48 8D 0D ?? ?? ?? ?? E9",
+      "rip 3 7"
+     ],
+     "index": 0
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x7003E34",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x7003E34",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x7007EB4",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6667,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootGameOver_vftable",
+   "kind": "vtable",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Primary vtable of the death screen root UI control (RTTI .?AVUIGamePlayControlRootGameOver@uiCommonScript@pa@@). Slots 17 (hide), 18 (show), 20, 36, 52 (event), 115 (action), and 122 dispatch death-screen lifecycle and revive controls.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Offset-zero MSVC RTTI complete-object locator for .?AVUIGamePlayControlRootGameOver@uiCommonScript@pa@@ uniquely identifies the primary vtable on both builds.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVUIGamePlayControlRootGameOver@uiCommonScript@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x5C54D50",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x5C54D50",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x5C57E08",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6668,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootGameOver_CheckStillnessForRevive",
+   "kind": "function",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Death-screen stillness check controlling when revive buttons appear: bool fn(void* panel in RCX, void* owner in RDX, float delta in XMM2). Accumulates frame delta in [panel+StillTimer] while the dead character stays still and returns true at >= 3.0f.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique accumulation vaddss xmm6, xmm7, [rsi+StillTimer]; vmovss [rsi+StillTimer], xmm6; vcomiss xmm6, xmm2 (against 3.0f); setnb al inside UIGamePlayControlRootGameOver's stillness check; func_start gives the function entry.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "C5 C2 58 B6 ?? ?? 00 00 C5 FA 11 B6 ?? ?? 00 00 C5 F8 2F F2 0F 93 C0",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 58 10 48 89 70 18 48 89 78 20 55 41 54 41 55 41 56 41 57 48 8D A8 08 FF FF FF 48 81 EC D0 01 00 00 C5 F8 29 70 C8 C5 F8 29 78 B8 C5 F8 28 FA 4C 8B EA 48 8B F1 48 8B 42 68 4C 8B A0 A0 01 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xFD6550",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0xFD6620",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0xFD6E80",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6669,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootGameOver_StillTimer",
+   "kind": "offset",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Byte offset of the 32-bit float stillness timer inside pa::uiCommonScript::UIGamePlayControlRootGameOver (0x23C on 1.0.0.3999/4014/4084), incremented by CheckStillnessForRevive until >= 3.0f.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside CheckStillnessForRevive, vaddss xmm6, xmm7, [rsi+disp32] and vmovss [rsi+disp32], xmm6 both access the float stillness counter directly before vcomiss xmm6, xmm2; setnb al.",
+    "checked_builds": [
+     "1.0.0.4014",
+     "1.0.0.4084"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "cdal pattern",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "C5 C2 58 B6 ?? ?? 00 00 C5 FA 11 B6 ?? ?? 00 00 C5 F8 2F F2 0F 93 C0",
+     "ops": [
+      "read u32 4"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x23C",
+     "status": "resolved"
+    },
+    "1.0.0.4014": {
+     "value": "0x23C",
+     "status": "resolved"
+    },
+    "1.0.0.4084": {
+     "value": "0x23C",
      "status": "resolved"
     }
    }

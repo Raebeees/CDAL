@@ -531,10 +531,13 @@
 ---| '"ClientActorManager::ControlRosterCount"'
 ---| '"ClientActorManager::ControlledActor"'
 ---| '"ClientActorManager::FindActorScope"'
+---| '"ClientActorManager::LoginCompletePerFrameEnable"'
 ---| '"ClientActorManager::MaxDeadActorCount"'
 ---| '"ClientActorManager::PopulateActorComponents"'
 ---| '"ClientActorManager::PopulateEquipmentComponents"'
 ---| '"ClientActorManager::PopulateStatusComponents"'
+---| '"ClientActorManager::Stage7UpdateBudgetUs"'
+---| '"ClientActorManager::UpdateBudgetUs"'
 ---| '"ClientActorManager::sInstance"'
 ---| '"ClientActorRegistry::ActorCount"'
 ---| '"ClientActorRegistry::Actors"'
@@ -1646,6 +1649,9 @@
 ---| '"EngineConsoleCommandHandler::SetTimeOfDayLowerLimit"'
 ---| '"EngineConsoleCommandHandler::SetTimeOfDayUpperLimit"'
 ---| '"EnginePath::ConstructNormalized"'
+---| '"EngineVariable::SetBool"'
+---| '"EngineVariable::SetFloat"'
+---| '"EngineVariable::SetInt32"'
 ---| '"EquipGroupInfo::Lookup"'
 ---| '"EquipGroupInfoManager::sEmptyRow"'
 ---| '"EquipGroupInfoManager::sInstance"'
@@ -1810,6 +1816,7 @@
 ---| '"FrameLoop::TimerData"'
 ---| '"FrameLoop::Update"'
 ---| '"FrameLoop::Update_AfterCall"'
+---| '"FrameLoop::Update_AntiLagCall"'
 ---| '"FrameLoop::Update_ListLoop"'
 ---| '"FrameLoop::Update_ListLoopEnd"'
 ---| '"FrameLoop::Update_Read"'
@@ -1822,6 +1829,7 @@
 ---| '"FrameTimer::FixedStepOverrideDelta"'
 ---| '"FrameTimer::FixedStepOverrideEnabled"'
 ---| '"FrameTimer::GameDelta"'
+---| '"FrameTimer::GetCutSceneFastForwardSpeed"'
 ---| '"FrameTimer::MenuTimeScaleSample"'
 ---| '"FrameTimer::Mode"'
 ---| '"FrameTimer::PreservePreviousGameDelta"'
@@ -2323,6 +2331,8 @@
 ---| '"KeyFlagQueue::ForwardOrEnqueue"'
 ---| '"KeyGuideButton::HoldDuration"'
 ---| '"KeyGuideButton::HoldDurationLoaded"'
+---| '"KeyGuideButton::HoldDurationLong"'
+---| '"KeyGuideButton::HoldDurationShort"'
 ---| '"KeyGuideButton::InteractionHoldStore"'
 ---| '"KeyGuideUI::ProcessEntryUpdate"'
 ---| '"KeyGuideUI::ProcessEntryUpdate_Callee"'
@@ -2351,6 +2361,7 @@
 ---| '"KnowledgeLearnableData::RepeatCountForFollow"'
 ---| '"KnowledgeLearnableData::RequirementType"'
 ---| '"KnowledgeLevelData::LearnableDataList"'
+---| '"LauncherSplash::PollSleepReturn"'
 ---| '"LayerNode::GetClipNode"'
 ---| '"LearnSkill::ResolveDefinitionAndDispatch"'
 ---| '"LearnSkillRequest::HandleActor"'
@@ -2368,6 +2379,10 @@
 ---| '"LightRenderBuffers::AltPackBegin_Mid"'
 ---| '"LightRenderBuffers::PackBeginRbx_Mid"'
 ---| '"LightRenderBuffers::PackBegin_Mid"'
+---| '"Lighting::QualityVarA"'
+---| '"Lighting::QualityVarB"'
+---| '"Lighting::QualityVarC"'
+---| '"Lighting::QualityVarD"'
 ---| '"LipSync::BuildPath"'
 ---| '"LoadingManager::ActorManager"'
 ---| '"LoadingManager::AfterCompletionBroadcast"'
@@ -2382,9 +2397,16 @@
 ---| '"LoadingManager::Progress"'
 ---| '"LoadingManager::QueueRequest"'
 ---| '"LoadingManager::QueueRequestOut"'
+---| '"LoadingManager::SequenceId"'
+---| '"LoadingManager::SequencePhase"'
 ---| '"LoadingManager::Stage"'
 ---| '"LoadingManager::TerminalState"'
 ---| '"LoadingManager::Update"'
+---| '"LoadingManager::Update_Stage10SequenceWait"'
+---| '"LoadingManager::Update_Stage13TerrainWait"'
+---| '"LoadingManager::Update_Stage16TerrainWait"'
+---| '"LoadingManager::Update_Stage21SequenceWait"'
+---| '"LoadingManager::Update_Stage4SequenceWait"'
 ---| '"LoadingRequest::Stage"'
 ---| '"LoadingScreen::AdvanceTip"'
 ---| '"LoadingUI::RebuildAdviceList"'
@@ -2778,13 +2800,37 @@
 ---| '"RemoteCatchFunctions::EvaluatePositionAndState"'
 ---| '"RemoteCatchFunctions::EvaluatePositionAndState_Read"'
 ---| '"RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"'
+---| '"RenderDevice::CreateComputePipelineState"'
+---| '"RenderDevice::CreateGraphicsPipelineState"'
+---| '"RenderDevice::Present"'
 ---| '"RenderDevice::SetResolutionScale"'
+---| '"RenderDevice::UpdateAntiLag"'
 ---| '"RenderManager::WeatherState"'
 ---| '"RenderResource::Release"'
 ---| '"RenderScale::Apply"'
 ---| '"RenderScale::Apply_CalculateCall"'
 ---| '"RenderScale::Calculate"'
 ---| '"RenderScale::sScaleTable"'
+---| '"RenderSettings::EnableDirectionalLightShadow"'
+---| '"RenderSettings::EnableGlobalIllumination"'
+---| '"RenderSettings::EnableHBAO"'
+---| '"RenderSettings::EnablePostProcessSharpen"'
+---| '"RenderSettings::EnableTemporalAA"'
+---| '"RenderSettings::GenerateSDFVoxelsFromObjects"'
+---| '"RenderSettings::GenerateSceneVoxels"'
+---| '"RenderSettings::RenderCloud"'
+---| '"RenderSettings::RenderDiffuseGlobalIllumination"'
+---| '"RenderSettings::RenderParticipatingMedia"'
+---| '"RenderSettings::RenderRaytracedDiffuseGI"'
+---| '"RenderSettings::RenderRaytracedDirectionalLights"'
+---| '"RenderSettings::RenderRaytracedLocalLights"'
+---| '"RenderSettings::RenderRaytracedSoftShadowLighting"'
+---| '"RenderSettings::RenderRaytracedSpecularGI"'
+---| '"RenderSettings::RenderScreenSpaceReflections"'
+---| '"RenderSettings::RenderShadowAO"'
+---| '"RenderSettings::RenderSpecularGlobalIllumination"'
+---| '"RenderSettings::UpdateEnvironmentMaps"'
+---| '"RenderSettings::UseAdaptiveRayBudgetForSpecularGI"'
 ---| '"Renderer::BuildLightTree"'
 ---| '"Renderer::BuildLightTree_CounterBufferBind"'
 ---| '"Renderer::BuildLightTree_FilteredBufferBind"'
@@ -2793,6 +2839,9 @@
 ---| '"Renderer::DispatchBeginMainRendering"'
 ---| '"Renderer::DispatchBeginMainRendering_Read"'
 ---| '"Renderer::PrecomputeAmbient_SubmitCall"'
+---| '"Renderer::SetLightingQuality"'
+---| '"Renderer::Settings"'
+---| '"Renderer::sInstance"'
 ---| '"RepairData::GetEffectiveResourceCount"'
 ---| '"RepairData::ReadBinary"'
 ---| '"RepairData::RepairStyle"'
@@ -2976,6 +3025,11 @@
 ---| '"ServerUserActor::ClearDependentEntries"'
 ---| '"ServerUserActor::ReleaseCleanup"'
 ---| '"ShaderCache::LoadPasc"'
+---| '"ShaderReflection::ExtractDxbcHash"'
+---| '"ShaderReflection::ExtractLibrary"'
+---| '"ShaderReflection::ExtractShader"'
+---| '"ShaderReflection::GetThreadDxcUtils"'
+---| '"ShaderReflection::Reflect"'
 ---| '"SharedValue::ApplyTypedUpdate"'
 ---| '"SheetMusicInfoManager::sInstance"'
 ---| '"ShipStationData::ReadBinary"'
@@ -3049,6 +3103,10 @@
 ---| '"StageInfo_GlobalEffect::ReadBinary"'
 ---| '"StageInfo_Weather::ReadBinary"'
 ---| '"StandaloneStorageTransfer::PopFromPush"'
+---| '"StartupHandshake::Stage1PollSleepReturn"'
+---| '"StartupHandshake::Stage2PollSleepReturn"'
+---| '"StartupJobQueue::PollSleepReturn"'
+---| '"StartupTelemetry::Upload"'
 ---| '"StatChange::ApplyByKey"'
 ---| '"StatChange::ApplyByKey_TerminalApplyStatDeltaCall"'
 ---| '"StatChangeInfoManager::sInstance"'
@@ -3090,6 +3148,7 @@
 ---| '"StatEntry::SetCurrentBody_TailStore"'
 ---| '"StatEntry::SetCurrent_CurrentStore"'
 ---| '"StatEntry::Stride"'
+---| '"StaticMeshStreaming::BudgetUs"'
 ---| '"StatusComponent::AddMaterialCriticalRate"'
 ---| '"StatusComponent::AddMaxFlat"'
 ---| '"StatusComponent::AddMaxRate"'
@@ -3209,6 +3268,13 @@
 ---| '"TaskManager::Initialize"'
 ---| '"TaskManager::WorkerCountOverride"'
 ---| '"TeleportInfo::DefaultCtor"'
+---| '"TerrainCollision::HeightFieldGeometryDataTag"'
+---| '"TerrainCollision::HeightFieldGeometryPtrTag"'
+---| '"TerrainCollision::ShapeAddRef"'
+---| '"TerrainCollision::ShapeRelease"'
+---| '"TerrainCollisionManager::OnProcessingUpdateSceneReadback"'
+---| '"TerrainCollisionManager::Update"'
+---| '"TerrainCollisionManager::UseJoltBackend"'
 ---| '"TerrainRegionAutoSpawnInfoManager::sInstance"'
 ---| '"TerrainRegionNaviInfo::ReadBinary"'
 ---| '"TerrainRegionNaviInfoManager::sInstance"'
@@ -3217,6 +3283,7 @@
 ---| '"TextureD3D12::ConfigureResource"'
 ---| '"TextureHeaderCollection::LookupByPath"'
 ---| '"TextureReferenceTarget::vftable"'
+---| '"TextureStreaming::BudgetUs"'
 ---| '"TimeScaleControllers::ApplyDefinitionTransition"'
 ---| '"TimeScalePreset::Parse"'
 ---| '"TimeScaleRegistry::InitGlobals"'
@@ -4376,6 +4443,13 @@
 ---| '"Unclassified::WithdrawCampFundsSiteA"'
 ---| '"Unclassified::WorldMapStatLookupSite_A"'
 ---| '"Unclassified::WyvernAndBlackstarBoostSiteA"'
+---| '"Upscaler::FsrInitialize"'
+---| '"Upscaler::ProbeFsrFrameGenReturn"'
+---| '"Upscaler::ProbeFsrUpscalerReturn"'
+---| '"Upscaler::ProbeXessFrameGenReturn"'
+---| '"Upscaler::ProbeXessUpscalerReturn"'
+---| '"Upscaler::XessFgProbeSupport"'
+---| '"Upscaler::XessInitialize"'
 ---| '"UsableItem::Assign"'
 ---| '"UsableItem::Clear"'
 ---| '"UsableItem::Construct"'
@@ -4424,6 +4498,7 @@
 ---| '"ViewRenderer::WriteCameraPose"'
 ---| '"ViewRenderer::sInstance"'
 ---| '"VirtualObject::IsInThreadLocalSet"'
+---| '"VirtualServerWaitAsync::PollSleepReturn"'
 ---| '"VisualTime::Advance"'
 ---| '"WallPassPath::ReadBinary"'
 ---| '"WallUpPath::ReadBinary"'
@@ -4759,6 +4834,7 @@
 ---| '"pa::HashMap::LookupCommon"'
 ---| '"pa::HashMap::Lookup_HashLoop"'
 ---| '"pa::IndexedStringA::Global_CppNone"'
+---| '"pa::IndexedStringA::Global_Hide"'
 ---| '"pa::IndexedStringA::Global_Show"'
 ---| '"pa::IndexedStringA::Intern"'
 ---| '"pa::IndexedStringA::InternDefault"'
@@ -5238,7 +5314,10 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlRootFactionQuest::Slot115_NameCall"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootFactionQuest::Slot54_Callee_Check"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootGameDataLoad::Slot20"'
+---| '"pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootGameOver::Slot17_Callee_Call"'
+---| '"pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"'
+---| '"pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee_Call"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee_Read"'
@@ -5392,6 +5471,7 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Read3"'
 ---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Site"'
 ---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Store"'
+---| '"pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162"'
 ---| '"pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::vftable"'
 ---| '"pa::uiCommonScript::UIGamePlayControl_Root_ButtonList::Slot118"'
 ---| '"pa::uiCommonScript::UIGamePlayControl_Root_ButtonList::Slot118_Callee_Call"'
@@ -5402,6 +5482,7 @@
 ---| '"pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable"'
 ---| '"pa::uiCommonScript::UIGamePlayControl_Root_QTE_Balance::Slot172_Callee"'
 ---| '"pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115"'
+---| '"pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17"'
 ---| '"pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::vftable"'
 ---| '"pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded"'
 ---| '"pa::uiCommonScript::UiLetterBoxControlView::Slot17"'
@@ -5938,10 +6019,13 @@ local ids = {
     ["ClientActorManager::ControlRosterCount"] = "ClientActorManager::ControlRosterCount",
     ["ClientActorManager::ControlledActor"] = "ClientActorManager::ControlledActor",
     ["ClientActorManager::FindActorScope"] = "ClientActorManager::FindActorScope",
+    ["ClientActorManager::LoginCompletePerFrameEnable"] = "ClientActorManager::LoginCompletePerFrameEnable",
     ["ClientActorManager::MaxDeadActorCount"] = "ClientActorManager::MaxDeadActorCount",
     ["ClientActorManager::PopulateActorComponents"] = "ClientActorManager::PopulateActorComponents",
     ["ClientActorManager::PopulateEquipmentComponents"] = "ClientActorManager::PopulateEquipmentComponents",
     ["ClientActorManager::PopulateStatusComponents"] = "ClientActorManager::PopulateStatusComponents",
+    ["ClientActorManager::Stage7UpdateBudgetUs"] = "ClientActorManager::Stage7UpdateBudgetUs",
+    ["ClientActorManager::UpdateBudgetUs"] = "ClientActorManager::UpdateBudgetUs",
     ["ClientActorManager::sInstance"] = "ClientActorManager::sInstance",
     ["ClientActorRegistry::ActorCount"] = "ClientActorRegistry::ActorCount",
     ["ClientActorRegistry::Actors"] = "ClientActorRegistry::Actors",
@@ -7053,6 +7137,9 @@ local ids = {
     ["EngineConsoleCommandHandler::SetTimeOfDayLowerLimit"] = "EngineConsoleCommandHandler::SetTimeOfDayLowerLimit",
     ["EngineConsoleCommandHandler::SetTimeOfDayUpperLimit"] = "EngineConsoleCommandHandler::SetTimeOfDayUpperLimit",
     ["EnginePath::ConstructNormalized"] = "EnginePath::ConstructNormalized",
+    ["EngineVariable::SetBool"] = "EngineVariable::SetBool",
+    ["EngineVariable::SetFloat"] = "EngineVariable::SetFloat",
+    ["EngineVariable::SetInt32"] = "EngineVariable::SetInt32",
     ["EquipGroupInfo::Lookup"] = "EquipGroupInfo::Lookup",
     ["EquipGroupInfoManager::sEmptyRow"] = "EquipGroupInfoManager::sEmptyRow",
     ["EquipGroupInfoManager::sInstance"] = "EquipGroupInfoManager::sInstance",
@@ -7217,6 +7304,7 @@ local ids = {
     ["FrameLoop::TimerData"] = "FrameLoop::TimerData",
     ["FrameLoop::Update"] = "FrameLoop::Update",
     ["FrameLoop::Update_AfterCall"] = "FrameLoop::Update_AfterCall",
+    ["FrameLoop::Update_AntiLagCall"] = "FrameLoop::Update_AntiLagCall",
     ["FrameLoop::Update_ListLoop"] = "FrameLoop::Update_ListLoop",
     ["FrameLoop::Update_ListLoopEnd"] = "FrameLoop::Update_ListLoopEnd",
     ["FrameLoop::Update_Read"] = "FrameLoop::Update_Read",
@@ -7229,6 +7317,7 @@ local ids = {
     ["FrameTimer::FixedStepOverrideDelta"] = "FrameTimer::FixedStepOverrideDelta",
     ["FrameTimer::FixedStepOverrideEnabled"] = "FrameTimer::FixedStepOverrideEnabled",
     ["FrameTimer::GameDelta"] = "FrameTimer::GameDelta",
+    ["FrameTimer::GetCutSceneFastForwardSpeed"] = "FrameTimer::GetCutSceneFastForwardSpeed",
     ["FrameTimer::MenuTimeScaleSample"] = "FrameTimer::MenuTimeScaleSample",
     ["FrameTimer::Mode"] = "FrameTimer::Mode",
     ["FrameTimer::PreservePreviousGameDelta"] = "FrameTimer::PreservePreviousGameDelta",
@@ -7730,6 +7819,8 @@ local ids = {
     ["KeyFlagQueue::ForwardOrEnqueue"] = "KeyFlagQueue::ForwardOrEnqueue",
     ["KeyGuideButton::HoldDuration"] = "KeyGuideButton::HoldDuration",
     ["KeyGuideButton::HoldDurationLoaded"] = "KeyGuideButton::HoldDurationLoaded",
+    ["KeyGuideButton::HoldDurationLong"] = "KeyGuideButton::HoldDurationLong",
+    ["KeyGuideButton::HoldDurationShort"] = "KeyGuideButton::HoldDurationShort",
     ["KeyGuideButton::InteractionHoldStore"] = "KeyGuideButton::InteractionHoldStore",
     ["KeyGuideUI::ProcessEntryUpdate"] = "KeyGuideUI::ProcessEntryUpdate",
     ["KeyGuideUI::ProcessEntryUpdate_Callee"] = "KeyGuideUI::ProcessEntryUpdate_Callee",
@@ -7758,6 +7849,7 @@ local ids = {
     ["KnowledgeLearnableData::RepeatCountForFollow"] = "KnowledgeLearnableData::RepeatCountForFollow",
     ["KnowledgeLearnableData::RequirementType"] = "KnowledgeLearnableData::RequirementType",
     ["KnowledgeLevelData::LearnableDataList"] = "KnowledgeLevelData::LearnableDataList",
+    ["LauncherSplash::PollSleepReturn"] = "LauncherSplash::PollSleepReturn",
     ["LayerNode::GetClipNode"] = "LayerNode::GetClipNode",
     ["LearnSkill::ResolveDefinitionAndDispatch"] = "LearnSkill::ResolveDefinitionAndDispatch",
     ["LearnSkillRequest::HandleActor"] = "LearnSkillRequest::HandleActor",
@@ -7775,6 +7867,10 @@ local ids = {
     ["LightRenderBuffers::AltPackBegin_Mid"] = "LightRenderBuffers::AltPackBegin_Mid",
     ["LightRenderBuffers::PackBeginRbx_Mid"] = "LightRenderBuffers::PackBeginRbx_Mid",
     ["LightRenderBuffers::PackBegin_Mid"] = "LightRenderBuffers::PackBegin_Mid",
+    ["Lighting::QualityVarA"] = "Lighting::QualityVarA",
+    ["Lighting::QualityVarB"] = "Lighting::QualityVarB",
+    ["Lighting::QualityVarC"] = "Lighting::QualityVarC",
+    ["Lighting::QualityVarD"] = "Lighting::QualityVarD",
     ["LipSync::BuildPath"] = "LipSync::BuildPath",
     ["LoadingManager::ActorManager"] = "LoadingManager::ActorManager",
     ["LoadingManager::AfterCompletionBroadcast"] = "LoadingManager::AfterCompletionBroadcast",
@@ -7789,9 +7885,16 @@ local ids = {
     ["LoadingManager::Progress"] = "LoadingManager::Progress",
     ["LoadingManager::QueueRequest"] = "LoadingManager::QueueRequest",
     ["LoadingManager::QueueRequestOut"] = "LoadingManager::QueueRequestOut",
+    ["LoadingManager::SequenceId"] = "LoadingManager::SequenceId",
+    ["LoadingManager::SequencePhase"] = "LoadingManager::SequencePhase",
     ["LoadingManager::Stage"] = "LoadingManager::Stage",
     ["LoadingManager::TerminalState"] = "LoadingManager::TerminalState",
     ["LoadingManager::Update"] = "LoadingManager::Update",
+    ["LoadingManager::Update_Stage10SequenceWait"] = "LoadingManager::Update_Stage10SequenceWait",
+    ["LoadingManager::Update_Stage13TerrainWait"] = "LoadingManager::Update_Stage13TerrainWait",
+    ["LoadingManager::Update_Stage16TerrainWait"] = "LoadingManager::Update_Stage16TerrainWait",
+    ["LoadingManager::Update_Stage21SequenceWait"] = "LoadingManager::Update_Stage21SequenceWait",
+    ["LoadingManager::Update_Stage4SequenceWait"] = "LoadingManager::Update_Stage4SequenceWait",
     ["LoadingRequest::Stage"] = "LoadingRequest::Stage",
     ["LoadingScreen::AdvanceTip"] = "LoadingScreen::AdvanceTip",
     ["LoadingUI::RebuildAdviceList"] = "LoadingUI::RebuildAdviceList",
@@ -8185,13 +8288,37 @@ local ids = {
     ["RemoteCatchFunctions::EvaluatePositionAndState"] = "RemoteCatchFunctions::EvaluatePositionAndState",
     ["RemoteCatchFunctions::EvaluatePositionAndState_Read"] = "RemoteCatchFunctions::EvaluatePositionAndState_Read",
     ["RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"] = "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+    ["RenderDevice::CreateComputePipelineState"] = "RenderDevice::CreateComputePipelineState",
+    ["RenderDevice::CreateGraphicsPipelineState"] = "RenderDevice::CreateGraphicsPipelineState",
+    ["RenderDevice::Present"] = "RenderDevice::Present",
     ["RenderDevice::SetResolutionScale"] = "RenderDevice::SetResolutionScale",
+    ["RenderDevice::UpdateAntiLag"] = "RenderDevice::UpdateAntiLag",
     ["RenderManager::WeatherState"] = "RenderManager::WeatherState",
     ["RenderResource::Release"] = "RenderResource::Release",
     ["RenderScale::Apply"] = "RenderScale::Apply",
     ["RenderScale::Apply_CalculateCall"] = "RenderScale::Apply_CalculateCall",
     ["RenderScale::Calculate"] = "RenderScale::Calculate",
     ["RenderScale::sScaleTable"] = "RenderScale::sScaleTable",
+    ["RenderSettings::EnableDirectionalLightShadow"] = "RenderSettings::EnableDirectionalLightShadow",
+    ["RenderSettings::EnableGlobalIllumination"] = "RenderSettings::EnableGlobalIllumination",
+    ["RenderSettings::EnableHBAO"] = "RenderSettings::EnableHBAO",
+    ["RenderSettings::EnablePostProcessSharpen"] = "RenderSettings::EnablePostProcessSharpen",
+    ["RenderSettings::EnableTemporalAA"] = "RenderSettings::EnableTemporalAA",
+    ["RenderSettings::GenerateSDFVoxelsFromObjects"] = "RenderSettings::GenerateSDFVoxelsFromObjects",
+    ["RenderSettings::GenerateSceneVoxels"] = "RenderSettings::GenerateSceneVoxels",
+    ["RenderSettings::RenderCloud"] = "RenderSettings::RenderCloud",
+    ["RenderSettings::RenderDiffuseGlobalIllumination"] = "RenderSettings::RenderDiffuseGlobalIllumination",
+    ["RenderSettings::RenderParticipatingMedia"] = "RenderSettings::RenderParticipatingMedia",
+    ["RenderSettings::RenderRaytracedDiffuseGI"] = "RenderSettings::RenderRaytracedDiffuseGI",
+    ["RenderSettings::RenderRaytracedDirectionalLights"] = "RenderSettings::RenderRaytracedDirectionalLights",
+    ["RenderSettings::RenderRaytracedLocalLights"] = "RenderSettings::RenderRaytracedLocalLights",
+    ["RenderSettings::RenderRaytracedSoftShadowLighting"] = "RenderSettings::RenderRaytracedSoftShadowLighting",
+    ["RenderSettings::RenderRaytracedSpecularGI"] = "RenderSettings::RenderRaytracedSpecularGI",
+    ["RenderSettings::RenderScreenSpaceReflections"] = "RenderSettings::RenderScreenSpaceReflections",
+    ["RenderSettings::RenderShadowAO"] = "RenderSettings::RenderShadowAO",
+    ["RenderSettings::RenderSpecularGlobalIllumination"] = "RenderSettings::RenderSpecularGlobalIllumination",
+    ["RenderSettings::UpdateEnvironmentMaps"] = "RenderSettings::UpdateEnvironmentMaps",
+    ["RenderSettings::UseAdaptiveRayBudgetForSpecularGI"] = "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
     ["Renderer::BuildLightTree"] = "Renderer::BuildLightTree",
     ["Renderer::BuildLightTree_CounterBufferBind"] = "Renderer::BuildLightTree_CounterBufferBind",
     ["Renderer::BuildLightTree_FilteredBufferBind"] = "Renderer::BuildLightTree_FilteredBufferBind",
@@ -8200,6 +8327,9 @@ local ids = {
     ["Renderer::DispatchBeginMainRendering"] = "Renderer::DispatchBeginMainRendering",
     ["Renderer::DispatchBeginMainRendering_Read"] = "Renderer::DispatchBeginMainRendering_Read",
     ["Renderer::PrecomputeAmbient_SubmitCall"] = "Renderer::PrecomputeAmbient_SubmitCall",
+    ["Renderer::SetLightingQuality"] = "Renderer::SetLightingQuality",
+    ["Renderer::Settings"] = "Renderer::Settings",
+    ["Renderer::sInstance"] = "Renderer::sInstance",
     ["RepairData::GetEffectiveResourceCount"] = "RepairData::GetEffectiveResourceCount",
     ["RepairData::ReadBinary"] = "RepairData::ReadBinary",
     ["RepairData::RepairStyle"] = "RepairData::RepairStyle",
@@ -8383,6 +8513,11 @@ local ids = {
     ["ServerUserActor::ClearDependentEntries"] = "ServerUserActor::ClearDependentEntries",
     ["ServerUserActor::ReleaseCleanup"] = "ServerUserActor::ReleaseCleanup",
     ["ShaderCache::LoadPasc"] = "ShaderCache::LoadPasc",
+    ["ShaderReflection::ExtractDxbcHash"] = "ShaderReflection::ExtractDxbcHash",
+    ["ShaderReflection::ExtractLibrary"] = "ShaderReflection::ExtractLibrary",
+    ["ShaderReflection::ExtractShader"] = "ShaderReflection::ExtractShader",
+    ["ShaderReflection::GetThreadDxcUtils"] = "ShaderReflection::GetThreadDxcUtils",
+    ["ShaderReflection::Reflect"] = "ShaderReflection::Reflect",
     ["SharedValue::ApplyTypedUpdate"] = "SharedValue::ApplyTypedUpdate",
     ["SheetMusicInfoManager::sInstance"] = "SheetMusicInfoManager::sInstance",
     ["ShipStationData::ReadBinary"] = "ShipStationData::ReadBinary",
@@ -8456,6 +8591,10 @@ local ids = {
     ["StageInfo_GlobalEffect::ReadBinary"] = "StageInfo_GlobalEffect::ReadBinary",
     ["StageInfo_Weather::ReadBinary"] = "StageInfo_Weather::ReadBinary",
     ["StandaloneStorageTransfer::PopFromPush"] = "StandaloneStorageTransfer::PopFromPush",
+    ["StartupHandshake::Stage1PollSleepReturn"] = "StartupHandshake::Stage1PollSleepReturn",
+    ["StartupHandshake::Stage2PollSleepReturn"] = "StartupHandshake::Stage2PollSleepReturn",
+    ["StartupJobQueue::PollSleepReturn"] = "StartupJobQueue::PollSleepReturn",
+    ["StartupTelemetry::Upload"] = "StartupTelemetry::Upload",
     ["StatChange::ApplyByKey"] = "StatChange::ApplyByKey",
     ["StatChange::ApplyByKey_TerminalApplyStatDeltaCall"] = "StatChange::ApplyByKey_TerminalApplyStatDeltaCall",
     ["StatChangeInfoManager::sInstance"] = "StatChangeInfoManager::sInstance",
@@ -8497,6 +8636,7 @@ local ids = {
     ["StatEntry::SetCurrentBody_TailStore"] = "StatEntry::SetCurrentBody_TailStore",
     ["StatEntry::SetCurrent_CurrentStore"] = "StatEntry::SetCurrent_CurrentStore",
     ["StatEntry::Stride"] = "StatEntry::Stride",
+    ["StaticMeshStreaming::BudgetUs"] = "StaticMeshStreaming::BudgetUs",
     ["StatusComponent::AddMaterialCriticalRate"] = "StatusComponent::AddMaterialCriticalRate",
     ["StatusComponent::AddMaxFlat"] = "StatusComponent::AddMaxFlat",
     ["StatusComponent::AddMaxRate"] = "StatusComponent::AddMaxRate",
@@ -8616,6 +8756,13 @@ local ids = {
     ["TaskManager::Initialize"] = "TaskManager::Initialize",
     ["TaskManager::WorkerCountOverride"] = "TaskManager::WorkerCountOverride",
     ["TeleportInfo::DefaultCtor"] = "TeleportInfo::DefaultCtor",
+    ["TerrainCollision::HeightFieldGeometryDataTag"] = "TerrainCollision::HeightFieldGeometryDataTag",
+    ["TerrainCollision::HeightFieldGeometryPtrTag"] = "TerrainCollision::HeightFieldGeometryPtrTag",
+    ["TerrainCollision::ShapeAddRef"] = "TerrainCollision::ShapeAddRef",
+    ["TerrainCollision::ShapeRelease"] = "TerrainCollision::ShapeRelease",
+    ["TerrainCollisionManager::OnProcessingUpdateSceneReadback"] = "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+    ["TerrainCollisionManager::Update"] = "TerrainCollisionManager::Update",
+    ["TerrainCollisionManager::UseJoltBackend"] = "TerrainCollisionManager::UseJoltBackend",
     ["TerrainRegionAutoSpawnInfoManager::sInstance"] = "TerrainRegionAutoSpawnInfoManager::sInstance",
     ["TerrainRegionNaviInfo::ReadBinary"] = "TerrainRegionNaviInfo::ReadBinary",
     ["TerrainRegionNaviInfoManager::sInstance"] = "TerrainRegionNaviInfoManager::sInstance",
@@ -8624,6 +8771,7 @@ local ids = {
     ["TextureD3D12::ConfigureResource"] = "TextureD3D12::ConfigureResource",
     ["TextureHeaderCollection::LookupByPath"] = "TextureHeaderCollection::LookupByPath",
     ["TextureReferenceTarget::vftable"] = "TextureReferenceTarget::vftable",
+    ["TextureStreaming::BudgetUs"] = "TextureStreaming::BudgetUs",
     ["TimeScaleControllers::ApplyDefinitionTransition"] = "TimeScaleControllers::ApplyDefinitionTransition",
     ["TimeScalePreset::Parse"] = "TimeScalePreset::Parse",
     ["TimeScaleRegistry::InitGlobals"] = "TimeScaleRegistry::InitGlobals",
@@ -9783,6 +9931,13 @@ local ids = {
     ["Unclassified::WithdrawCampFundsSiteA"] = "Unclassified::WithdrawCampFundsSiteA",
     ["Unclassified::WorldMapStatLookupSite_A"] = "Unclassified::WorldMapStatLookupSite_A",
     ["Unclassified::WyvernAndBlackstarBoostSiteA"] = "Unclassified::WyvernAndBlackstarBoostSiteA",
+    ["Upscaler::FsrInitialize"] = "Upscaler::FsrInitialize",
+    ["Upscaler::ProbeFsrFrameGenReturn"] = "Upscaler::ProbeFsrFrameGenReturn",
+    ["Upscaler::ProbeFsrUpscalerReturn"] = "Upscaler::ProbeFsrUpscalerReturn",
+    ["Upscaler::ProbeXessFrameGenReturn"] = "Upscaler::ProbeXessFrameGenReturn",
+    ["Upscaler::ProbeXessUpscalerReturn"] = "Upscaler::ProbeXessUpscalerReturn",
+    ["Upscaler::XessFgProbeSupport"] = "Upscaler::XessFgProbeSupport",
+    ["Upscaler::XessInitialize"] = "Upscaler::XessInitialize",
     ["UsableItem::Assign"] = "UsableItem::Assign",
     ["UsableItem::Clear"] = "UsableItem::Clear",
     ["UsableItem::Construct"] = "UsableItem::Construct",
@@ -9831,6 +9986,7 @@ local ids = {
     ["ViewRenderer::WriteCameraPose"] = "ViewRenderer::WriteCameraPose",
     ["ViewRenderer::sInstance"] = "ViewRenderer::sInstance",
     ["VirtualObject::IsInThreadLocalSet"] = "VirtualObject::IsInThreadLocalSet",
+    ["VirtualServerWaitAsync::PollSleepReturn"] = "VirtualServerWaitAsync::PollSleepReturn",
     ["VisualTime::Advance"] = "VisualTime::Advance",
     ["WallPassPath::ReadBinary"] = "WallPassPath::ReadBinary",
     ["WallUpPath::ReadBinary"] = "WallUpPath::ReadBinary",
@@ -10166,6 +10322,7 @@ local ids = {
     ["pa::HashMap::LookupCommon"] = "pa::HashMap::LookupCommon",
     ["pa::HashMap::Lookup_HashLoop"] = "pa::HashMap::Lookup_HashLoop",
     ["pa::IndexedStringA::Global_CppNone"] = "pa::IndexedStringA::Global_CppNone",
+    ["pa::IndexedStringA::Global_Hide"] = "pa::IndexedStringA::Global_Hide",
     ["pa::IndexedStringA::Global_Show"] = "pa::IndexedStringA::Global_Show",
     ["pa::IndexedStringA::Intern"] = "pa::IndexedStringA::Intern",
     ["pa::IndexedStringA::InternDefault"] = "pa::IndexedStringA::InternDefault",
@@ -10645,7 +10802,10 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlRootFactionQuest::Slot115_NameCall"] = "pa::uiCommonScript::UIGamePlayControlRootFactionQuest::Slot115_NameCall",
     ["pa::uiCommonScript::UIGamePlayControlRootFactionQuest::Slot54_Callee_Check"] = "pa::uiCommonScript::UIGamePlayControlRootFactionQuest::Slot54_Callee_Check",
     ["pa::uiCommonScript::UIGamePlayControlRootGameDataLoad::Slot20"] = "pa::uiCommonScript::UIGamePlayControlRootGameDataLoad::Slot20",
+    ["pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive"] = "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
     ["pa::uiCommonScript::UIGamePlayControlRootGameOver::Slot17_Callee_Call"] = "pa::uiCommonScript::UIGamePlayControlRootGameOver::Slot17_Callee_Call",
+    ["pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer"] = "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer",
+    ["pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable"] = "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
     ["pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee"] = "pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee",
     ["pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee_Call"] = "pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee_Call",
     ["pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee_Read"] = "pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115_Callee_Read",
@@ -10799,6 +10959,7 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Read3"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Read3",
     ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Site"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Site",
     ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Store"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Store",
+    ["pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162"] = "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
     ["pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::vftable"] = "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::vftable",
     ["pa::uiCommonScript::UIGamePlayControl_Root_ButtonList::Slot118"] = "pa::uiCommonScript::UIGamePlayControl_Root_ButtonList::Slot118",
     ["pa::uiCommonScript::UIGamePlayControl_Root_ButtonList::Slot118_Callee_Call"] = "pa::uiCommonScript::UIGamePlayControl_Root_ButtonList::Slot118_Callee_Call",
@@ -10809,6 +10970,7 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable"] = "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable",
     ["pa::uiCommonScript::UIGamePlayControl_Root_QTE_Balance::Slot172_Callee"] = "pa::uiCommonScript::UIGamePlayControl_Root_QTE_Balance::Slot172_Callee",
     ["pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115"] = "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot115",
+    ["pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17"] = "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
     ["pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::vftable"] = "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::vftable",
     ["pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded"] = "pa::uiCommonScript::UiLetterBoxControlView::InterpolateValue_StoreRounded",
     ["pa::uiCommonScript::UiLetterBoxControlView::Slot17"] = "pa::uiCommonScript::UiLetterBoxControlView::Slot17",

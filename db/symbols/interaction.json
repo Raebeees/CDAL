@@ -244,6 +244,88 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6662,
+      "name": "KeyGuideButton::HoldDurationLong",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the mutable 32-bit float setting (+0x38 of engine variable 0x3495BEDA, default 0.5f) used as the long key-guide hold duration by KeyGuideButton::InteractionHoldStore (610) and InteractionUi::RefreshHoldStore (611).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 DA BE 95 34 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0x3495BEDA (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 DA BE 95 34 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 05",
+          "ops": [
+            "add 41",
+            "rip 4 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct float default store in static initializer 0x3495BEDA"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0x3495BEDA uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6663,
+      "name": "KeyGuideButton::HoldDurationShort",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the mutable 32-bit float setting (+0x38 of engine variable 0xFB61D2AC, default 0.25f) used as the short key-guide hold duration by KeyGuideButton::InteractionHoldStore (610) and InteractionUi::RefreshHoldStore (611).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 AC D2 61 FB 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0xFB61D2AC (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 AC D2 61 FB 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 05",
+          "ops": [
+            "add 41",
+            "rip 4 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct float default store in static initializer 0xFB61D2AC"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0xFB61D2AC uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
     }
   ]
 }

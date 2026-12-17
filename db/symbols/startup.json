@@ -2170,6 +2170,443 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6589,
+      "name": "LoadingManager::SequenceId",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Signed 32-bit active loading sequence ID at LoadingManager+offset (-1 when no loading sequence is active; 0x26C on 1.0.0.3999/4014/4084, 0x264 on 1.0.0.3663-3850). Read directly from LoadingManager.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 BF ?? ?? 00 00 FF 0F 84 ?? ?? 00 00 80 BF ?? ?? 00 00 01 0F 82 ?? ?? 00 00",
+          "ops": [
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 4 cmp dword ptr [rdi+SequenceId], -1 inside LoadingManager::Update"
+        },
+        {
+          "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 03 73 ?? 32 C0",
+          "ops": [
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 21 cmp dword ptr [rcx+SequenceId], -1 inside LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "In LoadingManager::Update stage 4, cmp dword ptr [rdi+disp32], -1 tests whether a loading sequence is active before checking SequencePhase >= 1; stage 10 and stage 21 test the same displacement.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6590,
+      "name": "LoadingManager::SequencePhase",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Unsigned 8-bit loading sequence callback phase at LoadingManager+offset (0x268 on 1.0.0.3999/4014/4084, 0x260 on 1.0.0.3663-3850). Stages 4, 10, and 21 wait for phase >= 1, 2, and 3 respectively while SequenceId != -1.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 BF ?? ?? 00 00 FF 0F 84 ?? ?? 00 00 80 BF ?? ?? 00 00 01 0F 82 ?? ?? 00 00",
+          "ops": [
+            "add 13",
+            "expect 80 BF ?? ?? ?? ?? 01",
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 4 cmp byte ptr [rdi+SequencePhase], 1 inside LoadingManager::Update"
+        },
+        {
+          "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 03 73 ?? 32 C0",
+          "ops": [
+            "add 9",
+            "expect 80 B9 ?? ?? ?? ?? 03",
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 21 cmp byte ptr [rcx+SequencePhase], 3 inside LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Immediately after testing SequenceId != -1 in LoadingManager::Update stage 4, cmp byte ptr [rdi+disp32], 1 checks the sequence callback phase; stages 10 and 21 test the same byte against 2 and 3.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6591,
+      "name": "LoadingManager::Update_Stage4SequenceWait",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The 6-byte jb rel32 instruction (0F 82 ...) inside LoadingManager::Update stage 4 that defers stage 4 completion while LoadingManager::SequencePhase < 1 (when SequenceId != -1). RDI holds LoadingManager*.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 BF ?? ?? 00 00 FF 0F 84 ?? ?? 00 00 80 BF ?? ?? 00 00 01 0F 82 ?? ?? 00 00",
+          "ops": [
+            "add 0x14"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 4 sequence wait jb in LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique sequence wait check in LoadingManager::Update stage 4: cmp dword [rdi+SequenceId], -1; je; cmp byte [rdi+SequencePhase], 1; jb rel32 (at +0x14).",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6592,
+      "name": "LoadingManager::Update_Stage10SequenceWait",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 10 that passes the wait when LoadingManager::SequencePhase >= 2 (when SequenceId != -1). RCX holds LoadingManager*.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 02 73 ?? 32 C0",
+          "ops": [
+            "add 0x10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 10 sequence wait jae in LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique sequence wait check in LoadingManager::Update stage 10: cmp dword [rcx+SequenceId], -1; je; cmp byte [rcx+SequencePhase], 2; jae rel8 (at +0x10); xor al, al.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6593,
+      "name": "LoadingManager::Update_Stage21SequenceWait",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 21 that passes the wait when LoadingManager::SequencePhase >= 3 (when SequenceId != -1). RCX holds LoadingManager*.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "83 B9 ?? ?? 00 00 FF 74 ?? 80 B9 ?? ?? 00 00 03 73 ?? 32 C0",
+          "ops": [
+            "add 0x10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 21 sequence wait jae in LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique sequence wait check in LoadingManager::Update stage 21: cmp dword [rcx+SequenceId], -1; je; cmp byte [rcx+SequencePhase], 3; jae rel8 (at +0x10); xor al, al.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6594,
+      "name": "LoadingManager::Update_Stage13TerrainWait",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The 2-byte xor edx, edx (33 D2) instruction inside LoadingManager::Update stage 13 that passes skipTerrain=0 to Scene::IsReady(scene, skipTerrain). RCX holds the Scene* loaded from [rdi+0x188].",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 8B 8F ?? 01 00 00 48 8B 01 33 D2 FF 90 ?? 02 00 00 84 C0 0F 84 ?? 04 00 00 48 8B 87 ?? 01 00 00",
+          "ops": [
+            "add 0xA"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 13 Scene::IsReady skipTerrain=0 argument in LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "In LoadingManager::Update stage 13, mov rcx, [rdi+0x188]; mov rax, [rcx]; xor edx, edx; call [rax+0x288] invokes Scene::IsReady with skipTerrain=0; the xor edx, edx at +0x0A is unique across both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6595,
+      "name": "LoadingManager::Update_Stage16TerrainWait",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The 2-byte xor edx, edx (33 D2) instruction inside LoadingManager::Update stage 16 that passes skipTerrain=0 to Scene::IsReady(scene, skipTerrain). RCX holds the Scene* loaded from [rcx+0x188].",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "48 8B 89 ?? 01 00 00 48 8B 01 33 D2 FF 90 ?? 02 00 00 84 C0 74 ?? 80 BD ?? 02 00 00 00",
+          "ops": [
+            "add 0xA"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: stage 16 Scene::IsReady skipTerrain=0 argument in LoadingManager::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "In LoadingManager::Update stage 16, mov rcx, [rcx+0x188]; mov rax, [rcx]; xor edx, edx; call [rax+0x288]; test al, al; jz loops until Scene::IsReady returns true; the xor edx, edx at +0x0A is unique across both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6596,
+      "name": "StartupTelemetry::Upload",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Synchronous HTTP log upload to https://open-pers.pearlapis.com/logstash invoked during startup. uint64_t fn(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4); returns non-zero (1) on sent.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str https://open-pers.pearlapis.com/logstash",
+          "index": 0,
+          "ops": [
+            "expect 4C 8D 0D ?? ?? ?? ?? 4C 8B C3 B2 01",
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: logstash URL string in StartupTelemetry::Upload via func_start"
+        },
+        {
+          "pattern": "48 89 5C 24 08 4C 89 4C 24 20 88 54 24 10 55 56 57 48 83 EC 40 49 8B F8 48 8B F1 48 8D 2D ?? ?? ?? ?? 48 89 6C 24 20 C6 44 24 30",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback prologue signature for StartupTelemetry::Upload"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The first code reference to 'https://open-pers.pearlapis.com/logstash' loads R9 followed by mov r8, rbx; mov dl, 1 inside the synchronous upload function; func_start recovers the function entry on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6597,
+      "name": "VirtualServerWaitAsync::PollSleepReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after call [rip+Sleep] (Sleep(1000)) inside the virtual-server startup wait loop (pa::VirtualServerWaitAsync). Lies in the executable's upper code section (plain x86-64 on disk). Crimson FastLoad's ServerPoll matches _ReturnAddress() against this address.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "80 BE ?? 03 00 00 00 75 19 48 8D 9E ?? 03 00 00 80 3B 00 75 10 B9 E8 03 00 00 FF 15 ?? ?? ?? ?? EB DE",
+          "ops": [
+            "add 0x20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Sleep(1000) poll loop return address in VirtualServerWaitAsync"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique 34-byte poll loop testing two completion bytes on RSI (+0x349/+0x34A on 4014/4084), calling Sleep(1000) via mov ecx, 0x3E8; call [rip+IAT], and jumping back (EB DE); +0x20 is the jmp back (return address of Sleep).",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6598,
+      "name": "LauncherSplash::PollSleepReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after call [rip+Sleep] (Sleep(100)) inside the launcher splash wait loop (testing byte [rbx+0x58]). Lies in the executable's upper code section (plain x86-64 on disk).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "B9 64 00 00 00 FF 15 ?? ?? ?? ?? 0F B6 43 58 84 C0 74 ED",
+          "ops": [
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Sleep(100) launcher splash wait loop return address"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Sleep(100) loop mov ecx, 0x64; call [rip+Sleep]; movzx eax, byte ptr [rbx+0x58]; test al, al; je -0x13; +11 is the instruction immediately after call [rip+Sleep].",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6599,
+      "name": "StartupHandshake::Stage1PollSleepReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after call [rip+Sleep] (Sleep(100)) in the first startup thread handshake wait loop (inside the function logging 'RunThread[%u] begin.').",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str RunThread[%u] begin.",
+          "ops": [
+            "func_start",
+            "find_in_func B9 64 00 00 00 FF 15 ?? ?? ?? ?? 80 BF 12 01 00 00 00 74 EC",
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Sleep(100) handshake 1 wait loop inside RunThread[%u] begin."
+        },
+        {
+          "pattern": "B9 64 00 00 00 FF 15 ?? ?? ?? ?? 80 BF 12 01 00 00 00 74 EC",
+          "ops": [
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: fallback byte signature for StartupHandshake::Stage1PollSleepReturn"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The sole function referencing 'RunThread[%u] begin.' polls byte [rdi+0x112] with Sleep(100) before starting thread work; +11 after mov ecx, 0x64; call [rip+Sleep] is the return address.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6600,
+      "name": "StartupHandshake::Stage2PollSleepReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after call [rip+Sleep] (Sleep(100)) in the second startup thread handshake wait loop (testing byte [rbx+0x108]). Lies in the executable's upper code section (plain x86-64 on disk).",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "B9 64 00 00 00 FF 15 ?? ?? ?? ?? 80 BB 08 01 00 00 00 74 EC",
+          "ops": [
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Sleep(100) handshake 2 wait loop return address"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Sleep(100) loop mov ecx, 0x64; call [rip+Sleep]; cmp byte ptr [rbx+0x108], 0; je -0x14; +11 is the instruction immediately after call [rip+Sleep].",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6601,
+      "name": "StartupJobQueue::PollSleepReturn",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "Return address immediately after call [rip+Sleep] (Sleep(500)) inside the startup job-queue polling loop.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "B9 F4 01 00 00 FF 15 ?? ?? ?? ?? E9 4E FF FF FF",
+          "ops": [
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: Sleep(500) startup job-queue poll loop return address"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Sleep(500) loop mov ecx, 0x1F4; call [rip+Sleep]; jmp -0xB2; +11 is the jmp instruction immediately after call [rip+Sleep].",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
     }
   ]
 }

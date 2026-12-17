@@ -1529,6 +1529,8 @@ namespace ClientActorManager {
     // function: Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. Scope* fn(ClientActorManager* rcx, Scope* rdx, uint32 key r8d); no stack arguments. Output is 0x20 bytes aligned to 8: +0 vptr, +8 actor, +0x10 valid, +0x11 mode, +0x18 state. Returns output in RAX. Acquires/releases manager read lock and takes an actor reference through vfunc+0xC0; a nonnull actor with valid=0 is unusable. Always pair the constructed scope with ClientActorScope::Release; do not copy it or retain it across world teardown. This reference does not lock actor fields.
     // Prototype: win64 ptr (ptr manager, out-pointer scope, u32 key); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
     inline constexpr std::uint32_t FindActorScope = 304;
+    // data: Address of the unsigned 8-bit boolean value (+0x38 of gv_clientActorManager_LoginCompletePerFrameEnable, hash 0x93F97C5E, default 0). When non-zero, logging-in actors update every frame instead of on the frame-index schedule.
+    inline constexpr std::uint32_t LoginCompletePerFrameEnable = 6604;
     // data: Address of the writable int32_t value field (+0x38) of static pa::GlobalVariableInt (object 0x7339B50 on 1.0.0.3850, hash 0x8641401D, default 20 / 0x14). Read or write int32_t directly with no pointer dereference. Read by ClientActorManager::Tick (0x00A153D5..0x00A15416) every 1000 ms to cap the client dead-actor FIFO queue [ClientActorManager + 0x400] (count at +0x408); excess dead actor keys are sent to the server via packet 0x0B9F (TrocTrLogoutReservedActorLogoutReq), which calls ServerActor::Logout with reason 0x62. Checked offline by disassembly on 1.0.0.3850 (2026-12-06); not checked in game.
     inline constexpr std::uint32_t MaxDeadActorCount = 6277;
     // function: Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ClientActorManager primary RTTI slot 7 is 0x9936A0. Its R8B-dependent branches invoke status/equipment population and other component constructors. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 moved to 0xA1E400 (was 0xA03210 on 1.0.0.3850); identical prologue, R8B==1 branch, and TLS guard.
@@ -1537,6 +1539,10 @@ namespace ClientActorManager {
     inline constexpr std::uint32_t PopulateEquipmentComponents = 1941;
     // function: Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x991590 constructs a ClientStatusActorComponent (vptr 0x59146E0 at 0x99161C) and installs it with index 4 through 0x2224570 at 0x9916E0. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.
     inline constexpr std::uint32_t PopulateStatusComponents = 1940;
+    // data: Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0xBA583241, default 500) read by the stage-7 client actor pass.
+    inline constexpr std::uint32_t Stage7UpdateBudgetUs = 6603;
+    // data: Address of the signed 32-bit microsecond per-frame budget value (+0x38 of engine variable 0xF162D7CB, default 500) read by the per-frame client actor-manager update loop.
+    inline constexpr std::uint32_t UpdateBudgetUs = 6602;
     // data: Address of the global pa::ClientActorManager pointer (dereference once). Per tkhquang: manager +0x58 -> the user actor (pa::ClientUserActor), whose +0x08 -> a sub-manager with Kliff's actor at +0x30 and the currently controlled character's actor at +0x38. The game references it in fifteen places, including the store that publishes it and its clean-up. Equipment and transmog mods read it to find the controlled character (6 mods: Live Transmog, Gear Hider, Rumi's Female Armor Auto-Rules, Shiryu Tatoo, CD Enhanced and others).
     inline constexpr std::uint32_t sInstance = 162;
 }  // namespace ClientActorManager
@@ -5100,6 +5106,14 @@ namespace EnginePath {
     // Prototype: win64 ptr (out-pointer output, ptr text, u8 flags); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479
     inline constexpr std::uint32_t ConstructNormalized = 1014;
 }  // namespace EnginePath
+namespace EngineVariable {
+    // function: Typed boolean engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const uint8_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.
+    inline constexpr std::uint32_t SetBool = 6608;
+    // function: Typed float engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const float* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.
+    inline constexpr std::uint32_t SetFloat = 6607;
+    // function: Typed int32 engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const int32_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.
+    inline constexpr std::uint32_t SetInt32 = 6609;
+}  // namespace EngineVariable
 namespace EquipGroupInfo {
     // function: Win64 function entry: looks up an EquipGroupInfo definition row on 2.06+ builds (replaces EquipSlotInfo::GetByRow 3392). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from EquipGroupInfoManager::sInstance (97) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x567BE0), 1.0.0.3850 (0x567BE0), and 1.0.0.3999 (0x57E0A0); not yet hook-tested in game.
     inline constexpr std::uint32_t Lookup = 6428;
@@ -5598,6 +5612,8 @@ namespace FrameLoop {
     inline constexpr std::uint32_t Update = 217;
     // code: The instructions after a call at +0x387 in FrameLoop::Update. Used by Horseback Weapon Placement (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. From 1.0.0.3663 on, use FrameLoop::Update_ScopeReleaseJoin (5630).
     inline constexpr std::uint32_t Update_AfterCall = 2287;
+    // code: The 6-byte call qword ptr [rax+0x2A0] (FF 90 A0 02 00 00) instruction inside FrameLoop::Update (217) that dispatches RenderDevice::UpdateAntiLag on [[r13+0x18]+0x30]. Its return address is this + 6.
+    inline constexpr std::uint32_t Update_AntiLagCall = 6610;
     // code: The list loop with a global count compare at +0x28E in FrameLoop::Update. Used by Hidden waist lantern (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. On 1.0.0.3840 FrameLoop::Update moved; the loop is unchanged.
     inline constexpr std::uint32_t Update_ListLoop = 2288;
     // code: The end of that list loop at +0x35D in FrameLoop::Update. Used by Bow and arrow display bug fixed (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. On 1.0.0.3840 the instruction after the loop is lea rdx,[rsp+0x30] (frame is rsp-based, mov rdi,[rbp+0x68] follows) instead of lea rdx,[rbp-0x20].
@@ -5625,6 +5641,8 @@ namespace FrameTimer {
     inline constexpr std::uint32_t FixedStepOverrideEnabled = 1255;
     // offset: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Byte offset of the float game delta in the timer data: 0x64 on 2976, 0x6C later. FrameTimer::Update initially writes elapsed seconds then applies world/UI/gameplay scaling and timer modes. It copies the prior value to offset 0x60/0x68 before recomputing it. Read after that update for the composed value; changing it at function entry can be overwritten. A zero value is not by itself a menu/cutscene predicate.
     inline constexpr std::uint32_t GameDelta = 328;
+    // function: Returns the active cutscene fast-forward speed multiplier as float in XMM0: float fn(void* owner in RCX). Returns the 8.0f fast-path variable for flagged cutscenes ([RCX+0x10B6]==1 and helper), otherwise _cutSceneFastForwardSpeed._value from EngineOptionLanguage.
+    inline constexpr std::uint32_t GetCutSceneFastForwardSpeed = 6611;
     // code: Checked offline on 2976/3392/3424/3446/3460. Instruction immediately after FrameTimer::Update's second direct call to UiControlManager::GetMenuTimeScale: vmovaps xmm8,xmm0. XMM0 low float is the second aggregate sample; RBX is its borrowed UI list owner, RDI the frame owner, XMM10 low float the raw timer delta, XMM12 low float 1.0. A previous independent call has already selected XMM7 and R15B for later scale publication. The next instruction reads SmoothedMenuTimeScale into XMM6; native interpolation and stores follow. This site is reached only after the native flow/enable gate. It carries no selected control or controlled-player identity. Preserve the complete context; changing XMM0 alone does not update the earlier sample or remove smoothing, and is not a safe one-site pause/run implementation. Observation witness, not a callable entry; see docs/research/MENU_PAUSE.md. On 1.0.0.3840 the instruction is vmovaps xmm7,xmm0 (the second aggregate sample moved from XMM8 to XMM7); the next instruction still reads SmoothedMenuTimeScale into XMM6; the 1.0 constant is now XMM9 and the raw delta XMM11. Mid hooks that read XMM8 must read XMM7 on this build. changed meaning on 1.0.0.3999: at 0xC8A9EB the instruction now writes the second sample to xmm8 (vmovaps xmm8, xmm0) and 1.0 constant moved to xmm10, not xmm7/xmm9 from 1.0.0.3850
     inline constexpr std::uint32_t MenuTimeScaleSample = 711;
     // offset: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Byte offset of the uint8 mode inside the timer data reached through FrameLoop::TimerData: 0x50 on 2976, 0x58 later. FrameTimer::Update mode 1 scales both game and secondary deltas by Scale; mode 2 zeros both; mode 3 uses Scale/60 for one update then changes the mode to 2. Other values bypass that branch. Earlier menu/world scaling and later threshold/override logic still apply. This is a timer mode, not a universal pause/menu/cutscene flag. No write permission or conflict ownership is implied. 1.0.0.3840: offset unchanged (0x58); the timer code was recompiled (registers) so signatures wildcard them.
@@ -7086,6 +7104,10 @@ namespace KeyGuideButton {
     inline constexpr std::uint32_t HoldDuration = 613;
     // code: Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Instruction immediately after the single vmovss xmm0,[rcx+HoldDuration] in the primary key-guide update virtual (slot 35 on 2976, 36 later). RCX is the live borrowed UI button and XMM0 low float is the loaded duration. On 2976 the next instruction adds incoming XMM1 delta to elapsed into XMM2; later builds already accumulated elapsed in XMM1 and next zero XMM6. Native code handles negative duration separately, compares elapsed strictly greater than duration, latches the crossing and uses elapsed/duration for progress. A possible scalar adapter would change only finite positive XMM0 low float to duration*factor (0.1..1.0), preserving every other register/flag/lane and native instruction, without writing any object. This generic consumer has no verified manual-action/player discriminator or thread contract; keep game.interaction.hold_scale unavailable. Vtable identity alone is insufficient. This is not a function entry; hooking/relocation and lifecycle checks remain untested. See docs/research/INTERACTION.md. Used by InstantInteract MOD for Crimson Desert - No more Holding (byte pattern; from CDAL's research records, commit 44ed6e9b).
     inline constexpr std::uint32_t HoldDurationLoaded = 612;
+    // data: Address of the mutable 32-bit float setting (+0x38 of engine variable 0x3495BEDA, default 0.5f) used as the long key-guide hold duration by KeyGuideButton::InteractionHoldStore (610) and InteractionUi::RefreshHoldStore (611).
+    inline constexpr std::uint32_t HoldDurationLong = 6662;
+    // data: Address of the mutable 32-bit float setting (+0x38 of engine variable 0xFB61D2AC, default 0.25f) used as the short key-guide hold duration by KeyGuideButton::InteractionHoldStore (610) and InteractionUi::RefreshHoldStore (611).
+    inline constexpr std::uint32_t HoldDurationShort = 6663;
     // code: Checked offline on 2976/3392/3424/3446/3460; no in-game validation. The vmovss [rbx+HoldDuration],xmm0 in the key-guide configuration helper, immediately after vblendvps xmm0,xmm1,xmm2,xmm3. RBX is a borrowed UI key-guide button, not an actor; XMM0 low float is the native duration selected from two mutable settings, initialized to 0.5 and 0.25. The separate native disabled-mode path writes -1.0 and clears the hold-enable byte. The duration member is +0x1D8 on 2976 and +0x1C8 later, not InstantInteract v1.8's historical +0x1E0. InteractionUi::RefreshHoldStore is a second writer, so patching this site alone does not cover refreshes. This is an instruction address, not a callable ABI or proof of eligible manual action, local controlled-player ownership, timer units or calling thread. Do not replace eligibility, force success or persist a scaled field; the proposed single consumer policy remains unavailable pending the gates in docs/research/INTERACTION.md. Used by InstantInteract MOD for Crimson Desert - No more Holding (byte pattern; from CDAL's research records, commit 44ed6e9b). On 1.0.0.3840 the instruction and its bytes are unchanged: vmovss [rbx+0x1C8], xmm0 after the vblendvps. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     inline constexpr std::uint32_t InteractionHoldStore = 610;
 }  // namespace KeyGuideButton
@@ -7170,6 +7192,10 @@ namespace KnowledgeLevelData {
     // offset: Embedded collection named _knowledgeLearnableData at KnowledgeLevelData +0x78. Pointer/count/capacity are at level-record +0x78/+0x80/+0x84; elements are inline 0x58-byte KnowledgeLearnableData records. Not established: universal OR/AND semantics between entries, stable lifetime, synchronization or safe modification. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t LearnableDataList = 3726;
 }  // namespace KnowledgeLevelData
+namespace LauncherSplash {
+    // code: Return address immediately after call [rip+Sleep] (Sleep(100)) inside the launcher splash wait loop (testing byte [rbx+0x58]). Lies in the executable's upper code section (plain x86-64 on disk).
+    inline constexpr std::uint32_t PollSleepReturn = 6598;
+}  // namespace LauncherSplash
 namespace LayerNode {
     // function: Resolves the active animation ClipNode from an AnimPlayer LayerNode ([layerNode+0x38]). ABI: void* __fastcall(void* layerNode_rcx). Returns ClipNode* in RAX or nullptr. Checked offline on 1.0.0.3840 and 1.0.0.3850.
     inline constexpr std::uint32_t GetClipNode = 6309;
@@ -7223,6 +7249,16 @@ namespace LightRenderBuffers {
     // code: MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850. On 1.0.0.3999 at 0x3E89E8D LightRenderBuffers* is in RBX (not RSI) and a third light count at [rbx+0x60] is added to [rbx+0x30] + [rbx+0x40], so this ID is changed-meaning (quarantined) on 1.0.0.3999. Use LightRenderBuffers::PackBeginRbx_Mid (6393).
     inline constexpr std::uint32_t PackBegin_Mid = 6319;
 }  // namespace LightRenderBuffers
+namespace Lighting {
+    // data: Address of the first float engine-variable object (hash 0x005AFFC2, live float value at +0x38) updated via EngineVariable::SetFloat inside Renderer::SetLightingQuality.
+    inline constexpr std::uint32_t QualityVarA = 6615;
+    // data: Address of the second float engine-variable object (hash 0x2A062594, live float value at +0x38) updated via EngineVariable::SetFloat inside Renderer::SetLightingQuality.
+    inline constexpr std::uint32_t QualityVarB = 6616;
+    // data: Address of the boolean engine-variable object (hash 0xC4CE345B, live u8 value at +0x38) updated via EngineVariable::SetBool inside Renderer::SetLightingQuality.
+    inline constexpr std::uint32_t QualityVarC = 6617;
+    // data: Address of the int32 engine-variable object (hash 0x6B2EC921, live i32 value at +0x38) updated via EngineVariable::SetInt32 inside Renderer::SetLightingQuality.
+    inline constexpr std::uint32_t QualityVarD = 6618;
+}  // namespace Lighting
 namespace LipSync {
     // function: Builds the lip sync file path for a voice line. void* fn(void* out, const char* folder, const char* line). Character Creator and Heroine of Pywel both hook its start.
     // Prototype: win64 ptr (out-pointer destination, ptr folder, ptr line); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
@@ -7258,6 +7294,10 @@ namespace LoadingManager {
     // function: Queues a loading stage transfer, with the three-argument contract of 1.0.0.3999 and later: u32* fn(LoadingManager* manager (RCX), u32* result_out (RDX), const Request* request (R8)); returns result_out. An early check can store a nonzero error code in *result_out and return without queuing. Otherwise it copies the request into the manager at the same offsets as LoadingManager::QueueRequest did (request byte +0x18 is the stage selector, rewritten 3 -> 4), and sets the progress byte, now at manager+0x254 (+0x24C on 1.0.0.3850). Replaces LoadingManager::QueueRequest (39), whose two-argument contract changed meaning on 1.0.0.3999 (PF-120). Found from the game's code alone on 1.0.0.3999; two independent research runs agreed on the address and contract; no in-game validation.
     // Prototype: win64 ptr (ptr manager, ptr result_out, ptr request); stack arguments: 0; result: RAX; checked: 1.0.0.3999
     inline constexpr std::uint32_t QueueRequestOut = 6322;
+    // offset: Signed 32-bit active loading sequence ID at LoadingManager+offset (-1 when no loading sequence is active; 0x26C on 1.0.0.3999/4014/4084, 0x264 on 1.0.0.3663-3850). Read directly from LoadingManager.
+    inline constexpr std::uint32_t SequenceId = 6589;
+    // offset: Unsigned 8-bit loading sequence callback phase at LoadingManager+offset (0x268 on 1.0.0.3999/4014/4084, 0x260 on 1.0.0.3663-3850). Stages 4, 10, and 21 wait for phase >= 1, 2, and 3 respectively while SequenceId != -1.
+    inline constexpr std::uint32_t SequencePhase = 6590;
     // offset: Byte member of LoadingManager holding the stage selector, not the loading-progress state byte used by LoadingManager::Update. Read directly from manager+offset, with no pointer dereference. LoadingManager::QueueRequest copies LoadingRequest::Stage into [R14+offset] at RVAs 0x778B77 / 0x852867 / 0x853097 on 2976 / 3392 / 3424 (checked). Value 0x1DD on all three. QueueRequest can change selector 3 to 4 later; the selector alone does not establish a playable world. On 1.0.0.3663 the value is 0x18: QueueRequest stores request +0x18 at [R15+0x18] and rewrites 3 to 4 there (checked offline). On 1.0.0.3999 LoadingManager::QueueRequestOut (6322) saves the manager in R12 and stores the stage at [r12+0x18].
     inline constexpr std::uint32_t Stage = 200;
     // offset: A constant, not a member offset: the LoadingManager::Progress (ID 248) value that LoadingManager::Finish writes, and Update writes when a load is done. It is 0x18 on builds up to 1.0.0.3576 and 0x19 on 1.0.0.3663, where Update writes 0x18 on the way (RVA 0x883003) and 0x19 on its separate finishing path (0x883070) before it drains callbacks and publishes the completion property. BSX completion events and the self-test world trace treat progress == this value and BlockingActorCount (ID 249) == 0 as the loading manager's terminal state. Values for builds before 3663 are the constant BSX used before this ID existed, covered by the fixed-contract comparisons in docs/research/BUILD_EVIDENCE.md. Offline evidence only; not a readiness proof.
@@ -7265,6 +7305,16 @@ namespace LoadingManager {
     // function: Loading-state update. void fn(LoadingManager* manager in RCX, float delta in XMM1). Observe after return: the terminal-state byte LoadingManager::Progress (248) equals LoadingManager::TerminalState (775) and the loading-block count LoadingManager::BlockingActorCount (249) is 0, which includes the cleanup after the terminal-state write. Local actor is [[manager+LoadingManager::ActorManager (776)]+0x50]. Those offsets move between builds: up to 1.0.0.3576 they are +0x15C, 0x18, +0x230 and +0xB8; on 1.0.0.3663 and 1.0.0.3732 +0x24C, 0x19, +0x288 and +0x1A8 (read the IDs, not these numbers). Checked by disassembly on 2976, 3392 and 3424; playable-world semantics require separate save-origin, field, UI, input and camera witnesses and an in-game trace. On 1.0.0.3732 at 0x882CD0 (two independent offline runs, 2026-11-20): same body as 1.0.0.3663's 0x8825B0, a 0x1A0-byte frame and the manager in R13. On 1.0.0.3999 the progress/terminal/blocking/actor offsets are +0x254, 0x19, +0x290, and +0x1B0, and Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) instead of broadcasting CompletionProperty itself.
     // Prototype: win64 void (ptr manager, f32 delta); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
     inline constexpr std::uint32_t Update = 180;
+    // code: The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 10 that passes the wait when LoadingManager::SequencePhase >= 2 (when SequenceId != -1). RCX holds LoadingManager*.
+    inline constexpr std::uint32_t Update_Stage10SequenceWait = 6592;
+    // code: The 2-byte xor edx, edx (33 D2) instruction inside LoadingManager::Update stage 13 that passes skipTerrain=0 to Scene::IsReady(scene, skipTerrain). RCX holds the Scene* loaded from [rdi+0x188].
+    inline constexpr std::uint32_t Update_Stage13TerrainWait = 6594;
+    // code: The 2-byte xor edx, edx (33 D2) instruction inside LoadingManager::Update stage 16 that passes skipTerrain=0 to Scene::IsReady(scene, skipTerrain). RCX holds the Scene* loaded from [rcx+0x188].
+    inline constexpr std::uint32_t Update_Stage16TerrainWait = 6595;
+    // code: The 2-byte jae rel8 instruction (73 ...) inside LoadingManager::Update stage 21 that passes the wait when LoadingManager::SequencePhase >= 3 (when SequenceId != -1). RCX holds LoadingManager*.
+    inline constexpr std::uint32_t Update_Stage21SequenceWait = 6593;
+    // code: The 6-byte jb rel32 instruction (0F 82 ...) inside LoadingManager::Update stage 4 that defers stage 4 completion while LoadingManager::SequencePhase < 1 (when SequenceId != -1). RDI holds LoadingManager*.
+    inline constexpr std::uint32_t Update_Stage4SequenceWait = 6591;
 }  // namespace LoadingManager
 namespace LoadingRequest {
     // offset: Byte member of the request passed in RDX to LoadingManager::QueueRequest. Read the byte directly from request+offset, with no pointer dereference. QueueRequest saves the request in R13 and reads [R13+offset] at RVAs 0x778B72 / 0x852862 / 0x853092 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. This is the requested stage selector; a before-call observer must not substitute the manager's previous selector. On 1.0.0.3999 LoadingManager::QueueRequestOut (6322) takes the request in R8 (saved in R13) and reads [r13+0x18].
@@ -8437,9 +8487,17 @@ namespace RemoteCatchFunctions {
     inline constexpr std::uint32_t EvaluatePositionAndState_StateConstant = 2212;
 }  // namespace RemoteCatchFunctions
 namespace RenderDevice {
+    // function: D3D12 compute pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x918.
+    inline constexpr std::uint32_t CreateComputePipelineState = 6640;
+    // function: D3D12 graphics pipeline state object creation wrapper: uint64_t fn(void* self in RCX, ...). Loads ID3D12Device from [[rcx+8]]+0x920 and calls COM slot +0x178.
+    inline constexpr std::uint32_t CreateGraphicsPipelineState = 6641;
+    // function: D3D12 swapchain Present wrapper: uint64_t fn(void* self in RCX, uint64_t a2, uint64_t a3).
+    inline constexpr std::uint32_t Present = 6642;
     // function: void fn(RenderDevice* self, float scale). If the scale differs from the one stored at +0x38, it stores it and resizes every render target in the +0x330 array (count at +0x338; +0x338 and +0x340 on 1.0.0.3392) to the scaled size, rounded and at least 32 pixels.
     // Prototype: win64 void (ptr device, f32 scale); stack arguments: 0; result: none; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
     inline constexpr std::uint32_t SetResolutionScale = 56;
+    // function: Per-frame AMD Anti-Lag 2 driver update (D3D12 RenderDevice vtable slot +0x2A0, called from FrameLoop::Update_AntiLagCall): void fn(void* device in RCX). Returns immediately if [rcx+0xAA8] is zero.
+    inline constexpr std::uint32_t UpdateAntiLag = 6639;
 }  // namespace RenderDevice
 namespace RenderManager {
     // offset: Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. Byte offset of the weather-state pointer in the render/environment manager: 0xF68 on 2976, 0xF70 later. The checked WorldSystem::RenderManager consumer passes that pointer as rcx to Weather::GetDustIntensity. This object also owns the rain/snow getters; it is not WeatherController::SetTriggerOverride's controller. Guard all pointers; the getters are not null-safe. On 1.0.0.3840 the weather-state pointer is at +0xF48 (was +0xF70): both signatures still find the dust-getter caller and the desert-dust update, which load [manager+0xF48] into RCX for the getter. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
@@ -8460,6 +8518,48 @@ namespace RenderScale {
     // data: Address of a table of six floats: 1.0, 1.0, 0.667, 0.593, 0.5 and 0.333. RenderScale::Calculate returns entry 0 or 1 when no other setting applies.
     inline constexpr std::uint32_t sScaleTable = 57;
 }  // namespace RenderScale
+namespace RenderSettings {
+    // offset: Byte offset of boolean field _enableDirectionalLightShadow inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t EnableDirectionalLightShadow = 6623;
+    // offset: Byte offset of boolean field _enableGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t EnableGlobalIllumination = 6630;
+    // offset: Byte offset of boolean field _enableHBAO inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t EnableHBAO = 6625;
+    // offset: Byte offset of boolean field _enablePostProcessSharpen inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t EnablePostProcessSharpen = 6638;
+    // offset: Byte offset of boolean field _enableTemporalAA inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t EnableTemporalAA = 6637;
+    // offset: Byte offset of boolean field _generateSDFVoxelsFromObjects inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t GenerateSDFVoxelsFromObjects = 6634;
+    // offset: Byte offset of boolean field _generateSceneVoxels inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t GenerateSceneVoxels = 6633;
+    // offset: Byte offset of boolean field _renderCloud inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderCloud = 6626;
+    // offset: Byte offset of boolean field _renderDiffuseGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderDiffuseGlobalIllumination = 6631;
+    // offset: Byte offset of boolean field _renderParticipatingMedia inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderParticipatingMedia = 6627;
+    // offset: Byte offset of boolean field _renderRaytracedDiffuseGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderRaytracedDiffuseGI = 6619;
+    // offset: Byte offset of boolean field _renderRaytracedDirectionalLights inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderRaytracedDirectionalLights = 6635;
+    // offset: Byte offset of boolean field _renderRaytracedLocalLights inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderRaytracedLocalLights = 6622;
+    // offset: Byte offset of boolean field _renderRaytracedSoftShadowLighting inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderRaytracedSoftShadowLighting = 6636;
+    // offset: Byte offset of boolean field _renderRaytracedSpecularGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderRaytracedSpecularGI = 6620;
+    // offset: Byte offset of boolean field _renderScreenSpaceReflections inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderScreenSpaceReflections = 6628;
+    // offset: Byte offset of boolean field _renderShadowAO inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderShadowAO = 6624;
+    // offset: Byte offset of boolean field _renderSpecularGlobalIllumination inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t RenderSpecularGlobalIllumination = 6632;
+    // offset: Byte offset of boolean field _updateEnvironmentMaps inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t UpdateEnvironmentMaps = 6629;
+    // offset: Byte offset of boolean field _useAdaptiveRayBudgetForSpecularGI inside RenderSettings (read at [[Renderer::sInstance] + Renderer::Settings] + offset).
+    inline constexpr std::uint32_t UseAdaptiveRayBudgetForSpecularGI = 6621;
+}  // namespace RenderSettings
 namespace Renderer {
     // function: Rendering operation that prepares a light tree. RCX is a renderer-associated context and RDX a render input; a context field and global flag gate the work. It interns names including BuildLightTree, CalculateManyLightsBounds, CalculateAverageManyLightsLuminance and ProcessManyLights using ID 1101, binds resources named g_manyLightsDataBuffer and g_lightTreeNodesBufferUAV, and includes light sorting and tree-building stages. Two direct native callers pass an object field and render input on 3479. Renderer and BuildLightTree are descriptive labels from these instructions and strings, not recovered native class or method names. This is not proof of light coverage, a frame boundary, GPU completion, ownership or a safe calling thread. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation or complete prototype.
     inline constexpr std::uint32_t BuildLightTree = 1171;
@@ -8477,6 +8577,12 @@ namespace Renderer {
     inline constexpr std::uint32_t DispatchBeginMainRendering_Read = 2483;
     // code: The virtual call at +0x338 and the following call at +0x1287 in the PrecomputeAmbient render pass. Used by CrimsonDesertTelemetry (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. vtable slots moved by +8 (0x338->0x340, 0x218->0x220); site is the mov rcx,rbx after the +0x340 virtual call. On 1.0.0.3999 at 0x3E1BD47; Renderer vtable slots shifted (+0x340 -> +0x350, +0x220 -> +0x228, +0xD8 -> +0xE0).
     inline constexpr std::uint32_t PrecomputeAmbient_SubmitCall = 2305;
+    // function: Applies a lighting quality preset (0..6, 0 = Minimum) to RenderSettings and four lighting engine variables: void fn(void* unused, void* renderer in RDX, uint8_t level in R8B, uint8_t unused).
+    inline constexpr std::uint32_t SetLightingQuality = 6614;
+    // offset: Byte offset of the RenderSettings* pointer member inside Renderer (0x5F0 on 1.0.0.3999/4014/4084, 0x5E8 on 1.0.0.3663-3850). Read pointer at [Renderer::sInstance] + offset.
+    inline constexpr std::uint32_t Settings = 6613;
+    // data: Address of the global pointer slot holding the active Renderer* singleton. Dereference once for Renderer*, then add Renderer::Settings and dereference for RenderSettings*.
+    inline constexpr std::uint32_t sInstance = 6612;
 }  // namespace Renderer
 namespace RepairData {
     // function: RCX = RepairData record; RAX = effective resource count. Reads the stored qword at record+8 and the signed global rate. Rate×10,000 equal to 1,000,000 (rate 100) returns the stored qword directly. Otherwise it invokes native scaled multiplication with mode 2. On arithmetic failure it returns the stored qword; on success it sign-extends the low 16 bits of the arithmetic result into RAX. This narrowing is part of the observed contract. Not established: complete overflow/extreme-value behavior inside the arithmetic helper and safe calling thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
@@ -9014,6 +9120,18 @@ namespace ShaderCache {
     // function: Win64 function entry for the PASC shader-container loader, referenced through two non-RTTI code pointer tables (0x627D1D0 slot 24 and 0x62A1890 slot 3 on 1.0.0.3850). Takes target object RCX (saved in R15), RDX, R8 (saved in RBX), stream descriptor pointer R9 (saved in RDI, size dword at [R9+8]), and stack argument [RSP+0x28] (key/name copied into [RCX+0x80]). Sets byte [RCX+0x78] = 2 and reads/validates the 4-byte ASCII header magic 'PASC' (0x43534150) and version dword 8 from the stream before loading payload data. Complete return contract, thread safety, and standalone call permission are not established; observe or hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663; code-table slot).
     inline constexpr std::uint32_t LoadPasc = 4877;
 }  // namespace ShaderCache
+namespace ShaderReflection {
+    // function: Extracts the 16-byte DXBC 'HASH' chunk digest into [self+0x40]: uint8_t fn(void* self in RCX, void* dxcUtils in RDX, const void* dxcBuffer in R8).
+    inline constexpr std::uint32_t ExtractDxbcHash = 6647;
+    // function: Copies reflection metadata from an ID3D12LibraryReflection COM object into the engine output structure (4 arguments: self, ID3D12LibraryReflection*, out1, out2).
+    inline constexpr std::uint32_t ExtractLibrary = 6645;
+    // function: Copies reflection metadata from an ID3D12ShaderReflection COM object into the engine output structure (5 arguments: self, ID3D12ShaderReflection*, shaderDesc, out1, out2).
+    inline constexpr std::uint32_t ExtractShader = 6644;
+    // function: Returns the calling thread's lazily initialized IDxcUtils* COM interface: void* fn().
+    inline constexpr std::uint32_t GetThreadDxcUtils = 6646;
+    // function: DXIL shader and library reflection entry point: uint64_t fn(void* self in RCX, void* blobDesc in RDX, void* out1 in R8, void* out2 in R9). Obtains thread-local IDxcUtils, extracts DXBC hash, calls IDxcUtils::CreateReflection, and extracts shader or library reflection data.
+    inline constexpr std::uint32_t Reflect = 6643;
+}  // namespace ShaderReflection
 namespace SharedValue {
     // function: Looks up a keyed value and dispatches a typed update. On all seven checked builds the method called by primary vtable slot 2 of pa::CommonUpdateShareValueBuffProcessor and slots 86/87 of pa::ServerCharacterControlActorComponent reaches this routine. On 3462 RCX is an unidentified value context, RDX receives a status, an optional R8 pointer is compared with context+0x18, and a stack-supplied key is looked up through context+0x58. The body acquires ReferencedLockScope::AcquireMode0 (ID 1173), creates byte, integer or float wrappers on different paths and dispatches through virtual slots +0xC8/+0xD0. SharedValue describes the callers, not a recovered native class. Key meanings, full input and return shape, ownership, locks and calling thread remain unconfirmed; this is not a proven trust or stat API. Offline checks only; no in-game validation.
     inline constexpr std::uint32_t ApplyTypedUpdate = 1299;
@@ -9280,6 +9398,20 @@ namespace StandaloneStorageTransfer {
     // offset: Byte offset (+0x80) from the ItemPushInventory subobject to the companion ItemPopInventory subobject in the standalone storage transfer container used by InventoryTransfer::ApplyNonType2Branch (1960) before calling InventoryOperation::RemoveSlotRecords (1007). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t PopFromPush = 6446;
 }  // namespace StandaloneStorageTransfer
+namespace StartupHandshake {
+    // code: Return address immediately after call [rip+Sleep] (Sleep(100)) in the first startup thread handshake wait loop (inside the function logging 'RunThread[%u] begin.').
+    inline constexpr std::uint32_t Stage1PollSleepReturn = 6599;
+    // code: Return address immediately after call [rip+Sleep] (Sleep(100)) in the second startup thread handshake wait loop (testing byte [rbx+0x108]). Lies in the executable's upper code section (plain x86-64 on disk).
+    inline constexpr std::uint32_t Stage2PollSleepReturn = 6600;
+}  // namespace StartupHandshake
+namespace StartupJobQueue {
+    // code: Return address immediately after call [rip+Sleep] (Sleep(500)) inside the startup job-queue polling loop.
+    inline constexpr std::uint32_t PollSleepReturn = 6601;
+}  // namespace StartupJobQueue
+namespace StartupTelemetry {
+    // function: Synchronous HTTP log upload to https://open-pers.pearlapis.com/logstash invoked during startup. uint64_t fn(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4); returns non-zero (1) on sent.
+    inline constexpr std::uint32_t Upload = 6596;
+}  // namespace StartupTelemetry
 namespace StatChange {
     // function: A function that looks up a stat by key and calls StatusComponent::ApplyStatDelta. Used by KukuVacuum (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t ApplyByKey = 2314;
@@ -9378,6 +9510,10 @@ namespace StatEntry {
     // offset: Byte stride (0x90, constant element size rather than a member offset) of each StatEntry record in the StatusComponent::StatEntries (12, +0x58) array. Extracted from add r15, 0x90 in the StatusComponent stat-entry loop (0x19E6A90 on 1.0.0.3840, 0x19E6980 on 1.0.0.3850, 0x1A129B0 on 1.0.0.3999), matching StatusComponent::GetStatEntry (47)'s index scaling lea rax, [rdx+rdx*8]; shl rax, 4 (9 * 16 = 0x90). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).
     inline constexpr std::uint32_t Stride = 6450;
 }  // namespace StatEntry
+namespace StaticMeshStreaming {
+    // data: Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0x48887075, default 500) read by static mesh LOD streaming jobs.
+    inline constexpr std::uint32_t BudgetUs = 6605;
+}  // namespace StaticMeshStreaming
 namespace StatusComponent {
     // function: RCX separate stat container; EDX material key; R8 signed i64 delta; no stack arguments read. Operates on 16-byte records in the vector at container +0xF0, count +0xF8: u32 key at record +0, i64 accumulated contribution at +8. Adds to matching records; removes a record when its sum becomes exactly zero by moving the last record over it. Appends when no key matched, including a missing-key zero delta. Return is not consumed. Not established: units, uniqueness invariant for existing keys, synchronization beyond the caller’s scope, or safe direct calls. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t AddMaterialCriticalRate = 3965;
@@ -9689,6 +9825,24 @@ namespace TeleportInfo {
     // function: Default constructor initializing the 0xF0-byte descriptor passed to ServerTransformSyncActorComponent::Teleport (ID 6223). ABI: void* __fastcall(void* block_0xF0_rcx). Must be called immediately before writing the target rotation, position, and mode flags and invoking ID 6223. Same function as pa::TrocTrStartActionAck::Slot2_Callee (2780). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.
     inline constexpr std::uint32_t DefaultCtor = 6224;
 }  // namespace TeleportInfo
+namespace TerrainCollision {
+    // data: Address of the u32 interned type-tag global for 'HeightFieldPhysicsGeometryData*' compared against bundle element 0 tag (+0x18) inside TerrainCollisionManager::OnProcessingUpdateSceneReadback.
+    inline constexpr std::uint32_t HeightFieldGeometryDataTag = 6660;
+    // data: Address of the u32 interned type-tag global for 'Ptr<HeightFieldPhysicsGeometry>' compared against bundle element 1 tag (+0x18) inside TerrainCollisionManager::OnProcessingUpdateSceneReadback.
+    inline constexpr std::uint32_t HeightFieldGeometryPtrTag = 6661;
+    // function: Atomically increments the reference count on a terrain Jolt physics shape wrapper: void fn(void* shape in RCX). Checks [rcx+8] != 0 then lock xadd.
+    inline constexpr std::uint32_t ShapeAddRef = 6658;
+    // function: Atomically decrements the reference count on a terrain Jolt physics shape wrapper and destroys it on zero: void fn(void* shape in RCX).
+    inline constexpr std::uint32_t ShapeRelease = 6659;
+}  // namespace TerrainCollision
+namespace TerrainCollisionManager {
+    // function: Callback receiving completed terrain heightfield readback bundles: void fn(void* mgr in RCX, void* arg2 in RDX, void* bundle in R8, uint8_t status in R9B, uint8_t* outStatus on stack).
+    inline constexpr std::uint32_t OnProcessingUpdateSceneReadback = 6656;
+    // function: Per-tick terrain collision streaming/tile manager update: void fn(void* mgr in RCX, void* arg in RDX). Queues readbacks referencing 'TerrainCollisionManager::onProcessingUpdateSceneReadback'.
+    inline constexpr std::uint32_t Update = 6655;
+    // data: Address of the unsigned 8-bit boolean value (+0x38 of engine variable 0x5A8415E3) indicating whether terrain heightfield collision uses the Jolt backend (non-zero) or PhysX (0).
+    inline constexpr std::uint32_t UseJoltBackend = 6657;
+}  // namespace TerrainCollisionManager
 namespace TerrainRegionAutoSpawnInfoManager {
     // data: Dereference the qword cell once for the borrowed pa::TerrainRegionAutoSpawnInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t sInstance = 4669;
@@ -9721,6 +9875,10 @@ namespace TextureReferenceTarget {
     // vtable: Primary vtable of the texture-reference target wrapper object referenced from material texture slots (non-RTTI class; constructor stores this vtable at [rsi]). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).
     inline constexpr std::uint32_t vftable = 6520;
 }  // namespace TextureReferenceTarget
+namespace TextureStreaming {
+    // data: Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0x63469D60, default 500) read by texture streaming jobs.
+    inline constexpr std::uint32_t BudgetUs = 6606;
+}  // namespace TextureStreaming
 namespace TimeScaleControllers {
     // function: Native two-controller definition transition, checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. DX is a 16-bit definition key and R8B selects the enter or exit branch; key 0xFFFF returns early. The function looks up an existing native row and updates two controller objects reached from ID 1, including interpolation state. Row float offsets are +0x20/+0x24 on 2976 and +0x1C/+0x24 on later builds; owner offsets for the controllers are +0xCC0/+0xCD0 on 2976 and +0xCD8/+0xCE8 later. The matching Bullet-time ASI temporarily overwrites definition floats; these are shared native data, not proven per-player state. The complete caller and return contract, row lifetime, locking, reentrancy and safe thread are not established, so no prototype or permission to call or write is supplied. See docs/research/calls/time.md. Used by Bullet-time or Slow-motion mod (byte pattern; from CDAL's research records, commit 7c6bdc01). Same function (matched by body from 0x70F330); the row lookup is inlined with a cmovne fallback and the row float read is now at +0x18 (was +0x1C).
     inline constexpr std::uint32_t ApplyDefinitionTransition = 1605;
@@ -12379,6 +12537,22 @@ namespace Unclassified {
     // code: An instruction with no other CDAL ID. Used by Wyvern and Blackstar Boost (in-game hook seen by the lab collector: 0XB76B2E on 1.0.0.2976). Two independent research runs followed it to 1.0.0.3663 from the game's code (callers, strings, RTTI) and agreed on the address; the name comes from their reading and is not reviewed site by site. Address-only: no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.2976, 1.0.0.3576, 1.0.0.3663. No in-game validation.
     inline constexpr std::uint32_t WyvernAndBlackstarBoostSiteA = 5616;
 }  // namespace Unclassified
+namespace Upscaler {
+    // function: FidelityFX FSR upscaler and frame-generation backend initialization virtual method (slot +0x20): void fn(void* self in RCX, uint64_t a2 in RDX, uint64_t a3 in R8).
+    inline constexpr std::uint32_t FsrInitialize = 6648;
+    // code: Return address immediately after the virtual call [rax+0x20] to Upscaler::FsrInitialize inside the frame-generation capability probe function.
+    inline constexpr std::uint32_t ProbeFsrFrameGenReturn = 6653;
+    // code: Return address immediately after the virtual call [rax+0x20] to Upscaler::FsrInitialize inside the upscale-mode capability probe function. UpscalerProbeCache matches _ReturnAddress() against this address.
+    inline constexpr std::uint32_t ProbeFsrUpscalerReturn = 6651;
+    // code: Return address immediately after the direct call to Upscaler::XessFgProbeSupport inside the frame-generation capability probe function.
+    inline constexpr std::uint32_t ProbeXessFrameGenReturn = 6654;
+    // code: Return address immediately after the virtual call [rax+0x20] to Upscaler::XessInitialize inside the upscale-mode capability probe function.
+    inline constexpr std::uint32_t ProbeXessUpscalerReturn = 6652;
+    // function: Intel XeSS Frame Generation capability probe: uint8_t fn(void* ctx in RCX). Logs '[XeSS-FG] ' and returns non-zero when XeSS Frame Generation is supported.
+    inline constexpr std::uint32_t XessFgProbeSupport = 6650;
+    // function: Intel XeSS upscaler backend initialization virtual method (slot +0x20): void fn(void* self in RCX, uint64_t a2 in RDX, uint64_t a3 in R8).
+    inline constexpr std::uint32_t XessInitialize = 6649;
+}  // namespace Upscaler
 namespace UsableItem {
     // function: Puts an item into a quick slot. Called by the equipment quick slot UI. 1.0.0.3840: same arguments; the prologue now saves rsi/rdi into the home area (r8w no longer spilled); the stack argument is at [rbp+0x1D0] (was +0x1E0).
     inline constexpr std::uint32_t Assign = 123;
@@ -12509,6 +12683,10 @@ namespace VirtualObject {
     // function: Tests whether an object pointer is present in a thread-local pointer-keyed table. The body saves RCX, calls a TLS table initializer and a pointer-key lookup, and returns the lookup-presence test in AL. On 3462 the same entry is primary RTTI vtable slot 3 of pa::ClientRoom, pa::ClientField, pa::ClientParty and other classes; ClientField and ClientParty have it in slot 3 on all seven checked builds. VirtualObject and set are descriptive, not recovered native type or purpose names. What membership means, ownership, lifetime and thread policy remain unknown; a true result is not a general actor or world readiness predicate. Offline checks only; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.
     inline constexpr std::uint32_t IsInThreadLocalSet = 1217;
 }  // namespace VirtualObject
+namespace VirtualServerWaitAsync {
+    // code: Return address immediately after call [rip+Sleep] (Sleep(1000)) inside the virtual-server startup wait loop (pa::VirtualServerWaitAsync). Lies in the executable's upper code section (plain x86-64 on disk). Crimson FastLoad's ServerPoll matches _ReturnAddress() against this address.
+    inline constexpr std::uint32_t PollSleepReturn = 6597;
+}  // namespace VirtualServerWaitAsync
 namespace VisualTime {
     // code: A leaf that adds to the visual time and tail-calls the time setter. Adds the current time float at RCX plus 0x3B8 to the incoming delta in XMM1, loads 1e-5 into XMM2 and tail-jumps through virtual slot 31. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by three independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation.
     inline constexpr std::uint32_t Advance = 2243;
@@ -13451,6 +13629,8 @@ namespace pa {
     namespace IndexedStringA {
         // data: A global (in the writable data section) holding the pa::IndexedStringA key for the string "!cpp-none". A tiny stub (3732 0x162F40) loads r9d=0x2ffff, rdx=&"!cpp-none", r8d=1, rcx=&global and tail-jumps to pa::IndexedStringA::Intern (ID 1101), so the global is the interned-string object, filled at run time (zero in the file). Game code reads its first dword (cmp dword [g],0; je skip) and passes its address as the key (lea rdx,[g]; call a unique-u32 set insert) at about 999 sites. Not established: the class that owns the string, or what '!cpp-none' means to the game; the layout of the object beyond the first dword. Used by NativeGrid (the mod uses it, seen on 1.0.0.3460). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the "!cpp-none" string is initialised at 0x167430 and referenced 1029 times.
         inline constexpr std::uint32_t Global_CppNone = 6136;
+        // data: Address of the u32 interned pa::IndexedStringA global for 'Hide' (4 bytes after pa::IndexedStringA::Global_Show, ID 6063).
+        inline constexpr std::uint32_t Global_Hide = 6666;
         // data: Address of a static u32 holding the pa::IndexedStringA index interned from the literal "Show". A static-initializer stub (0x163220 on 3732, listed in the code-pointer table at 0x561FCA0) tail-jumps to pa::IndexedStringA::Intern (ID 1101) with rcx=this address, rdx="Show" (0x59A155C), r8=1, r9=0x2FFFF. Value at rest on 3732 is 0x254; the index is assigned at startup, read it as a u32 token. Sibling tokens "Hide" (0x71A7CA8, 0x255) and "HideEnd" (0x71A9FB8, 0x256). UI function 0xE31BC0 compares the object's +0xA8 state index with Show/Hide and calls UIBaseScriptObject::Slot5_Callee (ID 2792). Not established: meaning for the other 60 readers. Used by Faster Unboxing (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
         inline constexpr std::uint32_t Global_Show = 6063;
         // function: Finds or creates an IndexedStringA table entry from a NUL-terminated byte string. RCX points to a writable 32-bit index and RDX to the string; a null string leaves the initialized index zero. It initializes and uses the global name table (ID 51), hashes string bytes with Hash::Bytes32 (ID 1020), compares candidate lengths and bytes, and can allocate a new entry. On 3479 a material-parameter path calls it with GlobalMaterialGlobalParameter_Common. R8D and R9D influence insertion and index selection; their complete contracts are not established. The class name follows the existing IndexedStringA table identity; Intern describes the observed operation. Native ownership, concurrency and calling assumptions remain unverified. Offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation or prototype.
@@ -14781,8 +14961,14 @@ namespace pa {
             inline constexpr std::uint32_t Slot20 = 5570;
         }  // namespace UIGamePlayControlRootGameDataLoad
         namespace UIGamePlayControlRootGameOver {
+            // function: Death-screen stillness check controlling when revive buttons appear: bool fn(void* panel in RCX, void* owner in RDX, float delta in XMM2). Accumulates frame delta in [panel+StillTimer] while the dead character stays still and returns true at >= 3.0f.
+            inline constexpr std::uint32_t CheckStillnessForRevive = 6668;
             // code: The call at +0x1B9 in a function (called from pa::uiCommonScript::UIGamePlayControlRootGameOver::Slot17). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Removed on 1.0.0.3663: the matching function (0xA4B8B60, reached through a jmp thunk in the same vtable slot) no longer checks the flag or calls the old 0xF18380, so the call at +0x1B9 is gone.
             inline constexpr std::uint32_t Slot17_Callee_Call = 2917;
+            // offset: Byte offset of the 32-bit float stillness timer inside pa::uiCommonScript::UIGamePlayControlRootGameOver (0x23C on 1.0.0.3999/4014/4084), incremented by CheckStillnessForRevive until >= 3.0f.
+            inline constexpr std::uint32_t StillTimer = 6669;
+            // vtable: Primary vtable of the death screen root UI control (RTTI .?AVUIGamePlayControlRootGameOver@uiCommonScript@pa@@). Slots 17 (hide), 18 (show), 20, 36, 52 (event), 115 (action), and 122 dispatch death-screen lifecycle and revive controls.
+            inline constexpr std::uint32_t vftable = 6667;
         }  // namespace UIGamePlayControlRootGameOver
         namespace UIGamePlayControlRootHorseStable {
             // function: A function (called from pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot115 (2 callers in all)). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
@@ -15153,6 +15339,8 @@ namespace pa {
             inline constexpr std::uint32_t Slot115_Store = 3003;
         }  // namespace UIGamePlayControlTextEditModal
         namespace UIGamePlayControl_Common_RandomBox {
+            // function: Primary vtable slot 162 (+0x510) of pa::uiCommonScript::UIGamePlayControl_Common_RandomBox (vtable 6084): item result component event handler receiving the UI event ID pointer in RDX.
+            inline constexpr std::uint32_t Slot162 = 6664;
             // vtable: The vtable of pa::uiCommonScript::UIGamePlayControl_Common_RandomBox (by its RTTI class name). Faster Unboxing uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
             inline constexpr std::uint32_t vftable = 6084;
         }  // namespace UIGamePlayControl_Common_RandomBox
@@ -15185,6 +15373,8 @@ namespace pa {
         namespace UIGamePlayControl_Root_RandomBox {
             // function: Function start; virtual slot 115 (+0x398) of UIGamePlayControl_Root_RandomBox. Args (rcx=this, rdx=object A, r8=object B, r9b=flag). Calls A->vfunc +0x1A0 with a type-token (data 0x71AB790) and B->vfunc +0x1A0 with token 0x71AB798 (a cast/is-a check; B becomes null if it fails). When flag==0 and this+0x180 -> object whose +0xD0 equals B and byte +0xFC is 0, it sets +0xFC=1, calls FUN_140e27940, then three calls through this->vfunc +0x118 (FUN_140f28090(x,0), FUN_14119fbc0, thunk_FUN_14a4ae0a0(x,&0,5)). Meaning of the notification (what A/B are) is not established. Used by Faster Unboxing (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
             inline constexpr std::uint32_t Slot115 = 6051;
+            // function: Primary vtable slot 17 (+0x88) of pa::uiCommonScript::UIGamePlayControl_Root_RandomBox (vtable 6083): shows the next queued item result popup component (root+0x180).
+            inline constexpr std::uint32_t Slot17 = 6665;
             // vtable: The vtable of pa::uiCommonScript::UIGamePlayControl_Root_RandomBox (by its RTTI class name). Faster Unboxing uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.
             inline constexpr std::uint32_t vftable = 6083;
         }  // namespace UIGamePlayControl_Root_RandomBox

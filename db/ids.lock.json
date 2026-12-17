@@ -21804,6 +21804,330 @@
     "6588": {
       "name": "TrocTrInteractionDoStepDoInteractionSuccessAck::Receive",
       "kind": "function"
+    },
+    "6589": {
+      "name": "LoadingManager::SequenceId",
+      "kind": "offset"
+    },
+    "6590": {
+      "name": "LoadingManager::SequencePhase",
+      "kind": "offset"
+    },
+    "6591": {
+      "name": "LoadingManager::Update_Stage4SequenceWait",
+      "kind": "code"
+    },
+    "6592": {
+      "name": "LoadingManager::Update_Stage10SequenceWait",
+      "kind": "code"
+    },
+    "6593": {
+      "name": "LoadingManager::Update_Stage21SequenceWait",
+      "kind": "code"
+    },
+    "6594": {
+      "name": "LoadingManager::Update_Stage13TerrainWait",
+      "kind": "code"
+    },
+    "6595": {
+      "name": "LoadingManager::Update_Stage16TerrainWait",
+      "kind": "code"
+    },
+    "6596": {
+      "name": "StartupTelemetry::Upload",
+      "kind": "function"
+    },
+    "6597": {
+      "name": "VirtualServerWaitAsync::PollSleepReturn",
+      "kind": "code"
+    },
+    "6598": {
+      "name": "LauncherSplash::PollSleepReturn",
+      "kind": "code"
+    },
+    "6599": {
+      "name": "StartupHandshake::Stage1PollSleepReturn",
+      "kind": "code"
+    },
+    "6600": {
+      "name": "StartupHandshake::Stage2PollSleepReturn",
+      "kind": "code"
+    },
+    "6601": {
+      "name": "StartupJobQueue::PollSleepReturn",
+      "kind": "code"
+    },
+    "6602": {
+      "name": "ClientActorManager::UpdateBudgetUs",
+      "kind": "data"
+    },
+    "6603": {
+      "name": "ClientActorManager::Stage7UpdateBudgetUs",
+      "kind": "data"
+    },
+    "6604": {
+      "name": "ClientActorManager::LoginCompletePerFrameEnable",
+      "kind": "data"
+    },
+    "6605": {
+      "name": "StaticMeshStreaming::BudgetUs",
+      "kind": "data"
+    },
+    "6606": {
+      "name": "TextureStreaming::BudgetUs",
+      "kind": "data"
+    },
+    "6607": {
+      "name": "EngineVariable::SetFloat",
+      "kind": "function"
+    },
+    "6608": {
+      "name": "EngineVariable::SetBool",
+      "kind": "function"
+    },
+    "6609": {
+      "name": "EngineVariable::SetInt32",
+      "kind": "function"
+    },
+    "6610": {
+      "name": "FrameLoop::Update_AntiLagCall",
+      "kind": "code"
+    },
+    "6611": {
+      "name": "FrameTimer::GetCutSceneFastForwardSpeed",
+      "kind": "function"
+    },
+    "6612": {
+      "name": "Renderer::sInstance",
+      "kind": "data"
+    },
+    "6613": {
+      "name": "Renderer::Settings",
+      "kind": "offset"
+    },
+    "6614": {
+      "name": "Renderer::SetLightingQuality",
+      "kind": "function"
+    },
+    "6615": {
+      "name": "Lighting::QualityVarA",
+      "kind": "data"
+    },
+    "6616": {
+      "name": "Lighting::QualityVarB",
+      "kind": "data"
+    },
+    "6617": {
+      "name": "Lighting::QualityVarC",
+      "kind": "data"
+    },
+    "6618": {
+      "name": "Lighting::QualityVarD",
+      "kind": "data"
+    },
+    "6619": {
+      "name": "RenderSettings::RenderRaytracedDiffuseGI",
+      "kind": "offset"
+    },
+    "6620": {
+      "name": "RenderSettings::RenderRaytracedSpecularGI",
+      "kind": "offset"
+    },
+    "6621": {
+      "name": "RenderSettings::UseAdaptiveRayBudgetForSpecularGI",
+      "kind": "offset"
+    },
+    "6622": {
+      "name": "RenderSettings::RenderRaytracedLocalLights",
+      "kind": "offset"
+    },
+    "6623": {
+      "name": "RenderSettings::EnableDirectionalLightShadow",
+      "kind": "offset"
+    },
+    "6624": {
+      "name": "RenderSettings::RenderShadowAO",
+      "kind": "offset"
+    },
+    "6625": {
+      "name": "RenderSettings::EnableHBAO",
+      "kind": "offset"
+    },
+    "6626": {
+      "name": "RenderSettings::RenderCloud",
+      "kind": "offset"
+    },
+    "6627": {
+      "name": "RenderSettings::RenderParticipatingMedia",
+      "kind": "offset"
+    },
+    "6628": {
+      "name": "RenderSettings::RenderScreenSpaceReflections",
+      "kind": "offset"
+    },
+    "6629": {
+      "name": "RenderSettings::UpdateEnvironmentMaps",
+      "kind": "offset"
+    },
+    "6630": {
+      "name": "RenderSettings::EnableGlobalIllumination",
+      "kind": "offset"
+    },
+    "6631": {
+      "name": "RenderSettings::RenderDiffuseGlobalIllumination",
+      "kind": "offset"
+    },
+    "6632": {
+      "name": "RenderSettings::RenderSpecularGlobalIllumination",
+      "kind": "offset"
+    },
+    "6633": {
+      "name": "RenderSettings::GenerateSceneVoxels",
+      "kind": "offset"
+    },
+    "6634": {
+      "name": "RenderSettings::GenerateSDFVoxelsFromObjects",
+      "kind": "offset"
+    },
+    "6635": {
+      "name": "RenderSettings::RenderRaytracedDirectionalLights",
+      "kind": "offset"
+    },
+    "6636": {
+      "name": "RenderSettings::RenderRaytracedSoftShadowLighting",
+      "kind": "offset"
+    },
+    "6637": {
+      "name": "RenderSettings::EnableTemporalAA",
+      "kind": "offset"
+    },
+    "6638": {
+      "name": "RenderSettings::EnablePostProcessSharpen",
+      "kind": "offset"
+    },
+    "6639": {
+      "name": "RenderDevice::UpdateAntiLag",
+      "kind": "function"
+    },
+    "6640": {
+      "name": "RenderDevice::CreateComputePipelineState",
+      "kind": "function"
+    },
+    "6641": {
+      "name": "RenderDevice::CreateGraphicsPipelineState",
+      "kind": "function"
+    },
+    "6642": {
+      "name": "RenderDevice::Present",
+      "kind": "function"
+    },
+    "6643": {
+      "name": "ShaderReflection::Reflect",
+      "kind": "function"
+    },
+    "6644": {
+      "name": "ShaderReflection::ExtractShader",
+      "kind": "function"
+    },
+    "6645": {
+      "name": "ShaderReflection::ExtractLibrary",
+      "kind": "function"
+    },
+    "6646": {
+      "name": "ShaderReflection::GetThreadDxcUtils",
+      "kind": "function"
+    },
+    "6647": {
+      "name": "ShaderReflection::ExtractDxbcHash",
+      "kind": "function"
+    },
+    "6648": {
+      "name": "Upscaler::FsrInitialize",
+      "kind": "function"
+    },
+    "6649": {
+      "name": "Upscaler::XessInitialize",
+      "kind": "function"
+    },
+    "6650": {
+      "name": "Upscaler::XessFgProbeSupport",
+      "kind": "function"
+    },
+    "6651": {
+      "name": "Upscaler::ProbeFsrUpscalerReturn",
+      "kind": "code"
+    },
+    "6652": {
+      "name": "Upscaler::ProbeXessUpscalerReturn",
+      "kind": "code"
+    },
+    "6653": {
+      "name": "Upscaler::ProbeFsrFrameGenReturn",
+      "kind": "code"
+    },
+    "6654": {
+      "name": "Upscaler::ProbeXessFrameGenReturn",
+      "kind": "code"
+    },
+    "6655": {
+      "name": "TerrainCollisionManager::Update",
+      "kind": "function"
+    },
+    "6656": {
+      "name": "TerrainCollisionManager::OnProcessingUpdateSceneReadback",
+      "kind": "function"
+    },
+    "6657": {
+      "name": "TerrainCollisionManager::UseJoltBackend",
+      "kind": "data"
+    },
+    "6658": {
+      "name": "TerrainCollision::ShapeAddRef",
+      "kind": "function"
+    },
+    "6659": {
+      "name": "TerrainCollision::ShapeRelease",
+      "kind": "function"
+    },
+    "6660": {
+      "name": "TerrainCollision::HeightFieldGeometryDataTag",
+      "kind": "data"
+    },
+    "6661": {
+      "name": "TerrainCollision::HeightFieldGeometryPtrTag",
+      "kind": "data"
+    },
+    "6662": {
+      "name": "KeyGuideButton::HoldDurationLong",
+      "kind": "data"
+    },
+    "6663": {
+      "name": "KeyGuideButton::HoldDurationShort",
+      "kind": "data"
+    },
+    "6664": {
+      "name": "pa::uiCommonScript::UIGamePlayControl_Common_RandomBox::Slot162",
+      "kind": "function"
+    },
+    "6665": {
+      "name": "pa::uiCommonScript::UIGamePlayControl_Root_RandomBox::Slot17",
+      "kind": "function"
+    },
+    "6666": {
+      "name": "pa::IndexedStringA::Global_Hide",
+      "kind": "data"
+    },
+    "6667": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::vftable",
+      "kind": "vtable"
+    },
+    "6668": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::CheckStillnessForRevive",
+      "kind": "function"
+    },
+    "6669": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootGameOver::StillTimer",
+      "kind": "offset"
     }
   }
 }

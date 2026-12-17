@@ -4129,6 +4129,411 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6602,
+      "name": "ClientActorManager::UpdateBudgetUs",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the signed 32-bit microsecond per-frame budget value (+0x38 of engine variable 0xF162D7CB, default 500) read by the per-frame client actor-manager update loop.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 CB D7 62 F1 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0xF162D7CB (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 CB D7 62 F1 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+          "ops": [
+            "add 33",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct default-value store in static initializer 0xF162D7CB"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0xF162D7CB uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6603,
+      "name": "ClientActorManager::Stage7UpdateBudgetUs",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0xBA583241, default 500) read by the stage-7 client actor pass.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 41 32 58 BA 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0xBA583241 (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 41 32 58 BA 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+          "ops": [
+            "add 33",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct default-value store in static initializer 0xBA583241"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0xBA583241 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6604,
+      "name": "ClientActorManager::LoginCompletePerFrameEnable",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the unsigned 8-bit boolean value (+0x38 of gv_clientActorManager_LoginCompletePerFrameEnable, hash 0x93F97C5E, default 0). When non-zero, logging-in actors update every frame instead of on the frame-index schedule.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "str gv_clientActorManager_LoginCompletePerFrameEnable",
+          "ops": [
+            "add 7",
+            "expect 48 8D 0D ?? ?? ?? ?? E8",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: static initializer for gv_clientActorManager_LoginCompletePerFrameEnable (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 5E 7C F9 93 48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8",
+          "ops": [
+            "add 13",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable constructor hash 0x93F97C5E (+0x38 value field)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The sole code reference to 'gv_clientActorManager_LoginCompletePerFrameEnable' sits in its static initializer right after mov r8d, 0x93F97C5E and directly before lea rcx, [rip+var]; adding 0x38 yields the live value field.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6605,
+      "name": "StaticMeshStreaming::BudgetUs",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0x48887075, default 500) read by static mesh LOD streaming jobs.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 75 70 88 48 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0x48887075 (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 75 70 88 48 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+          "ops": [
+            "add 33",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct default-value store in static initializer 0x48887075"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0x48887075 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6606,
+      "name": "TextureStreaming::BudgetUs",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the signed 32-bit microsecond budget value (+0x38 of engine variable 0x63469D60, default 500) read by texture streaming jobs.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 B8 60 9D 46 63 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 6",
+            "rip 3 7",
+            "add 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: engine variable static initializer hash 0x63469D60 (+0x38 value field)"
+        },
+        {
+          "pattern": "41 B8 60 9D 46 63 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? F4 01 00 00",
+          "ops": [
+            "add 33",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct default-value store in static initializer 0x63469D60"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer mov r8d, 0x63469D60 uniquely constructs this engine variable object in RCX and initializes its +0x38 value field on both builds.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6607,
+      "name": "EngineVariable::SetFloat",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Typed float engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const float* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+          "ops": [
+            "find_in_func 41 C7 81 58 01 00 00 02 00 00 00 E8 ?? ?? ?? ?? C5 FA 10 05",
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 C5 FA 10 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: EngineVariable::SetFloat call inside Renderer::SetLightingQuality"
+        },
+        {
+          "pattern": "41 C7 81 58 01 00 00 02 00 00 00 E8 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 45 28 48 8D 55 28 48 8D 0D ?? ?? ?? ?? E8",
+          "ops": [
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 C5 FA 10 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: pre-0.8 fallback call site inside Renderer::SetLightingQuality for EngineVariable::SetFloat"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called directly from Renderer::SetLightingQuality case 0 after writing [r9+0x158]=2 to update float lighting engine variables; callee compares [rdx] against [rcx+0x38] with vucomiss and notifies callbacks on change.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6608,
+      "name": "EngineVariable::SetBool",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Typed boolean engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const uint8_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+          "ops": [
+            "find_in_func 48 8D 55 28 C6 45 28 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C7 45 28 01 00 00 00",
+            "add 15",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 0F B6 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: EngineVariable::SetBool call inside Renderer::SetLightingQuality"
+        },
+        {
+          "pattern": "48 8D 55 28 C6 45 28 00 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C7 45 28 01 00 00 00 E9",
+          "ops": [
+            "add 15",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 0F B6 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: pre-0.8 fallback call site inside Renderer::SetLightingQuality for EngineVariable::SetBool"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called directly from Renderer::SetLightingQuality case 0 with byte [rbp+0x28]=0 to update the boolean lighting engine variable; callee compares byte [rdx] against [rcx+0x38] and notifies callbacks on change.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6609,
+      "name": "EngineVariable::SetInt32",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Typed int32 engine-variable setter called by Renderer::SetLightingQuality: void fn(void* engineVar in RCX, const int32_t* value in RDX). Compares *value with [RCX+0x38], writes on change, and invokes registered change callbacks.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "41 80 F8 06 0F 87 ?? ?? ?? ?? 44 88 4C 24 20 55 48 8B EC 48 83 EC 30 4C 8B 8A ?? ?? 00 00 48 8D 15",
+          "ops": [
+            "find_in_func C7 45 28 02 00 00 00 48 8D 55 28 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C5 F8 28 74 24 20",
+            "add 18",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 8B 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: EngineVariable::SetInt32 call inside Renderer::SetLightingQuality"
+        },
+        {
+          "pattern": "C7 45 28 02 00 00 00 48 8D 55 28 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? C5 F8 28 74 24 20 48 83 C4 30 5D C3",
+          "ops": [
+            "add 18",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 48 8B F9 48 8D 71 38 8B 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: pre-0.8 fallback call site inside Renderer::SetLightingQuality for EngineVariable::SetInt32"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called directly at the shared epilogue of Renderer::SetLightingQuality to update the int32 lighting engine variable; callee compares dword [rdx] against [rcx+0x38] and notifies callbacks on change.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6610,
+      "name": "FrameLoop::Update_AntiLagCall",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The 6-byte call qword ptr [rax+0x2A0] (FF 90 A0 02 00 00) instruction inside FrameLoop::Update (217) that dispatches RenderDevice::UpdateAntiLag on [[r13+0x18]+0x30]. Its return address is this + 6.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "49 8B 45 18 48 8B 48 30 48 8B 01 FF 90 A0 02 00 00",
+          "ops": [
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: virtual slot +0x2A0 Anti-Lag update call inside FrameLoop::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique 17-byte indirect call sequence inside FrameLoop::Update loading [[r13+0x18]+0x30] into RCX and calling vtable slot +0x2A0 (RenderDevice::UpdateAntiLag); +11 is the 6-byte call instruction.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6611,
+      "name": "FrameTimer::GetCutSceneFastForwardSpeed",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Returns the active cutscene fast-forward speed multiplier as float in XMM0: float fn(void* owner in RCX). Returns the 8.0f fast-path variable for flagged cutscenes ([RCX+0x10B6]==1 and helper), otherwise _cutSceneFastForwardSpeed._value from EngineOptionLanguage.",
+      "seen_in": "1.0.0.3999, 1.0.0.4014, 1.0.0.4084",
+      "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 80 B9 B6 10 00 00 01 48 8B D9 75 17 E8 ?? ?? ?? ?? 84 C0 74 0E C5 FA 10 05 ?? ?? ?? ?? 48 83 C4 20 5B C3",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: FrameTimer::GetCutSceneFastForwardSpeed full fast-path body"
+        },
+        {
+          "pattern": "80 B9 B4 10 00 00 00 74 09 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 9",
+            "rip 1 5",
+            "expect 40 53 48 83 EC 20 80 B9 B6 10 00 00 01"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014 and 1.0.0.4084: direct call from FrameTimer::Update"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called directly from FrameTimer::Update when byte [rcx+0x10B4] is non-zero; tests [rcx+0x10B6] == 1 and returns either the 8.0f fast-path float or the configured cutscene fast-forward multiplier from EngineOptionLanguage.",
+        "checked_builds": [
+          "1.0.0.4014",
+          "1.0.0.4084"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal pattern",
+          "capstone"
+        ]
+      }
     }
   ]
 }
