@@ -294,11 +294,13 @@ def _symbol_text(sym: dict, indent: str) -> str:
 
 def _replace_symbol(text: str, sid: int, sym: dict) -> str:
     """`text` (a db/symbols file) with symbol `sid` written anew and every other line as it was."""
+    orig = json.loads(text)
+    expected = [sym if s.get("id") == sid else s for s in orig["symbols"]]
     lines = text.split("\n")
     at = next((i for i, x in enumerate(lines) if re.fullmatch(rf'\s*"id": {sid},', x)), None)
     if at is not None:
         indent = re.match(r"\s*", lines[at]).group()[:-2]
-        open_ = next((i for i in range(at, -1, -1) if lines[i] == indent + "{"), None)
+        open_ = next((i for i in range(at - 1, -1, -1) if lines[i].strip() == "{"), None)
         close = next((i for i in range(at, len(lines)) if lines[i] in (indent + "}", indent + "},")), None)
         if open_ is not None and close is not None:
             tail = "," if lines[close].endswith(",") else ""
@@ -308,12 +310,11 @@ def _replace_symbol(text: str, sid: int, sym: dict) -> str:
                 doc = json.loads(out)
             except json.JSONDecodeError:
                 doc = None
-            if doc is not None and next((s for s in doc["symbols"] if s.get("id") == sid), None) == sym:
+            if doc == {**orig, "symbols": expected}:
                 return out
     # A layout this can't edit line by line: the whole file as json.dumps writes it.
-    doc = json.loads(text)
-    doc["symbols"] = [sym if s.get("id") == sid else s for s in doc["symbols"]]
-    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+    orig["symbols"] = expected
+    return json.dumps(orig, indent=2, ensure_ascii=False) + "\n"
 
 
 def write_edits(db_root: Path, originals: dict[str, str], edits: list[Edit], build: str) -> None:

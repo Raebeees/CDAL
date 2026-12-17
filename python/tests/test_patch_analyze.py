@@ -194,6 +194,27 @@ def test_apply_shifts_the_game_code_index(tmp_path):
     assert (root / "symbols" / "t.json").read_text(encoding="utf-8") == before
 
 
+def test_replace_symbol_preserves_neighbors_with_unindented_open_brace():
+    # Regression (PF-163): an opening `{` at column 0 before `"id": 2,` used to skip past it to symbol 1's `    {`
+    # and silently delete symbol 1.
+    text = (
+        '{\n  "symbols": [\n'
+        + repair._symbol_text(SYMS[0], "    ") + ",\n"
+        + "{\n" + "\n".join(repair._symbol_text(SYMS[1], "    ").split("\n")[1:]) + "\n"
+        + "  ]\n}\n"
+    )
+    edited = {**SYMS[1], "signatures": [{"pattern": "CC CC CC", "ops": []}]}
+    out = repair._replace_symbol(text, 2, edited)
+    doc = json.loads(out)
+    assert [s["id"] for s in doc["symbols"]] == [1, 2]
+    assert doc["symbols"][0] == SYMS[0]
+    assert doc["symbols"][1] == edited
+    # Even when a closing brace also has unusual indentation, the fallback never drops neighboring symbols.
+    weird = text.replace("    }\n  ]", "}\n  ]")
+    doc2 = json.loads(repair._replace_symbol(weird, 2, edited))
+    assert doc2["symbols"] == [SYMS[0], edited]
+
+
 # --- cdal patch-analyze: revert on any finding, quarantine, tiers ------------------------------------------
 
 def _analysis_db(tmp_path):

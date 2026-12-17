@@ -69,7 +69,7 @@ def project(data: dict, builds: list[str], records: dict) -> None:
     if not BUILD.fullmatch(latest):
         return
     if latest not in builds:
-        state = "checking" if game.get("patch_day") in ("running", "finished") else "unknown"
+        state = "checking" if game.get("patch_day") in ("running", "failed", "finished") else "unknown"
         visible.insert(0, {"build": latest, "state": state})
     state = next(r["state"] for r in visible if r["build"] == latest)
     data["delivery"] = visible

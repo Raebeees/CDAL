@@ -189,7 +189,7 @@
       ],
       "game_code": {"signature": 2, "how": "ClientInputActorComponent slot 33 loads the input mode into EBX and compares BL at 0xBA4BB9/0xBA5609. The immediately following JNE skips the MoveAnalog input read on a mismatch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
-{
+    {
       "id": 765,
       "name": "ClientRequest::EquipPacketKind",
       "kind": "offset",
@@ -984,7 +984,7 @@
       ],
       "game_code": {"signature": 1, "how": "The function referencing ::pa::gameClientScript::createPlayerCameraComponentScript stores the resulting script at [RDI+0x370]. At 0xD91F68/0xD929B8 it reads that member into RCX and calls the script vtable at +0x18.", "checked_builds": ["1.0.0.3732"], "agreed_runs": 2}
     },
-{
+    {
       "id": 6290,
       "name": "ClientRequest::InteractionPreemptionPacketKind",
       "kind": "offset",

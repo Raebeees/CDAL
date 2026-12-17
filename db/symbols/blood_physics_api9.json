@@ -1018,7 +1018,7 @@
       ],
       "game_code": {"signature": 1, "how": "Direct call at +0x15 inside RTTI-anchored ServerTransformSyncActorComponent::RequestFall (vtable +0x200).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
-{
+    {
       "id": 6212,
       "name": "ClientTransformSyncActorComponent::RequestFall",
       "kind": "function",

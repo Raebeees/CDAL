@@ -190,6 +190,8 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-160](#pf-160-bsx-lua-and-cosave-rejected-wineproton-drive-and-host-mount-ancestors) | BSX Lua and CoSave rejected Wine/Proton drive and host mount ancestors | contract | fixed |
 | [PF-161](#pf-161-first-manual-load-reached-save-completion-without-a-cosave-queue-record) | First manual load reached save completion without a CoSave queue record | contract | investigating |
 | [PF-162](#pf-162-lua-reported-kliff-when-a-damiane-save-showed-two-different-player-actors) | Lua reported Kliff when a Damiane save showed two different player actors | contract | investigating |
+| [PF-163](#pf-163-auto-repair-deleted-a-neighboring-symbol-when-an-opening-brace-lacked-indentation) | Auto-repair deleted a neighboring symbol when an opening brace lacked indentation | tool | fixed |
+| [PF-164](#pf-164-hub-pending-notice-showed-download-status-unknown-during-patch-day) | Hub pending notice showed Download status unknown during patch day | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2338,3 +2340,29 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Use [verified focused reads](../../bsx/lua/GAME_READS.md#focused-character-observation-gamefocused_player-and-character_changed). Check ownership, field entry and fresh input and camera before allowing a split. Keep [one-shot recovery](../../bsx/EVENTS.md#experimental-character-recovery) experimental and opt-in. Define `CDAL_SHARED` on the plugin and its test target.
 - **Check that catches it now:** Replay a stale camera, unrelated requests and the first save callback. On 2026-12-16 the paired test held readiness for 952 ms and delivered one save event for Damiane with matching Lua positions and CoSave ready. A later slot 0 load kept Kliff. Both recovery targets now fail to compile without `CDAL_SHARED`. With that definition restored, a direct title load of slot 107 queued one recovery and delivered Damiane at the first public `WORLD_READY` after a 1,036 ms hold. Lua positions agreed and CoSave was ready. Oongka and the original quest remain unverified.
 - **Lessons:** Compare the first public callback against actual control. A later correct actor can hide an earlier incorrect notification.
+
+### PF-163: Auto-repair deleted a neighboring symbol when an opening brace lacked indentation
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-17, during unattended patch day for 1.0.0.4084 when `cdal gen` failed with `ids.lock.json: id 4631 (ActorPossessionData::ReadBinary) was removed`.
+- **Builds:** 1.0.0.4084 (affected any build where `apply_safe_repairs` edited a symbol with an unindented opening brace).
+- **IDs:** 4631, 4632
+- **What broke:** Wave 1 auto-repair replaced `StageChart_Function::ReadBinary` (4632) in `db/symbols/definition_readers.json` and silently deleted the preceding symbol `ActorPossessionData::ReadBinary` (4631), aborting `cdal gen` and halting the patch-day run.
+- **Root cause:** Symbol 4632's opening `{` sat at column 0 instead of 4-space indented (along with nine other symbols across six `db/symbols/*.json` files). `repair._replace_symbol()` scanned upward only for `indent + "{"` (`"    {"`), skipped past 4632's unindented `{`, matched 4631's `"    {"`, and overwrote both records with 4632 alone. Its post-edit guard checked only that symbol `sid` matched the new dict and never checked that all other symbols in the file survived.
+- **Fix or workaround:** Hardened `repair._replace_symbol()` to match `lines[i].strip() == "{"` when locating the opening brace and to accept the line-edit fast path only when the reparsed JSON equals `{**orig, "symbols": expected}` (falling back to `json.dumps` otherwise). Fixed all ten misindented opening braces across `db/symbols/*.json`.
+- **Check that catches it now:** `test_replace_symbol_preserves_neighbors_with_unindented_open_brace` in `python/tests/test_patch_analyze.py` covers both an unindented `{` and a misindented `}`, proving every neighboring symbol remains untouched.
+- **Lessons:** A line-level JSON editor must validate the entire parsed document against the expected transformation, not just the single edited entry.
+
+### PF-164: Hub pending notice showed Download status unknown during patch day
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-17, by the maintainer checking the public Hub during the 1.0.0.4084 patch day.
+- **Builds:** 1.0.0.4084 (any unmerged game patch while `delivery.apply_to_site()` populated `latest_game.delivery`).
+- **IDs:** none
+- **What broke:** While patch day was running for 1.0.0.4084, the Hub showed `Data under review` instead of `Updating Now`; once patch day stopped with `state: "failed"`, the Hub flipped to `Download status unknown`.
+- **Root cause:** `delivery.project()` set `delivery` to `"unknown"` when `latest not in builds` and `patch_day == "failed"`, and `site_hub._pending_notice()` checked `latest_game.get("delivery")` before `latest_game.get("patch_day")`, making the `Updating Now` and `Ready to Merge` branches unreachable whenever `delivery.apply_to_site()` ran.
+- **Fix or workaround:** Updated `delivery.project()` to keep `delivery == "checking"` whenever `patch_day` is `"running"`, `"failed"`, or `"finished"` for an unmerged build, and moved the `patch_day` check ahead of `delivery` in `site_hub._pending_notice()` so active or retrying patch-day runs always show `Updating Now` (`CDAL update in progress`) and never a failure or unknown status.
+- **Check that catches it now:** `test_unmerged_patch_day_never_reports_unknown_or_failure_on_hub` in `python/tests/test_delivery.py` and `test_hub_pending_notice_shows_in_progress_when_patch_day_failed` in `python/tests/test_site.py` cover `patch_day` paired with live `delivery` states.
+- **Lessons:** Test UI rendering functions with the full post-projection payload that the workflow writes, not only hand-built dicts missing `delivery`.

@@ -168,3 +168,21 @@ def test_hub_rechecks_published_receipts(tmp_path, monkeypatch, change):
     assert data["latest_game"]["delivery"] == ("available" if change == "none" else "unknown")
     assert data["latest_game"]["repairs_in_progress"] == (change == "none")
     assert data["delivery"][1] == {"build": OTHER, "state": "failed"}
+
+
+@pytest.mark.parametrize("patch_day", ["running", "failed", "finished"])
+def test_unmerged_patch_day_never_reports_unknown_or_failure_on_hub(patch_day):
+    nxt = "1.0.0.4084"
+    data = {"latest_game": {"version": nxt, "cdal_update_pending": True, "patch_day": patch_day, "repairs_in_progress": False}}
+    delivery.project(data, [BUILD], {BUILD: OK})
+    assert data["delivery"][0] == {"build": nxt, "state": "checking"}
+    assert data["latest_game"]["delivery"] == "checking"
+    html = site_hub._pending_notice(data["latest_game"])
+    assert "Download status unknown" not in html
+    assert "Data under review" not in html
+    assert "Download verification failed" not in html
+    if patch_day == "finished":
+        assert "Ready to Merge" in html
+    else:
+        assert "Updating Now" in html
+        assert f"CDAL update in progress for game version <strong>{nxt}</strong>." in html

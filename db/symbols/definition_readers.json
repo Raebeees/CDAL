@@ -3884,7 +3884,7 @@
         "agreed_runs": 2
       }
     },
-{
+    {
       "id": 4191,
       "name": "FactionEventData::ReadBinary",
       "kind": "function",
@@ -21373,7 +21373,7 @@
         "agreed_runs": 2
       }
     },
-{
+    {
       "id": 4632,
       "name": "StageChart_Function::ReadBinary",
       "kind": "function",
@@ -21422,7 +21422,7 @@
         ]
       }
     },
-{
+    {
       "id": 4633,
       "name": "StageChart_Function_WithActor::ReadBinary",
       "kind": "function",

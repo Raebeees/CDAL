@@ -1057,25 +1057,26 @@ def _pending_notice(latest_game: dict | None, patch: dict | None = None) -> str:
     if not latest_game or not latest_game.get("cdal_update_pending"):
         return _background_notice(latest_game, patch)
     ver = escape(latest_game.get("version") or "")
+    pd = latest_game.get("patch_day")
+    if pd in ("running", "failed"):
+        cls = "notice warn"
+        badge = '<span class="badge warn">Updating Now</span>'
+        msg = f"CDAL update in progress for game version <strong>{ver}</strong>."
+        return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
+    if pd == "finished":
+        cls = "notice warn"
+        badge = '<span class="badge warn">Ready to Merge</span>'
+        msg = f"CDAL update for game version <strong>{ver}</strong> completed checks and is awaiting merge."
+        return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
     delivery = latest_game.get("delivery")
     if delivery in ("unknown", "publishing", "failed", "checking"):
         message = {"unknown": "Download status unknown", "failed": "Download verification failed",
                    "publishing": "Checking both downloads", "checking": "Data under review"}[delivery]
         return (f'\n  <div class="notice warn" id="pending-update"><div>Game version <strong>{ver}</strong>. '
                 f'{message}. Try Update CDAL.cmd again later.</div></div>')
-    pd = latest_game.get("patch_day")
-    if pd in ("running", "failed"):
-        cls = "notice warn"
-        badge = '<span class="badge warn">Updating Now</span>'
-        msg = f"CDAL update in progress for game version <strong>{ver}</strong>."
-    elif pd == "finished":
-        cls = "notice warn"
-        badge = '<span class="badge warn">Ready to Merge</span>'
-        msg = f"CDAL update for game version <strong>{ver}</strong> completed checks and is awaiting merge."
-    else:
-        cls = "notice warn"
-        badge = '<span class="badge warn">Update Pending</span>'
-        msg = f"Newer game version detected: <strong>{ver}</strong>. CDAL data update pending."
+    cls = "notice warn"
+    badge = '<span class="badge warn">Update Pending</span>'
+    msg = f"Newer game version detected: <strong>{ver}</strong>. CDAL data update pending."
     return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
 
 

@@ -165,13 +165,23 @@ def test_patch_day_names_the_game_version_before_its_pull_request(site_db):
 
 
 def test_hub_pending_notice_shows_in_progress_when_patch_day_failed():
-    html = site_hub._pending_notice({"version": "1.0.0.3840", "cdal_update_pending": True, "patch_day": "failed"})
-    assert "CDAL update in progress for game version <strong>1.0.0.3840</strong>." in html
-    assert "Updating Now" in html
-    assert "notice warn" in html
-    assert "stopped with an error" not in html
-    assert "manual review" not in html
-    assert "Update Failed" not in html
+    for delivery_state in (None, "checking", "unknown", "failed"):
+        game = {"version": "1.0.0.3840", "cdal_update_pending": True, "patch_day": "failed"}
+        if delivery_state is not None:
+            game["delivery"] = delivery_state
+        html = site_hub._pending_notice(game)
+        assert "CDAL update in progress for game version <strong>1.0.0.3840</strong>." in html
+        assert "Updating Now" in html
+        assert "notice warn" in html
+        assert "stopped with an error" not in html
+        assert "manual review" not in html
+        assert "Update Failed" not in html
+        assert "Download status unknown" not in html
+        assert "Download verification failed" not in html
+        assert "Data under review" not in html
+    running = site_hub._pending_notice({"version": "1.0.0.3840", "cdal_update_pending": True,
+                                        "patch_day": "running", "delivery": "checking"})
+    assert "Updating Now" in running and "Data under review" not in running
 
 
 def test_latest_game_version_cli_validates_before_writing(site_db, tmp_path, capsys):
