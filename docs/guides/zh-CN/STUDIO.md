@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 2149bc5c -->
+<!-- translated from STUDIO.md @ bf9b7803 -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -182,7 +182,7 @@ Studio 把这些发现分组为**功能**。它会把每个 hook 调用与提供
 - 没有残留任何游戏地址、RVA 或字节特征码。
 - 每个游戏 hook 和补丁都通过 `cdal::hooks`（Win32 和 DirectX hook 可以保留），构建中也没有残留 MinHook、SafetyHook 或 Detours。
 - 构建定义了 `CDAL_SHARED`，链接了 `cdal.lib`，并且不附带 `cdal.dll`。
-- 没有留下未移植的其他程序，也没有留下对游戏文件哈希或版本的检查。
+- 没有留下未移植的其他程序（已验证的非 PE `.rc` 数据资源以及 Windows/图形 DLL 加载不计入），也没有留下对游戏文件哈希或版本的检查。
 
 “检查”顶部会显示 **已完全移植** 或 **部分移植**，列出剩余事项（附带 **申请** 的待定 ID、未移植程序、地址包工作、已禁用功能）以及来自 `cdal-port-handover.md` 的非阻塞代理说明。红色行优先于“已完全移植”的交接结论。
 

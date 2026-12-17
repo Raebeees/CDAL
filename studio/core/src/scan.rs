@@ -13,7 +13,8 @@
 //! (`#ifndef KC_CDAL`, the `#else` of `#ifdef USE_CDAL`) don't count, and a file that is an exact copy of another
 //! is read once. Both are listed in the report.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -39,6 +40,9 @@ pub const MIN_PE_TIMESTAMP: u32 = 0x1000_0000;
 /// Files the C preprocessor (or C#'s) reads: their #if blocks decide what a CDAL build compiles.
 pub const PREPROCESSED_EXTS: &[&str] = &[
     ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm", ".tpp", ".cs",
+];
+const CPP_EXTS: &[&str] = &[
+    ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".inc", ".ixx", ".cppm", ".tpp",
 ];
 /// A quoted string of fewer bytes is not read as a pattern.
 pub const MIN_BYTES: usize = 4;
@@ -115,10 +119,28 @@ const SYSTEM_DLLS: &[&str] = &[
     "setupapi", "hid", "dwmapi", "uxtheme", "imm32", "opengl32", "vulkan-1", "d3d9", "d3d10", "d3d10_1", "d3d11", "d3d11on12",
     "d3d12", "dxgi", "dxcore", "d3dcompiler_43", "d3dcompiler_46", "d3dcompiler_47", "d2d1", "dwrite", "dcomp",
     "windowscodecs", "dinput8", "xinput1_3", "xinput1_4", "xinput9_1_0", "xaudio2_9", "xaudio2_8", "xaudio2_7", "nvapi64",
-    "amd_ags_x64", "steam_api64", "msvcrt", "ucrtbase", "vcruntime140", "vcruntime140_1", "msvcp140", "msvcp140_1",
+    "amd_ags_x64", "sl.interposer", "steam_api64", "msvcrt", "ucrtbase", "vcruntime140", "vcruntime140_1", "msvcp140", "msvcp140_1",
     "concrt140", "dsound", "avrt", "mmdevapi", "mf", "mfcore", "mfplat", "mfreadwrite", "evr", "dxva2", "propsys",
     "secur32", "iphlpapi", "powrprof", "shcore", "rpcrt4", "wintrust", "msimg32", "cdal", "bsx",
 ];
+const EXEC_EXTS: &[&str] = &[".asi", ".dll", ".exe", ".sys", ".ocx", ".scr", ".com", ".cpl", ".drv"];
+const ARCHIVE_OR_PE_MAGICS: &[&[u8]] = &[
+    b"MZ",
+    b"PK\x03\x04",
+    b"PK\x05\x06",
+    b"7z\xbc\xaf\x27\x1c",
+    b"Rar!\x1a\x07",
+    b"MSCF",
+    b"\x1f\x8b",
+    b"\x28\xb5\x2f\xfd",
+    b"\xfd7zXZ\x00",
+];
+const FUNC_KEYWORDS: &[&str] = &[
+    "if", "else", "for", "while", "switch", "catch", "do", "try", "__try", "__except", "__finally",
+    "sizeof", "decltype", "alignas", "static_assert", "namespace", "class", "struct", "enum", "union",
+    "return", "extern", "template", "typename", "operator",
+];
+const CALL_PREV_KEYWORDS: &[&str] = &["return", "else", "co_return", "await", "co_await"];
 const ASSET_EXTS: &[&str] = &[
     ".mp4", ".webm", ".mkv", ".avi", ".mov", ".wmv", ".bik", ".bk2", ".m4v",
     ".wav", ".mp3", ".ogg", ".flac", ".wem", ".bnk", ".aac", ".m4a", ".opus",
@@ -153,10 +175,31 @@ struct Res {
     note: Regex,
     load: Regex,
     load_ident: Regex,
+    append_str_tail: Regex,
     mh_create: Regex,
+    vp_call: Regex,
     direct_gpa_literal: Regex,
     direct_gpa_var: Regex,
     mh_target_var: Regex,
+    dx_iface_decl: Regex,
+    dx_iface_type: Regex,
+    ns_header: Regex,
+    lambda_header: Regex,
+    func_name: Regex,
+    ident_exact: Regex,
+    cpp_cast_prefix: Regex,
+    c_cast_prefix: Regex,
+    param_arr_tail: Regex,
+    param_ident_tail: Regex,
+    ret_arrow_tail: Regex,
+    func_qual_tail: Regex,
+    using_typedef: Regex,
+    prev_ident_tail: Regex,
+    vt_index_exact: Regex,
+    assign_simple: Regex,
+    direct_mod_lit: Regex,
+    direct_mod_var: Regex,
+    vp_base_var: Regex,
     init_token: Regex,
     single_str_init: Regex,
     embed_res: Regex,
@@ -206,7 +249,9 @@ fn res() -> &'static Res {
         note: Regex::new(r"^\s*(//|/\*|\*(?:\s|/|$)|;|--)").unwrap(),
         load: Regex::new(r#"\bLoadLibrary(?:Ex)?[AW]?\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:(?:L|u8|u)?["']([^"']*)["'])?"#).unwrap(),
         load_ident: Regex::new(r"^\bLoadLibrary(?:Ex)?[AW]?\s*\(\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?\s*(?:,|\))").unwrap(),
+        append_str_tail: Regex::new(r#"^(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']\s*\)?$"#).unwrap(),
         mh_create: Regex::new(r"\bMH_CreateHook(?:Ex)?\s*\(").unwrap(),
+        vp_call: Regex::new(r"\bVirtualProtect\s*\(").unwrap(),
         direct_gpa_literal: Regex::new(
             r#"^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*GetProcAddress\s*\(\s*(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"#,
         )
@@ -219,6 +264,31 @@ fn res() -> &'static Res {
             r"^\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*([A-Za-z_]\w*)\s*(?:,|\))",
         )
         .unwrap(),
+        dx_iface_decl: Regex::new(r"\b(?:IDXGI\w*|ID3D(?:9|10|11|12)\w*|IDirect3D\w*)\s*\*+\s*(?:const\s+)?([A-Za-z_]\w*)\b").unwrap(),
+        dx_iface_type: Regex::new(r"\b(?:IDXGI\w*|ID3D(?:9|10|11|12)\w*|IDirect3D\w*)\b").unwrap(),
+        ns_header: Regex::new(r"(?:^|\s)namespace\s+([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)$").unwrap(),
+        lambda_header: Regex::new(r"\b([A-Za-z_]\w*)\s*=\s*\[[^\]]*\]\s*\(([^)]*)\)\s*(?:mutable\s*)?(?:->[^\{]*)?$").unwrap(),
+        func_name: Regex::new(r"([A-Za-z_]\w*(?:::[A-Za-z_]\w*)?)\s*$").unwrap(),
+        ident_exact: Regex::new(r"^[A-Za-z_]\w*$").unwrap(),
+        cpp_cast_prefix: Regex::new(r"^(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(").unwrap(),
+        c_cast_prefix: Regex::new(r"^\(\s*[A-Za-z_][\w\s:*&<>]*\)\s*").unwrap(),
+        param_arr_tail: Regex::new(r"\[[^\]]*\]\s*$").unwrap(),
+        param_ident_tail: Regex::new(r"([A-Za-z_]\w*)\s*$").unwrap(),
+        ret_arrow_tail: Regex::new(r"\s*->\s*[^\{]+$").unwrap(),
+        func_qual_tail: Regex::new(r"(?:\s+(?:const|noexcept(?:\([^)]*\))?|override|final|volatile|&|&&))+\s*$").unwrap(),
+        using_typedef: Regex::new(r"^\s*(?:using|typedef)\b").unwrap(),
+        prev_ident_tail: Regex::new(r"([A-Za-z_]\w*)$").unwrap(),
+        vt_index_exact: Regex::new(r"^([A-Za-z_]\w*)\s*\[[^\]]+\]$").unwrap(),
+        assign_simple: Regex::new(r"\b([A-Za-z_]\w*)\s*=([^;]+)").unwrap(),
+        direct_mod_lit: Regex::new(
+            r#"^(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"#,
+        )
+        .unwrap(),
+        direct_mod_var: Regex::new(
+            r"^(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?\s*(?:,|\))",
+        )
+        .unwrap(),
+        vp_base_var: Regex::new(r"^([A-Za-z_]\w*)(?:\s*\[[^\]]+\]|\s*\+\s*[^,;)]+)?$").unwrap(),
         init_token: Regex::new(r"\b(?:TEXT|_T|L|u8|u)\b|[(),\s]+").unwrap(),
         single_str_init: Regex::new(
             r#"(?m)^(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']*)["']\s*\)?\s*(?:;|,|$)"#,
@@ -674,6 +744,7 @@ struct FileResult {
     game_check: bool,
     binaries: Vec<BinaryHit>,
     left_out: Vec<LeftOut>,
+    cpp_kept: Option<String>,
 }
 
 fn match_pattern(cat: &Catalog, prep: &Prepared, pat: &Pat) -> Vec<Match> {
@@ -777,6 +848,12 @@ fn is_system_dll_proc_hook(r: &Res, lines: &[&str], idx: usize) -> bool {
         regex::escape(&mod_var)
     );
     let mod_assign_re = Regex::new(&pat).unwrap();
+    let pat_var = format!(
+        r"\b{}\s*=\s*[^=;]*\b(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?\s*(?:,|\))",
+        regex::escape(&mod_var)
+    );
+    let mod_assign_var_re = Regex::new(&pat_var).unwrap();
+    let mut code_text: Option<String> = None;
     for k in (gpa_idx.saturating_sub(15)..=gpa_idx).rev() {
         if comment_line(r, lines[k]) {
             continue;
@@ -784,8 +861,1033 @@ fn is_system_dll_proc_hook(r: &Res, lines: &[&str], idx: usize) -> bool {
         if let Some(mm) = mod_assign_re.captures(lines[k]) {
             return system_dll(&mm[1]);
         }
+        if let Some(mv) = mod_assign_var_re.captures(lines[k]) {
+            let ct = code_text.get_or_insert_with(|| {
+                lines.iter().copied().filter(|l| !comment_line(r, l)).collect::<Vec<_>>().join("\n")
+            });
+            if load_var_is_system_dlls(r, &mv[1], ct) {
+                return true;
+            }
+        }
     }
     false
+}
+
+fn rc_line_is_non_pe_asset(r: &Res, line: &str, rc_dir: Option<&Path>, scan_root: Option<&Path>) -> bool {
+    let (Some(rc_dir), Some(scan_root)) = (rc_dir, scan_root) else {
+        return false;
+    };
+    let Ok(root_canon) = std::fs::canonicalize(scan_root) else {
+        return false;
+    };
+    let mut has_asset = false;
+    for c in r.quoted_str.captures_iter(line) {
+        let rref = &c[1];
+        let low = rref.to_lowercase();
+        if EXEC_EXTS.iter().any(|ext| low.ends_with(ext)) {
+            return false;
+        }
+        if ASSET_EXTS.iter().any(|ext| low.ends_with(ext)) {
+            has_asset = true;
+            continue;
+        }
+        let cand = rc_dir.join(rref.replace('\\', "/"));
+        let Ok(cand_canon) = std::fs::canonicalize(&cand) else {
+            return false;
+        };
+        if !cand_canon.starts_with(&root_canon) || !cand_canon.is_file() {
+            return false;
+        }
+        let Ok(mut f) = std::fs::File::open(&cand_canon) else {
+            return false;
+        };
+        let mut buf = [0u8; 8];
+        let Ok(n) = f.read(&mut buf) else {
+            return false;
+        };
+        if n < 2 || ARCHIVE_OR_PE_MAGICS.iter().any(|m| buf[..n].starts_with(m)) {
+            return false;
+        }
+        has_asset = true;
+    }
+    has_asset
+}
+
+fn split_top_level_args(text: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut cur = String::new();
+    let (mut depth_p, mut depth_b, mut depth_c) = (0usize, 0usize, 0usize);
+    let mut quote: Option<char> = None;
+    let mut esc = false;
+    for ch in text.chars() {
+        if let Some(q) = quote {
+            cur.push(ch);
+            if esc {
+                esc = false;
+            } else if ch == '\\' {
+                esc = true;
+            } else if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => {
+                quote = Some(ch);
+                cur.push(ch);
+            }
+            '(' => {
+                depth_p += 1;
+                cur.push(ch);
+            }
+            ')' => {
+                depth_p = depth_p.saturating_sub(1);
+                cur.push(ch);
+            }
+            '[' => {
+                depth_b += 1;
+                cur.push(ch);
+            }
+            ']' => {
+                depth_b = depth_b.saturating_sub(1);
+                cur.push(ch);
+            }
+            '{' => {
+                depth_c += 1;
+                cur.push(ch);
+            }
+            '}' => {
+                depth_c = depth_c.saturating_sub(1);
+                cur.push(ch);
+            }
+            ',' if depth_p == 0 && depth_b == 0 && depth_c == 0 => {
+                args.push(cur.trim().to_string());
+                cur.clear();
+            }
+            _ => cur.push(ch),
+        }
+    }
+    let tail = cur.trim();
+    if !tail.is_empty() || !args.is_empty() {
+        args.push(tail.to_string());
+    }
+    args
+}
+
+fn extract_paren_args(line: &str, open_idx: usize) -> Option<Vec<String>> {
+    let mut depth = 0usize;
+    let mut quote: Option<char> = None;
+    let mut esc = false;
+    for (rel_i, ch) in line[open_idx..].char_indices() {
+        let i = open_idx + rel_i;
+        if let Some(q) = quote {
+            if esc {
+                esc = false;
+            } else if ch == '\\' {
+                esc = true;
+            } else if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        match ch {
+            '"' | '\'' => quote = Some(ch),
+            '(' => depth += 1,
+            ')' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return Some(split_top_level_args(&line[open_idx + 1..i]));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn load_sysdir_buf_is_system_dll(r: &Res, ident: &str, code: &[(usize, &str)], code_idx: usize, load_col: usize) -> bool {
+    let esc = regex::escape(ident);
+    let sysdir_re = Regex::new(&format!(r"\bGetSystem(?:Wow64)?Directory[AW]?\s*\(\s*{esc}\b")).unwrap();
+    let overwrite_re = Regex::new(&format!(
+        r"\b(?:wcscpy_s|wcscpy|strcpy_s|strcpy|lstrcpy[AW]?|memcpy|memmove|swprintf_s|swprintf|_snwprintf|snprintf|sprintf_s|sprintf|StringCchCopy[AW]?|StringCbCopy[AW]?|StringCchPrintf[AW]?)\s*\(\s*{esc}\b"
+    ))
+    .unwrap();
+    let append_re = Regex::new(&format!(
+        r"\b(?:wcscat_s|wcscat|strcat_s|strcat|lstrcat[AW]?|PathAppend[AW]?|PathCchAppend(?:Ex)?|StringCchCat[AW]?|StringCbCat[AW]?)\s*\(\s*{esc}\s*,"
+    ))
+    .unwrap();
+    let mut window = vec![&code[code_idx].1[..load_col]];
+    let lo = code_idx.saturating_sub(12);
+    for j in (lo..code_idx).rev() {
+        let line = code[j].1;
+        if line.starts_with('}') {
+            break;
+        }
+        window.push(line);
+    }
+    window.reverse();
+    if !window.iter().any(|l| sysdir_re.is_match(l)) {
+        return false;
+    }
+    if window.iter().any(|l| overwrite_re.is_match(l)) {
+        return false;
+    }
+    let mut appends = 0usize;
+    for l in &window {
+        for am in append_re.find_iter(l) {
+            let Some(rel_open) = l[am.start()..].find('(') else {
+                return false;
+            };
+            let open_idx = am.start() + rel_open;
+            let Some(args) = extract_paren_args(l, open_idx) else {
+                return false;
+            };
+            if args.len() < 2 {
+                return false;
+            }
+            let Some(sm) = r.append_str_tail.captures(args.last().unwrap().trim()) else {
+                return false;
+            };
+            if !system_dll(&sm[1]) {
+                return false;
+            }
+            appends += 1;
+        }
+    }
+    appends >= 1
+}
+
+#[derive(Debug, Clone)]
+struct FuncInfo {
+    file_idx: usize,
+    name: String,
+    qualified: String,
+    owner_func: Option<usize>,
+    params: Vec<(String, String)>,
+    start_line: usize,
+    end_line: usize,
+}
+
+fn blank_comments_and_strings(lines: &[&str]) -> Vec<String> {
+    let mut out = Vec::with_capacity(lines.len());
+    let mut in_block = false;
+    for line in lines {
+        let mut bytes = line.as_bytes().to_vec();
+        let n = bytes.len();
+        let mut i = 0usize;
+        let mut quote: Option<u8> = None;
+        let mut esc = false;
+        while i < n {
+            if in_block {
+                if bytes[i] == b'*' && i + 1 < n && bytes[i + 1] == b'/' {
+                    bytes[i] = b' ';
+                    bytes[i + 1] = b' ';
+                    in_block = false;
+                    i += 2;
+                } else {
+                    bytes[i] = b' ';
+                    i += 1;
+                }
+                continue;
+            }
+            if let Some(q) = quote {
+                let b = bytes[i];
+                bytes[i] = b' ';
+                if esc {
+                    esc = false;
+                } else if b == b'\\' {
+                    esc = true;
+                } else if b == q {
+                    quote = None;
+                }
+                i += 1;
+                continue;
+            }
+            if bytes[i] == b'/' && i + 1 < n && bytes[i + 1] == b'/' {
+                for b in &mut bytes[i..n] {
+                    *b = b' ';
+                }
+                break;
+            }
+            if bytes[i] == b'/' && i + 1 < n && bytes[i + 1] == b'*' {
+                bytes[i] = b' ';
+                bytes[i + 1] = b' ';
+                in_block = true;
+                i += 2;
+                continue;
+            }
+            if bytes[i] == b'"' || bytes[i] == b'\'' {
+                quote = Some(bytes[i]);
+                bytes[i] = b' ';
+                i += 1;
+                continue;
+            }
+            i += 1;
+        }
+        out.push(String::from_utf8(bytes).unwrap());
+    }
+    out
+}
+
+fn parse_params(r: &Res, param_str: &str) -> Vec<(String, String)> {
+    let s = param_str.trim();
+    if s.is_empty() || s == "void" {
+        return vec![];
+    }
+    let mut out = Vec::new();
+    for part in split_top_level_args(s) {
+        let p = part.split('=').next().unwrap_or("").trim();
+        if p.is_empty() || p == "..." {
+            continue;
+        }
+        let p_no_arr = r.param_arr_tail.replace(p, "");
+        let p_no_arr = p_no_arr.trim();
+        if let Some(m) = r.param_ident_tail.captures(p_no_arr) {
+            let whole = m.get(0).unwrap();
+            out.push((p_no_arr[..whole.start()].trim().to_string(), m[1].to_string()));
+        } else {
+            out.push((p.to_string(), String::new()));
+        }
+    }
+    out
+}
+
+fn header_before_brace(masked: &[String], line_idx: usize, col: usize) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    let lo = line_idx.saturating_sub(4);
+    for j in (lo..=line_idx).rev() {
+        let seg = if j == line_idx { &masked[j][..col] } else { masked[j].as_str() };
+        if seg.trim_start().starts_with('#') {
+            break;
+        }
+        let cut = [seg.rfind(';'), seg.rfind('{'), seg.rfind('}')].into_iter().flatten().max();
+        if let Some(c) = cut {
+            parts.push(&seg[c + 1..]);
+            break;
+        }
+        parts.push(seg);
+    }
+    parts.reverse();
+    parts.into_iter().map(str::trim).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+fn parse_func_header(r: &Res, header: &str) -> Option<(String, Vec<(String, String)>)> {
+    let h = r.ret_arrow_tail.replace(header, "");
+    let h = r.func_qual_tail.replace(h.trim(), "");
+    let h = h.trim();
+    if !h.ends_with(')') {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut open_idx = None;
+    for (i, ch) in h.char_indices().rev() {
+        if ch == ')' {
+            depth += 1;
+        } else if ch == '(' {
+            depth = depth.saturating_sub(1);
+            if depth == 0 {
+                open_idx = Some(i);
+                break;
+            }
+        }
+    }
+    let open_idx = open_idx.filter(|&i| i > 0)?;
+    let before = h[..open_idx].trim();
+    if before.contains('=') {
+        return None;
+    }
+    let nm = r.func_name.captures(before)?;
+    let whole = nm.get(0).unwrap();
+    let raw_name = nm[1].to_string();
+    let short = raw_name.rsplit("::").next().unwrap_or(&raw_name);
+    if FUNC_KEYWORDS.contains(&short) {
+        return None;
+    }
+    let prefix = before[..whole.start()].trim();
+    if prefix.is_empty() || prefix.ends_with(':') || prefix.ends_with('(') || prefix.ends_with(',') {
+        return None;
+    }
+    Some((raw_name, parse_params(r, &h[open_idx + 1..h.len() - 1])))
+}
+
+fn extract_functions(r: &Res, file_idx: usize, masked: &[String]) -> Vec<FuncInfo> {
+    let mut funcs: Vec<FuncInfo> = Vec::new();
+    let mut depth = 0usize;
+    let mut ns_stack: Vec<(usize, String)> = Vec::new();
+    let mut func_stack: Vec<(usize, usize)> = Vec::new();
+    for (li, line) in masked.iter().enumerate() {
+        for (col, b) in line.bytes().enumerate() {
+            if b == b'{' {
+                let header = header_before_brace(masked, li, col);
+                if let Some(ns_m) = r.ns_header.captures(&header) {
+                    ns_stack.push((depth, ns_m[1].to_string()));
+                } else if let Some(&(_, owner)) = func_stack.last() {
+                    if let Some(lm) = r.lambda_header.captures(&header) {
+                        let idx = funcs.len();
+                        funcs.push(FuncInfo {
+                            file_idx,
+                            name: lm[1].to_string(),
+                            qualified: String::new(),
+                            owner_func: Some(owner),
+                            params: parse_params(r, &lm[2]),
+                            start_line: li,
+                            end_line: li,
+                        });
+                        func_stack.push((depth, idx));
+                    }
+                } else if let Some((raw_name, params)) = parse_func_header(r, &header) {
+                    let short = raw_name.rsplit("::").next().unwrap_or(&raw_name).to_string();
+                    let qualified = if raw_name.contains("::") || ns_stack.is_empty() {
+                        raw_name
+                    } else {
+                        let ns = ns_stack.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join("::");
+                        format!("{ns}::{raw_name}")
+                    };
+                    let idx = funcs.len();
+                    funcs.push(FuncInfo {
+                        file_idx,
+                        name: short,
+                        qualified,
+                        owner_func: None,
+                        params,
+                        start_line: li,
+                        end_line: li,
+                    });
+                    func_stack.push((depth, idx));
+                }
+                depth += 1;
+            } else if b == b'}' {
+                depth = depth.saturating_sub(1);
+                if ns_stack.last().is_some_and(|(d, _)| *d == depth) {
+                    ns_stack.pop();
+                }
+                if func_stack.last().is_some_and(|(d, _)| *d == depth) {
+                    let (_, f_idx) = func_stack.pop().unwrap();
+                    funcs[f_idx].end_line = li;
+                }
+            }
+        }
+    }
+    funcs
+}
+
+fn extract_multiline_call_args(lines: &[&str], masked: &[String], line_idx: usize, open_col: usize) -> Option<Vec<String>> {
+    let mut depth = 0usize;
+    let mut raw = String::new();
+    let end_j = (line_idx + 7).min(lines.len());
+    for j in line_idx..end_j {
+        let mbytes = masked[j].as_bytes();
+        let rline = lines[j];
+        let start = if j == line_idx { open_col } else { 0 };
+        let mut chunk_start: Option<usize> = if depth >= 1 { Some(0) } else { None };
+        for (col, &b) in mbytes.iter().enumerate().skip(start) {
+            if b == b'(' {
+                depth += 1;
+                if depth == 1 {
+                    chunk_start = Some(col + 1);
+                }
+            } else if b == b')' {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    if let Some(cs) = chunk_start {
+                        raw.push_str(&rline[cs..col]);
+                    }
+                    return Some(split_top_level_args(&raw));
+                }
+            }
+        }
+        if depth >= 1 {
+            if let Some(cs) = chunk_start {
+                raw.push_str(&rline[cs..]);
+            }
+            raw.push(' ');
+        }
+    }
+    None
+}
+
+fn unwrap_expr(r: &Res, expr: &str) -> String {
+    let mut s = expr.trim().to_string();
+    for _ in 0..8 {
+        let prev = s.clone();
+        if s.starts_with('(') && s.ends_with(')') {
+            let mut depth = 0usize;
+            let mut balanced = true;
+            for (i, ch) in s.char_indices() {
+                if ch == '(' {
+                    depth += 1;
+                } else if ch == ')' {
+                    depth = depth.saturating_sub(1);
+                    if depth == 0 && i + ch.len_utf8() < s.len() {
+                        balanced = false;
+                        break;
+                    }
+                }
+            }
+            if balanced {
+                s = s[1..s.len() - 1].trim().to_string();
+            }
+        }
+        if let Some(cm) = r.cpp_cast_prefix.find(&s) {
+            if s.ends_with(')') {
+                let mut depth = 0usize;
+                let mut close_pos = None;
+                let open_at = cm.end() - 1;
+                for (rel_i, ch) in s[open_at..].char_indices() {
+                    if ch == '(' {
+                        depth += 1;
+                    } else if ch == ')' {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            close_pos = Some(open_at + rel_i);
+                            break;
+                        }
+                    }
+                }
+                if close_pos == Some(s.len() - 1) {
+                    s = s[cm.end()..s.len() - 1].trim().to_string();
+                }
+            }
+        }
+        if let Some(c_m) = r.c_cast_prefix.find(&s) {
+            s = s[c_m.end()..].trim().to_string();
+        }
+        let mut q_pos: Option<usize> = None;
+        let mut c_pos: Option<usize> = None;
+        let (mut dp, mut db) = (0usize, 0usize);
+        let bytes = s.as_bytes();
+        for (i, &b) in bytes.iter().enumerate() {
+            match b {
+                b'(' => dp += 1,
+                b')' => dp = dp.saturating_sub(1),
+                b'[' => db += 1,
+                b']' => db = db.saturating_sub(1),
+                b'?' if dp == 0 && db == 0 && q_pos.is_none() => q_pos = Some(i),
+                b':' if dp == 0
+                    && db == 0
+                    && q_pos.is_some()
+                    && bytes.get(i + 1) != Some(&b':')
+                    && i.checked_sub(1).and_then(|p| bytes.get(p)) != Some(&b':') =>
+                {
+                    c_pos = Some(i);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        if let (Some(qp), Some(cp)) = (q_pos, c_pos) {
+            let lhs = s[qp + 1..cp].trim();
+            let rhs = s[cp + 1..].trim();
+            if matches!(rhs, "nullptr" | "NULL" | "0") {
+                s = lhs.to_string();
+            } else if matches!(lhs, "nullptr" | "NULL" | "0") {
+                s = rhs.to_string();
+            }
+        }
+        if s == prev {
+            break;
+        }
+    }
+    s
+}
+
+fn dx_vtable_info(r: &Res, func: &FuncInfo, lines: &[&str]) -> (BTreeSet<String>, HashSet<String>, HashSet<String>) {
+    let mut dx_ifaces: BTreeSet<String> = BTreeSet::new();
+    for (ptype, pname) in &func.params {
+        if !pname.is_empty() && r.dx_iface_type.is_match(ptype) && ptype.contains('*') {
+            dx_ifaces.insert(pname.clone());
+        }
+    }
+    let body = &lines[func.start_line..=func.end_line.min(lines.len().saturating_sub(1))];
+    for l in body {
+        if comment_line(r, l) {
+            continue;
+        }
+        for dm in r.dx_iface_decl.captures_iter(l) {
+            dx_ifaces.insert(dm[1].to_string());
+        }
+    }
+    let mut dx_vtables: HashSet<String> = HashSet::new();
+    let mut dx_slots: HashSet<String> = HashSet::new();
+    if dx_ifaces.is_empty() {
+        return (dx_ifaces, dx_vtables, dx_slots);
+    }
+    let iface_pat = dx_ifaces.iter().map(|x| regex::escape(x)).collect::<Vec<_>>().join("|");
+    let deref_iface_re = Regex::new(&format!(
+        r"^\*\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*\(?({iface_pat})\)?\)*$"
+    ))
+    .unwrap();
+    let direct_slot_re = Regex::new(&format!(
+        r"^\(\s*\*\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*\(?({iface_pat})\)?\)*\s*\)\s*\[[^\]]+\]$"
+    ))
+    .unwrap();
+    for l in body {
+        if comment_line(r, l) {
+            continue;
+        }
+        for am in r.assign_simple.captures_iter(l) {
+            let rhs_raw = &am[2];
+            if rhs_raw.starts_with('=') {
+                continue;
+            }
+            let var = am[1].to_string();
+            let rhs = unwrap_expr(r, rhs_raw);
+            if deref_iface_re.is_match(&rhs) {
+                dx_vtables.insert(var.clone());
+                dx_slots.remove(&var);
+            } else if direct_slot_re.is_match(&rhs) {
+                dx_slots.insert(var.clone());
+                dx_vtables.remove(&var);
+            } else if let Some(vt_m) = r.vt_index_exact.captures(&rhs) {
+                if dx_vtables.contains(&vt_m[1]) {
+                    dx_slots.insert(var);
+                } else {
+                    dx_vtables.remove(&var);
+                    dx_slots.remove(&var);
+                }
+            } else {
+                dx_vtables.remove(&var);
+                dx_slots.remove(&var);
+            }
+        }
+    }
+    (dx_ifaces, dx_vtables, dx_slots)
+}
+
+fn expr_is_dx_vtable_slot(
+    r: &Res,
+    expr: &str,
+    dx_ifaces: &BTreeSet<String>,
+    dx_vtables: &HashSet<String>,
+    dx_slots: &HashSet<String>,
+) -> bool {
+    let u = unwrap_expr(r, expr);
+    if dx_slots.contains(&u) {
+        return true;
+    }
+    if let Some(vt_m) = r.vt_index_exact.captures(&u) {
+        if dx_vtables.contains(&vt_m[1]) {
+            return true;
+        }
+    }
+    if !dx_ifaces.is_empty() {
+        let iface_pat = dx_ifaces.iter().map(|x| regex::escape(x)).collect::<Vec<_>>().join("|");
+        let direct_slot_re = Regex::new(&format!(
+            r"^\(\s*\*\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*\(?({iface_pat})\)?\)*\s*\)\s*\[[^\]]+\]$"
+        ))
+        .unwrap();
+        if direct_slot_re.is_match(&u) {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_call_preceding_ok(r: &Res, masked_line: &str, match_start: usize) -> bool {
+    let before = masked_line[..match_start].trim_end();
+    if before.is_empty() {
+        return true;
+    }
+    if before.ends_with('.') || before.ends_with("->") || before.ends_with('*') {
+        return false;
+    }
+    if before.ends_with('&') && !before.ends_with("&&") {
+        return false;
+    }
+    if let Some(m) = r.prev_ident_tail.captures(before) {
+        if !CALL_PREV_KEYWORDS.contains(&&m[1]) {
+            return false;
+        }
+    }
+    true
+}
+
+struct WrapperCtx<'a> {
+    r: &'a Res,
+    files: Vec<Vec<&'a str>>,
+    masked: Vec<Vec<String>>,
+    code_texts: Vec<String>,
+    all_funcs: Vec<FuncInfo>,
+    funcs_by_file: Vec<Vec<usize>>,
+    dx_cache: HashMap<usize, (BTreeSet<String>, HashSet<String>, HashSet<String>)>,
+}
+
+impl<'a> WrapperCtx<'a> {
+    fn get_dx(&mut self, f_idx: usize) -> &(BTreeSet<String>, HashSet<String>, HashSet<String>) {
+        if !self.dx_cache.contains_key(&f_idx) {
+            let fi = self.all_funcs[f_idx].file_idx;
+            let info = dx_vtable_info(self.r, &self.all_funcs[f_idx], &self.files[fi]);
+            self.dx_cache.insert(f_idx, info);
+        }
+        self.dx_cache.get(&f_idx).unwrap()
+    }
+
+    fn enclosing_func(&self, fi: usize, line_idx: usize) -> Option<usize> {
+        let mut best: Option<usize> = None;
+        let mut best_span = usize::MAX;
+        for &f_idx in &self.funcs_by_file[fi] {
+            let fn_info = &self.all_funcs[f_idx];
+            if fn_info.start_line <= line_idx && line_idx <= fn_info.end_line {
+                let span = fn_info.end_line - fn_info.start_line;
+                if span <= best_span {
+                    best = Some(f_idx);
+                    best_span = span;
+                }
+            }
+        }
+        best
+    }
+
+    fn find_call_sites(&self, target_f_idx: usize) -> Vec<(usize, usize, usize, Vec<String>)> {
+        let fn_info = &self.all_funcs[target_f_idx];
+        let esc_name = regex::escape(&fn_info.name);
+        let call_re = Regex::new(&format!(r"(?:([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)::)?\b{esc_name}\s*\(")).unwrap();
+        let mut sites = Vec::new();
+        let ranges: Vec<(usize, usize, usize)> = if let Some(owner_idx) = fn_info.owner_func {
+            let owner = &self.all_funcs[owner_idx];
+            vec![(fn_info.file_idx, owner.start_line, owner.end_line)]
+        } else {
+            self.masked
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| !m.is_empty())
+                .map(|(fi, m)| (fi, 0, m.len() - 1))
+                .collect()
+        };
+        for (fi, lo, hi) in ranges {
+            let mlines = &self.masked[fi];
+            let rlines = &self.files[fi];
+            let hi = hi.min(mlines.len().saturating_sub(1));
+            for li in lo..=hi {
+                if fi == fn_info.file_idx
+                    && fn_info.owner_func.is_some()
+                    && fn_info.start_line <= li
+                    && li <= fn_info.end_line
+                {
+                    continue;
+                }
+                let mline = &mlines[li];
+                if !mline.contains(&fn_info.name) || self.r.using_typedef.is_match(mline) {
+                    continue;
+                }
+                for cm in call_re.captures_iter(mline) {
+                    let whole = cm.get(0).unwrap();
+                    if fi == fn_info.file_idx && li == fn_info.start_line {
+                        continue;
+                    }
+                    if let Some(qp) = cm.get(1) {
+                        if fn_info.owner_func.is_some() {
+                            continue;
+                        }
+                        let want = format!("{}::{}", qp.as_str(), fn_info.name);
+                        if !(fn_info.qualified == want || fn_info.qualified.ends_with(&format!("::{want}"))) {
+                            continue;
+                        }
+                    }
+                    if !is_call_preceding_ok(self.r, mline, whole.start()) {
+                        continue;
+                    }
+                    let Some(rel_open) = mline[whole.start()..].find('(') else {
+                        continue;
+                    };
+                    let Some(args) = extract_multiline_call_args(rlines, mlines, li, whole.start() + rel_open) else {
+                        continue;
+                    };
+                    let Some(caller) = self.enclosing_func(fi, li) else {
+                        return vec![];
+                    };
+                    sites.push((fi, li, caller, args));
+                }
+            }
+        }
+        sites
+    }
+
+    fn param_index(&self, f_idx: usize, ident: &str) -> Option<usize> {
+        self.all_funcs[f_idx].params.iter().position(|(_, pname)| pname == ident)
+    }
+
+    fn is_sys_module(&mut self, expr: &str, f_idx: usize, line_idx: usize, depth: usize) -> bool {
+        let fi = self.all_funcs[f_idx].file_idx;
+        let start_line = self.all_funcs[f_idx].start_line;
+        let u = unwrap_expr(self.r, expr);
+        if let Some(m) = self.r.direct_mod_lit.captures(&u) {
+            return system_dll(&m[1]);
+        }
+        if let Some(m) = self.r.direct_mod_var.captures(&u) {
+            return load_var_is_system_dlls(self.r, &m[1], &self.code_texts[fi]);
+        }
+        if !self.r.ident_exact.is_match(&u) {
+            return false;
+        }
+        let esc = regex::escape(&u);
+        let assign_any = Regex::new(&format!(r"\b{esc}\s*=")).unwrap();
+        let mod_lit = Regex::new(&format!(
+            r#"\b{esc}\s*=\s*[^=;]*\b(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']"#
+        ))
+        .unwrap();
+        let mod_var = Regex::new(&format!(
+            r"\b{esc}\s*=\s*[^=;]*\b(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*([A-Za-z_]\w*)(?:\s*\[[^\]]*\])?\s*(?:,|\))"
+        ))
+        .unwrap();
+        let lo = start_line.max(line_idx.saturating_sub(24));
+        for k in (lo..=line_idx).rev() {
+            let l = self.files[fi][k];
+            if comment_line(self.r, l) {
+                continue;
+            }
+            if let Some(mm) = mod_lit.captures(l) {
+                return system_dll(&mm[1]);
+            }
+            if let Some(mv) = mod_var.captures(l) {
+                return load_var_is_system_dlls(self.r, &mv[1], &self.code_texts[fi]);
+            }
+            if assign_any.find_iter(l).any(|m| l.as_bytes().get(m.end()) != Some(&b'=')) {
+                return false;
+            }
+        }
+        if let Some(p_idx) = self.param_index(f_idx, &u) {
+            if depth < 4 {
+                let sites = self.find_call_sites(f_idx);
+                if sites.is_empty() {
+                    return false;
+                }
+                for (_, c_li, c_func, c_args) in sites {
+                    if p_idx >= c_args.len() {
+                        return false;
+                    }
+                    if c_func == f_idx && unwrap_expr(self.r, &c_args[p_idx]) == u {
+                        continue;
+                    }
+                    if !self.is_sys_module(&c_args[p_idx], c_func, c_li, depth + 1) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+        false
+    }
+
+    fn classify_target(&mut self, expr: &str, f_idx: usize, line_idx: usize, depth: usize) -> Option<&'static str> {
+        let fi = self.all_funcs[f_idx].file_idx;
+        let start_line = self.all_funcs[f_idx].start_line;
+        let u = unwrap_expr(self.r, expr);
+        if let Some(dm) = self.r.direct_gpa_literal.captures(&u) {
+            return system_dll(&dm[1]).then_some("dll");
+        }
+        if let Some(vm) = self.r.direct_gpa_var.captures(&u) {
+            let mv = vm[1].to_string();
+            return self.is_sys_module(&mv, f_idx, line_idx, depth).then_some("dll");
+        }
+        {
+            let r = self.r;
+            let (dx_ifaces, dx_vtables, dx_slots) = self.get_dx(f_idx);
+            if expr_is_dx_vtable_slot(r, &u, dx_ifaces, dx_vtables, dx_slots) {
+                return Some("dx");
+            }
+        }
+        if !self.r.ident_exact.is_match(&u) {
+            return None;
+        }
+        let esc = regex::escape(&u);
+        let assign_any = Regex::new(&format!(r"\b{esc}\s*=")).unwrap();
+        let gpa_assign = Regex::new(&format!(
+            r#"\b{esc}\s*=\s*[^=;]*\bGetProcAddress\s*\(\s*(?:(?:GetModuleHandle(?:Ex)?[AW]?|LoadLibrary(?:Ex)?[AW]?)\s*\(\s*(?:(?:TEXT|_T)\s*\(\s*)?(?:L|u8|u)?["']([^"']+)["']|([A-Za-z_]\w*)\s*,)"#
+        ))
+        .unwrap();
+        let lo = start_line.max(line_idx.saturating_sub(12));
+        for j in (lo..=line_idx).rev() {
+            let l = self.files[fi][j];
+            if comment_line(self.r, l) {
+                continue;
+            }
+            if let Some(am) = gpa_assign.captures(l) {
+                if let Some(dll) = am.get(1) {
+                    return system_dll(dll.as_str()).then_some("dll");
+                }
+                if let Some(mv) = am.get(2) {
+                    let mv = mv.as_str().to_string();
+                    return self.is_sys_module(&mv, f_idx, j, depth).then_some("dll");
+                }
+            }
+            if assign_any.find_iter(l).any(|m| l.as_bytes().get(m.end()) != Some(&b'=')) {
+                return None;
+            }
+        }
+        if let Some(p_idx) = self.param_index(f_idx, &u) {
+            if depth < 4 {
+                let sites = self.find_call_sites(f_idx);
+                if sites.is_empty() {
+                    return None;
+                }
+                let mut saw_dx = false;
+                let mut saw_any = false;
+                for (_, c_li, c_func, c_args) in sites {
+                    if p_idx >= c_args.len() {
+                        return None;
+                    }
+                    if c_func == f_idx && unwrap_expr(self.r, &c_args[p_idx]) == u {
+                        continue;
+                    }
+                    let kind = self.classify_target(&c_args[p_idx], c_func, c_li, depth + 1)?;
+                    saw_any = true;
+                    if kind == "dx" {
+                        saw_dx = true;
+                    }
+                }
+                if saw_any {
+                    return Some(if saw_dx { "dx" } else { "dll" });
+                }
+            }
+        }
+        None
+    }
+
+    fn is_dx_vtable_protect(&mut self, expr: &str, f_idx: usize, _line_idx: usize, depth: usize) -> bool {
+        let mut u = unwrap_expr(self.r, expr);
+        if let Some(rest) = u.strip_prefix('&') {
+            u = rest.trim().to_string();
+        }
+        let base_match = {
+            let r = self.r;
+            let (dx_ifaces, dx_vtables, _) = self.get_dx(f_idx);
+            if !dx_ifaces.is_empty() {
+                let iface_pat = dx_ifaces.iter().map(|x| regex::escape(x)).collect::<Vec<_>>().join("|");
+                let direct_vp_re = Regex::new(&format!(
+                    r"^\(\s*\*\s*(?:(?:reinterpret_cast|static_cast|const_cast)\s*<[^>]*>\s*\(\s*|\([^()]*\)\s*)*\(?({iface_pat})\)?\)*\s*\)\s*(?:\[[^\]]+\]|\+.*)?$"
+                ))
+                .unwrap();
+                if direct_vp_re.is_match(&u) {
+                    return true;
+                }
+            }
+            let Some(bm) = r.vp_base_var.captures(&u) else {
+                return false;
+            };
+            let base_var = bm[1].to_string();
+            if dx_vtables.contains(&base_var) {
+                return true;
+            }
+            base_var
+        };
+        if let Some(p_idx) = self.param_index(f_idx, &base_match) {
+            if depth < 4 {
+                let sites = self.find_call_sites(f_idx);
+                if sites.is_empty() {
+                    return false;
+                }
+                let mut saw_any = false;
+                for (_, c_li, c_func, c_args) in sites {
+                    if p_idx >= c_args.len() {
+                        return false;
+                    }
+                    if c_func == f_idx && unwrap_expr(self.r, &c_args[p_idx]) == base_match {
+                        continue;
+                    }
+                    if !self.is_dx_vtable_protect(&c_args[p_idx], c_func, c_li, depth + 1) {
+                        return false;
+                    }
+                    saw_any = true;
+                }
+                return saw_any;
+            }
+        }
+        false
+    }
+}
+
+fn reclassify_wrapper_hooks(cpp_files: &[(String, String)], hooks: &mut [HookHit]) {
+    if !hooks
+        .iter()
+        .any(|h| h.what == "MinHook function hook" || h.what == "VirtualProtect (usually a byte patch)")
+    {
+        return;
+    }
+    let r = res();
+    let file_index: HashMap<&str, usize> = cpp_files.iter().enumerate().map(|(i, (rel, _))| (rel.as_str(), i)).collect();
+    let files: Vec<Vec<&str>> = cpp_files.iter().map(|(_, s)| text::splitlines(s)).collect();
+    let masked: Vec<Vec<String>> = files.iter().map(|lines| blank_comments_and_strings(lines)).collect();
+    let code_texts: Vec<String> = files
+        .iter()
+        .map(|lines| lines.iter().copied().filter(|l| !comment_line(r, l)).collect::<Vec<_>>().join("\n"))
+        .collect();
+    let mut all_funcs: Vec<FuncInfo> = Vec::new();
+    let mut funcs_by_file: Vec<Vec<usize>> = Vec::with_capacity(files.len());
+    for (fi, mlines) in masked.iter().enumerate() {
+        let mut f_list = extract_functions(r, fi, mlines);
+        let base_idx = all_funcs.len();
+        let mut idxs = Vec::with_capacity(f_list.len());
+        for fn_info in &mut f_list {
+            if let Some(o) = fn_info.owner_func.as_mut() {
+                *o += base_idx;
+            }
+            idxs.push(all_funcs.len());
+            all_funcs.push(fn_info.clone());
+        }
+        funcs_by_file.push(idxs);
+    }
+    let mut ctx = WrapperCtx {
+        r,
+        files,
+        masked,
+        code_texts,
+        all_funcs,
+        funcs_by_file,
+        dx_cache: HashMap::new(),
+    };
+    for h in hooks.iter_mut() {
+        let Some(&fi) = file_index.get(h.file.as_str()) else {
+            continue;
+        };
+        let li = h.line.saturating_sub(1);
+        if li >= ctx.masked[fi].len() {
+            continue;
+        }
+        let Some(f_idx) = ctx.enclosing_func(fi, li) else {
+            continue;
+        };
+        if h.what == "MinHook function hook" {
+            let Some(m) = r.mh_create.find(&ctx.masked[fi][li]) else {
+                continue;
+            };
+            let Some(rel_open) = ctx.masked[fi][li][m.start()..].find('(') else {
+                continue;
+            };
+            let Some(args) = extract_multiline_call_args(&ctx.files[fi], &ctx.masked[fi], li, m.start() + rel_open) else {
+                continue;
+            };
+            if let Some(first) = args.first() {
+                match ctx.classify_target(first, f_idx, li, 0) {
+                    Some("dx") => {
+                        h.what = HOOK_CALLS[7].1.to_string();
+                        h.action = HOOK_CALLS[7].2.to_string();
+                    }
+                    Some("dll") => {
+                        h.what = HOOK_CALLS[0].1.to_string();
+                        h.action = HOOK_CALLS[0].2.to_string();
+                    }
+                    _ => {}
+                }
+            }
+        } else if h.what == "VirtualProtect (usually a byte patch)" {
+            let Some(m) = r.vp_call.find(&ctx.masked[fi][li]) else {
+                continue;
+            };
+            let Some(rel_open) = ctx.masked[fi][li][m.start()..].find('(') else {
+                continue;
+            };
+            let Some(args) = extract_multiline_call_args(&ctx.files[fi], &ctx.masked[fi], li, m.start() + rel_open) else {
+                continue;
+            };
+            if let Some(first) = args.first() {
+                if ctx.is_dx_vtable_protect(first, f_idx, li, 0) {
+                    h.what = HOOK_CALLS[7].1.to_string();
+                    h.action = HOOK_CALLS[7].2.to_string();
+                }
+            }
+        }
+    }
 }
 
 fn load_var_is_system_dlls(r: &Res, ident: &str, code_text: &str) -> bool {
@@ -825,7 +1927,15 @@ fn load_var_is_system_dlls(r: &Res, ident: &str, code_text: &str) -> bool {
     true
 }
 
-fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preprocess: bool, code_file: bool) -> FileResult {
+fn scan_text(
+    cat: &Catalog,
+    prep: &Prepared,
+    rel: &str,
+    content: &str,
+    preprocess: bool,
+    code_file: bool,
+    cpp_file: bool,
+) -> FileResult {
     let r = res();
     let mut fr = FileResult::default();
     let mut lines = text::splitlines(content);
@@ -935,7 +2045,10 @@ fn scan_text(cat: &Catalog, prep: &Prepared, rel: &str, content: &str, preproces
             fr.game_check = true;
         }
     }
-    fr.binaries = binary_hits_with_builds(rel, &kept, false, code_file.then_some(&prep.pe_timestamps));
+    fr.binaries = binary_hits_full(rel, &kept, false, code_file.then_some(&prep.pe_timestamps), None, None);
+    if cpp_file {
+        fr.cpp_kept = Some(kept);
+    }
     fr
 }
 
@@ -984,7 +2097,7 @@ fn window_asset_only(r: &Res, code: &[(usize, &str)], lo: usize, hi: usize) -> b
 
 /// The other-program and version-pin lines of one file; `resource`: a .rc or assembly file. Same as port_scan.py.
 pub fn binary_hits(rel: &str, content: &str, resource: bool) -> Vec<BinaryHit> {
-    binary_hits_with_builds(rel, content, resource, None)
+    binary_hits_full(rel, content, resource, None, None, None)
 }
 
 pub fn binary_hits_with_builds(
@@ -992,6 +2105,17 @@ pub fn binary_hits_with_builds(
     content: &str,
     resource: bool,
     pe_timestamps: Option<&HashMap<u32, String>>,
+) -> Vec<BinaryHit> {
+    binary_hits_full(rel, content, resource, pe_timestamps, None, None)
+}
+
+fn binary_hits_full(
+    rel: &str,
+    content: &str,
+    resource: bool,
+    pe_timestamps: Option<&HashMap<u32, String>>,
+    rc_dir: Option<&Path>,
+    scan_root: Option<&Path>,
 ) -> Vec<BinaryHit> {
     let r = res();
     let lines = text::splitlines(content);
@@ -1015,7 +2139,11 @@ pub fn binary_hits_with_builds(
                     .map(|c| c[2].to_string())
                     .or_else(|| r.dll_name.captures(line).map(|c| base_name(&c[1])))
                     .unwrap_or_default();
-                if !src_hit && name.is_empty() && window_asset_only(r, &[(*n, *line)], *n, *n) {
+                if !src_hit
+                    && name.is_empty()
+                    && (window_asset_only(r, &[(*n, *line)], *n, *n)
+                        || rc_line_is_non_pe_asset(r, line, rc_dir, scan_root))
+                {
                     continue;
                 }
                 out.push(hit(*n, "embed", name, line));
@@ -1025,7 +2153,7 @@ pub fn binary_hits_with_builds(
     }
     let code_text: String = code.iter().map(|(_, l)| *l).collect::<Vec<_>>().join("\n");
     let writes: Vec<usize> = code.iter().filter(|(_, l)| r.memory_write.is_match(l)).map(|(n, _)| *n).collect();
-    for (n, line) in &code {
+    for (code_idx, (n, line)) in code.iter().enumerate() {
         let mut loaded = false;
         for c in r.load.captures_iter(line) {
             let whole = c.get(0).unwrap();
@@ -1035,7 +2163,9 @@ pub fn binary_hits_with_builds(
             }
             if name.is_none() {
                 if let Some(im) = r.load_ident.captures(&line[whole.start()..]) {
-                    if load_var_is_system_dlls(r, &im[1], &code_text) {
+                    if load_var_is_system_dlls(r, &im[1], &code_text)
+                        || load_sysdir_buf_is_system_dll(r, &im[1], &code, code_idx, whole.start())
+                    {
                         continue;
                     }
                 }
@@ -1142,7 +2272,7 @@ fn embedded(root: &Path) -> (Vec<BinaryHit>, Vec<LeftOut>) {
                 }
             }
             let kept = lines.join("\n");
-            hits.extend(binary_hits(&rel, &kept, true));
+            hits.extend(binary_hits_full(&rel, &kept, true, None, p.parent(), Some(root)));
         } else {
             hits.extend(binary_hits(&rel, &t, true));
         }
@@ -1160,11 +2290,22 @@ pub fn scan(cat: &Catalog, root: &Path, vendor: bool) -> Result<Report> {
     let read: Vec<(&std::path::PathBuf, String, Option<String>)> =
         files.par_iter().map(|p| (p, text::rel(root, p), text::read_lossy(p).ok())).collect();
     let (once, copies, unreadable) = read_once(read);
-    let results: Vec<FileResult> = once
+    let results: Vec<(String, FileResult)> = once
         .par_iter()
         .map(|(p, rel, s)| {
             let ext = text::ext_lower(p);
-            scan_text(cat, &prep, rel, s, PREPROCESSED_EXTS.contains(&ext.as_str()), CODE_EXTS.contains(&ext.as_str()))
+            (
+                rel.clone(),
+                scan_text(
+                    cat,
+                    &prep,
+                    rel,
+                    s,
+                    PREPROCESSED_EXTS.contains(&ext.as_str()),
+                    CODE_EXTS.contains(&ext.as_str()),
+                    CPP_EXTS.contains(&ext.as_str()),
+                ),
+            )
         })
         .collect();
     let mut rep = Report {
@@ -1174,7 +2315,8 @@ pub fn scan(cat: &Catalog, root: &Path, vendor: bool) -> Result<Report> {
         copies,
         ..Default::default()
     };
-    for fr in results {
+    let mut cpp_files: Vec<(String, String)> = Vec::new();
+    for (rel, fr) in results {
         rep.patterns.extend(fr.patterns);
         rep.values.extend(fr.values);
         rep.hooks.extend(fr.hooks);
@@ -1182,7 +2324,11 @@ pub fn scan(cat: &Catalog, root: &Path, vendor: bool) -> Result<Report> {
         rep.game_check |= fr.game_check;
         rep.binaries.extend(fr.binaries);
         rep.left_out.extend(fr.left_out);
+        if let Some(kept) = fr.cpp_kept {
+            cpp_files.push((rel, kept));
+        }
     }
+    reclassify_wrapper_hooks(&cpp_files, &mut rep.hooks);
     let (emb_hits, emb_left_out) = embedded(root);
     rep.binaries.extend(emb_hits);
     rep.left_out.extend(emb_left_out);
@@ -1221,7 +2367,7 @@ fn read_once<P>(mut read: Vec<(P, String, Option<String>)>) -> (Vec<(P, String, 
 /// file named `label`.
 pub fn scan_plain(cat: &Catalog, label: &str, content: &str) -> Report {
     let prep = prepare(cat);
-    let fr = scan_text(cat, &prep, label, content, false, false);
+    let fr = scan_text(cat, &prep, label, content, false, false, false);
     Report {
         root: label.to_string(),
         files: 1,
@@ -1858,6 +3004,173 @@ mod tests {
             .collect();
         assert_eq!(pins, vec![("next_pins.hpp", 5, b.build.as_str())], "{:?}", rep.binaries);
         assert!(binary_line(&rep.binaries[0]).contains("build-pinned game PE timestamp"));
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn rc_non_pe_bin_sysdir_load_and_overlay_hook_wrappers() {
+        let dir = std::env::temp_dir().join(format!("studio-overlay-fp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("res")).unwrap();
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        std::fs::create_dir_all(dir.join("src/core")).unwrap();
+        std::fs::create_dir_all(dir.join("src/overlay")).unwrap();
+
+        // Verified non-PE .bin data assets vs PE/archive/missing/.asi resources.
+        std::fs::write(dir.join("data/pictures.bin"), b"KCBP\x2c\x02\x00\x00data").unwrap();
+        std::fs::write(dir.join("data/allkeys.bin"), b"\xd2\x1d\x00\x00\x01\x00\x00\x00").unwrap();
+        std::fs::write(dir.join("data/hidden_pe.bin"), b"MZ\x90\x00\x03\x00\x00\x00").unwrap();
+        std::fs::write(dir.join("data/packed.bin"), b"PK\x03\x04\x14\x00\x00\x00").unwrap();
+        std::fs::write(dir.join("data/helper.asi"), b"DATA1234").unwrap();
+        std::fs::write(
+            dir.join("res/mod.rc"),
+            "1001 RCDATA \"../data/pictures.bin\"\n\
+             1002 RCDATA \"../data/allkeys.bin\"\n\
+             1003 RCDATA \"../data/missing.bin\"\n\
+             1004 RCDATA \"../data/hidden_pe.bin\"\n\
+             1005 RCDATA \"../data/packed.bin\"\n\
+             1006 RCDATA \"../data/helper.asi\"\n",
+        )
+        .unwrap();
+
+        std::fs::write(
+            dir.join("src/core/OwnedHookInstall.h"),
+            "#pragma once\n\
+             namespace dl_owned_hook {\n\
+             struct Slot { void* target = nullptr; };\n\
+             inline bool Arm(Slot& s, void* target, void* detour, void** orig) {\n\
+               if (MH_CreateHook(target, detour, orig) != MH_OK) return false;\n\
+               return true;\n\
+             }\n\
+             inline bool ArmGame(Slot& s, void* target, void* detour, void** orig) {\n\
+               if (MH_CreateHook(target, detour, orig) != MH_OK) return false;\n\
+               return true;\n\
+             }\n\
+             inline bool UnusedArm(void* target) {\n\
+               return MH_CreateHook(target, nullptr, nullptr) == MH_OK;\n\
+             }\n\
+             }\n",
+        )
+        .unwrap();
+
+        std::fs::write(
+            dir.join("src/overlay/DlOverlay.cpp"),
+            "#include <windows.h>\n\
+             const wchar_t* kXiDlls[3] = { L\"xinput1_4.dll\", L\"xinput1_3.dll\", L\"xinput9_1_0.dll\" };\n\
+             void load_sys() {\n\
+               wchar_t sys[MAX_PATH]; const UINT n = GetSystemDirectoryW(sys, MAX_PATH);\n\
+               if (n) { wcscat_s(sys, L\"\\\\dxgi.dll\"); LoadLibraryW(sys); }\n\
+               wchar_t sys3[MAX_PATH]; GetSystemDirectoryW(sys3, MAX_PATH);\n\
+               wcscat_s(sys3, MAX_PATH, L\"\\\\d3d12.dll\"); LoadLibraryW(sys3);\n\
+               wchar_t bad1[MAX_PATH]; GetSystemDirectoryW(bad1, MAX_PATH);\n\
+               wcscat_s(bad1, L\"\\\\custom_mod.dll\"); LoadLibraryW(bad1);\n\
+               wchar_t bad2[MAX_PATH]; GetSystemDirectoryW(bad2, MAX_PATH);\n\
+               wcscat_s(bad2, other_var); LoadLibraryW(bad2);\n\
+               wchar_t bad3[MAX_PATH]; GetSystemDirectoryW(bad3, MAX_PATH);\n\
+               wcscat_s(bad3, L\"\\\\dxgi.dll\"); wcscpy_s(bad3, evil); LoadLibraryW(bad3);\n\
+             }\n\
+             static bool PatchVtableSlotUnlocked(void** vt, int index, void* fn, void** orig) {\n\
+               DWORD old = 0;\n\
+               if (!VirtualProtect(&vt[index], sizeof(void*), PAGE_READWRITE, &old)) return false;\n\
+               VirtualProtect(&vt[index], sizeof(void*), old, &old);\n\
+               return true;\n\
+             }\n\
+             bool PatchVtableSlot(void** vt, int index, void* fn, void** orig) {\n\
+               return PatchVtableSlotUnlocked(vt, index, fn, orig);\n\
+             }\n\
+             bool PatchFactoryVtable(IDXGIFactory2* factory) {\n\
+               IDXGIFactory2* v2 = factory;\n\
+               void** vt = *reinterpret_cast<void***>(v2);\n\
+               return PatchVtableSlot(vt, 15, nullptr, nullptr);\n\
+             }\n\
+             static bool PatchGameVtable(void** vt, int index, void* fn) {\n\
+               DWORD old = 0;\n\
+               return VirtualProtect(&vt[index], sizeof(void*), PAGE_READWRITE, &old) != 0;\n\
+             }\n\
+             void patch_actor(void* actor) {\n\
+               void** vt = *reinterpret_cast<void***>(actor);\n\
+               PatchGameVtable(vt, 3, nullptr);\n\
+             }\n\
+             bool HookOneExport(HMODULE m, const char* api) {\n\
+               void* p = reinterpret_cast<void*>(GetProcAddress(m, api));\n\
+               return dl_owned_hook::Arm(g_slot, p, nullptr, nullptr);\n\
+             }\n\
+             bool HookFactoryExportsFor(HMODULE m) { return HookOneExport(m, \"CreateDXGIFactory2\"); }\n\
+             void InstallFactoryHooks() {\n\
+               if (HMODULE m = GetModuleHandleW(L\"dxgi.dll\")) HookFactoryExportsFor(m);\n\
+               if (HMODULE m = GetModuleHandleW(L\"sl.interposer.dll\")) HookFactoryExportsFor(m);\n\
+             }\n\
+             bool ArmProbeHook(int slot, void* target) {\n\
+               return dl_owned_hook::Arm(g_slot, target, nullptr, nullptr);\n\
+             }\n\
+             void HookPresentClass(IDXGISwapChain* sc) {\n\
+               void** vt = *reinterpret_cast<void***>(sc);\n\
+               IDXGISwapChain1* sc1 = nullptr;\n\
+               void* pP = vt[8];\n\
+               void* pP1 = sc1 ? (*reinterpret_cast<void***>(sc1))[22] : nullptr;\n\
+               ArmProbeHook(0, pP);\n\
+               ArmProbeHook(1, pP1);\n\
+             }\n\
+             void InstallInputHooks() {\n\
+               for (int i = 0; i < 3; ++i) {\n\
+                 HMODULE m = GetModuleHandleW(kXiDlls[i]);\n\
+                 FARPROC p = GetProcAddress(m, \"XInputGetState\");\n\
+                 dl_owned_hook::Arm(g_slot, reinterpret_cast<void*>(p), nullptr, nullptr);\n\
+               }\n\
+               auto armInput = [](void* target) { return dl_owned_hook::Arm(g_slot, target, nullptr, nullptr); };\n\
+               if (HMODULE u32 = GetModuleHandleW(L\"user32.dll\")) {\n\
+                 if (void* p = reinterpret_cast<void*>(GetProcAddress(u32, \"GetAsyncKeyState\"))) armInput(p);\n\
+               }\n\
+               dl_owned_hook::ArmGame(g_slot, (void*)(base + 0x1234), nullptr, nullptr);\n\
+             }\n",
+        )
+        .unwrap();
+
+        let cat = Catalog::embedded().unwrap();
+        let rep = scan(&cat, &dir, false).unwrap();
+
+        // Only missing/PE/archive/.asi .rc lines flag (lines 3, 4, 5, 6); pictures.bin and allkeys.bin are skipped.
+        let embeds: Vec<_> = rep.binaries.iter().filter(|b| b.kind == "embed").map(|b| b.line).collect();
+        assert_eq!(embeds, vec![3, 4, 5, 6], "{:?}", rep.binaries);
+
+        // SystemDirectoryW + system DLL appends are skipped; bad1, bad2, bad3 still flag (lines 9, 11, 13).
+        let loads: Vec<_> = rep.binaries.iter().filter(|b| b.kind == "load").map(|b| b.line).collect();
+        assert_eq!(loads, vec![9, 11, 13], "{:?}", rep.binaries);
+
+        // Wrapper classification: Arm -> DirectX (non-game), ArmGame & UnusedArm stay MinHook function hook;
+        // PatchVtableSlotUnlocked VirtualProtect -> DirectX, PatchGameVtable VirtualProtect stays VirtualProtect.
+        let owned_hooks: Vec<_> = rep
+            .hooks
+            .iter()
+            .filter(|h| h.file.replace('\\', "/").ends_with("OwnedHookInstall.h"))
+            .map(|h| (h.line, h.what.as_str()))
+            .collect();
+        assert_eq!(
+            owned_hooks,
+            vec![
+                (5, "DirectX Present / swap chain hook"),
+                (9, "MinHook function hook"),
+                (13, "MinHook function hook"),
+            ],
+            "{:?}",
+            owned_hooks
+        );
+        let vp_hooks: Vec<_> = rep
+            .hooks
+            .iter()
+            .filter(|h| h.file.replace('\\', "/").ends_with("DlOverlay.cpp") && (h.line == 17 || h.line == 18 || h.line == 31))
+            .map(|h| (h.line, h.what.as_str()))
+            .collect();
+        assert_eq!(
+            vp_hooks,
+            vec![
+                (17, "DirectX Present / swap chain hook"),
+                (18, "DirectX Present / swap chain hook"),
+                (31, "VirtualProtect (usually a byte patch)"),
+            ],
+            "{:?}",
+            vp_hooks
+        );
         std::fs::remove_dir_all(dir).ok();
     }
 }

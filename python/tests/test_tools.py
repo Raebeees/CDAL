@@ -1591,6 +1591,147 @@ def test_port_scan_dual_build_rc_arrays_packaging_and_proc_hooks(tmp_path):
     ], hooks
 
 
+def _overlay_fp_mod(root: Path) -> None:
+    (root / "res").mkdir(parents=True)
+    (root / "data").mkdir(parents=True)
+    (root / "src" / "core").mkdir(parents=True)
+    (root / "src" / "overlay").mkdir(parents=True)
+    (root / "data" / "pictures.bin").write_bytes(b"KCBP\x2c\x02\x00\x00data")
+    (root / "data" / "allkeys.bin").write_bytes(b"\xd2\x1d\x00\x00\x01\x00\x00\x00")
+    (root / "data" / "hidden_pe.bin").write_bytes(b"MZ\x90\x00\x03\x00\x00\x00")
+    (root / "data" / "packed.bin").write_bytes(b"PK\x03\x04\x14\x00\x00\x00")
+    (root / "data" / "helper.asi").write_bytes(b"DATA1234")
+    (root / "res" / "mod.rc").write_text(
+        '1001 RCDATA "../data/pictures.bin"\n'
+        '1002 RCDATA "../data/allkeys.bin"\n'
+        '1003 RCDATA "../data/missing.bin"\n'
+        '1004 RCDATA "../data/hidden_pe.bin"\n'
+        '1005 RCDATA "../data/packed.bin"\n'
+        '1006 RCDATA "../data/helper.asi"\n',
+        encoding="utf-8",
+    )
+    (root / "src" / "core" / "OwnedHookInstall.h").write_text(
+        "#pragma once\n"
+        "namespace dl_owned_hook {\n"
+        "struct Slot { void* target = nullptr; };\n"
+        "inline bool Arm(Slot& s, void* target, void* detour, void** orig) {\n"
+        "  if (MH_CreateHook(target, detour, orig) != MH_OK) return false;\n"
+        "  return true;\n"
+        "}\n"
+        "inline bool ArmGame(Slot& s, void* target, void* detour, void** orig) {\n"
+        "  if (MH_CreateHook(target, detour, orig) != MH_OK) return false;\n"
+        "  return true;\n"
+        "}\n"
+        "inline bool UnusedArm(void* target) {\n"
+        "  return MH_CreateHook(target, nullptr, nullptr) == MH_OK;\n"
+        "}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (root / "src" / "overlay" / "DlOverlay.cpp").write_text(
+        "#include <windows.h>\n"
+        'const wchar_t* kXiDlls[3] = { L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll" };\n'
+        "void load_sys() {\n"
+        "  wchar_t sys[MAX_PATH]; const UINT n = GetSystemDirectoryW(sys, MAX_PATH);\n"
+        '  if (n) { wcscat_s(sys, L"\\\\dxgi.dll"); LoadLibraryW(sys); }\n'
+        "  wchar_t sys3[MAX_PATH]; GetSystemDirectoryW(sys3, MAX_PATH);\n"
+        '  wcscat_s(sys3, MAX_PATH, L"\\\\d3d12.dll"); LoadLibraryW(sys3);\n'
+        "  wchar_t bad1[MAX_PATH]; GetSystemDirectoryW(bad1, MAX_PATH);\n"
+        '  wcscat_s(bad1, L"\\\\custom_mod.dll"); LoadLibraryW(bad1);\n'
+        "  wchar_t bad2[MAX_PATH]; GetSystemDirectoryW(bad2, MAX_PATH);\n"
+        "  wcscat_s(bad2, other_var); LoadLibraryW(bad2);\n"
+        "  wchar_t bad3[MAX_PATH]; GetSystemDirectoryW(bad3, MAX_PATH);\n"
+        '  wcscat_s(bad3, L"\\\\dxgi.dll"); wcscpy_s(bad3, evil); LoadLibraryW(bad3);\n'
+        "}\n"
+        "static bool PatchVtableSlotUnlocked(void** vt, int index, void* fn, void** orig) {\n"
+        "  DWORD old = 0;\n"
+        "  if (!VirtualProtect(&vt[index], sizeof(void*), PAGE_READWRITE, &old)) return false;\n"
+        "  VirtualProtect(&vt[index], sizeof(void*), old, &old);\n"
+        "  return true;\n"
+        "}\n"
+        "bool PatchVtableSlot(void** vt, int index, void* fn, void** orig) {\n"
+        "  return PatchVtableSlotUnlocked(vt, index, fn, orig);\n"
+        "}\n"
+        "bool PatchFactoryVtable(IDXGIFactory2* factory) {\n"
+        "  IDXGIFactory2* v2 = factory;\n"
+        "  void** vt = *reinterpret_cast<void***>(v2);\n"
+        "  return PatchVtableSlot(vt, 15, nullptr, nullptr);\n"
+        "}\n"
+        "static bool PatchGameVtable(void** vt, int index, void* fn) {\n"
+        "  DWORD old = 0;\n"
+        "  return VirtualProtect(&vt[index], sizeof(void*), PAGE_READWRITE, &old) != 0;\n"
+        "}\n"
+        "void patch_actor(void* actor) {\n"
+        "  void** vt = *reinterpret_cast<void***>(actor);\n"
+        "  PatchGameVtable(vt, 3, nullptr);\n"
+        "}\n"
+        "bool HookOneExport(HMODULE m, const char* api) {\n"
+        "  void* p = reinterpret_cast<void*>(GetProcAddress(m, api));\n"
+        "  return dl_owned_hook::Arm(g_slot, p, nullptr, nullptr);\n"
+        "}\n"
+        'bool HookFactoryExportsFor(HMODULE m) { return HookOneExport(m, "CreateDXGIFactory2"); }\n'
+        "void InstallFactoryHooks() {\n"
+        '  if (HMODULE m = GetModuleHandleW(L"dxgi.dll")) HookFactoryExportsFor(m);\n'
+        '  if (HMODULE m = GetModuleHandleW(L"sl.interposer.dll")) HookFactoryExportsFor(m);\n'
+        "}\n"
+        "bool ArmProbeHook(int slot, void* target) {\n"
+        "  return dl_owned_hook::Arm(g_slot, target, nullptr, nullptr);\n"
+        "}\n"
+        "void HookPresentClass(IDXGISwapChain* sc) {\n"
+        "  void** vt = *reinterpret_cast<void***>(sc);\n"
+        "  IDXGISwapChain1* sc1 = nullptr;\n"
+        "  void* pP = vt[8];\n"
+        "  void* pP1 = sc1 ? (*reinterpret_cast<void***>(sc1))[22] : nullptr;\n"
+        "  ArmProbeHook(0, pP);\n"
+        "  ArmProbeHook(1, pP1);\n"
+        "}\n"
+        "void InstallInputHooks() {\n"
+        "  for (int i = 0; i < 3; ++i) {\n"
+        "    HMODULE m = GetModuleHandleW(kXiDlls[i]);\n"
+        '    FARPROC p = GetProcAddress(m, "XInputGetState");\n'
+        "    dl_owned_hook::Arm(g_slot, reinterpret_cast<void*>(p), nullptr, nullptr);\n"
+        "  }\n"
+        "  auto armInput = [](void* target) { return dl_owned_hook::Arm(g_slot, target, nullptr, nullptr); };\n"
+        '  if (HMODULE u32 = GetModuleHandleW(L"user32.dll")) {\n'
+        '    if (void* p = reinterpret_cast<void*>(GetProcAddress(u32, "GetAsyncKeyState"))) armInput(p);\n'
+        "  }\n"
+        "  dl_owned_hook::ArmGame(g_slot, (void*)(base + 0x1234), nullptr, nullptr);\n"
+        "}\n",
+        encoding="utf-8",
+    )
+
+
+def test_port_scan_rc_non_pe_bin_sysdir_load_and_overlay_wrappers(tmp_path):
+    from cdal_tools import port_scan
+
+    _overlay_fp_mod(tmp_path)
+    db = sourcedb.load(REPO / "db")
+    rep = port_scan.scan(db, tmp_path)
+
+    embeds = [b.line for b in rep.binaries if b.kind == "embed"]
+    assert embeds == [3, 4, 5, 6], rep.binaries
+
+    loads = [b.line for b in rep.binaries if b.kind == "load"]
+    assert loads == [9, 11, 13], rep.binaries
+
+    owned = [(h.line, h.what) for h in rep.hooks if h.file.replace("\\", "/").endswith("OwnedHookInstall.h")]
+    assert owned == [
+        (5, "DirectX Present / swap chain hook"),
+        (9, "MinHook function hook"),
+        (13, "MinHook function hook"),
+    ], owned
+
+    vps = [
+        (h.line, h.what) for h in rep.hooks
+        if h.file.replace("\\", "/").endswith("DlOverlay.cpp") and h.line in (17, 18, 31)
+    ]
+    assert vps == [
+        (17, "DirectX Present / swap chain hook"),
+        (18, "DirectX Present / swap chain hook"),
+        (31, "VirtualProtect (usually a byte patch)"),
+    ], vps
+
+
 # --- Nexus Mods library -------------------------------------------------------------------------------
 
 class _FakeNexus:

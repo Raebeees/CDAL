@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **CDAL Studio & `port-scan` overlay and `.rc` data false positives ([PF-169](docs/pitfalls/README.md#pf-169-studio-check-and-port-scan-flagged-rc-data-bins-sysdir-dxgi-loads-and-overlay-hook-wrappers))**: Fixed Studio `Check` and `port-scan` flagging on-disk non-PE/non-archive `.rc` `RCDATA` data files (such as `.bin` icon/image packs), `GetSystemDirectory` + `wcscat_s`/`strcat_s` loads of Windows/graphics system DLLs (plus `sl.interposer.dll`), and cross-file `MH_CreateHook` / `VirtualProtect` overlay helpers whose callers target only Windows/graphics DLL exports or DirectX/DXGI COM vtables.
 - **Database (`6589`-`6669`)**: Added 81 offline-verified IDs across `1.0.0.3999`, `1.0.0.4014`, and `1.0.0.4084` (two agreeing independent runs, game-code proofs, and pre-0.8 fallbacks) promoting Crimson FastLoad's build-pinned sites and offsets to CDAL IDs:
   - Startup & `LoadingManager` (`6589`-`6601`): `LoadingManager::SequenceId`, `SequencePhase`, stage 4/10/21 sequence wait and stage 13/16 terrain wait sites, `StartupTelemetry::Upload`, and the five startup `Sleep` poll return sites (`VirtualServerWaitAsync`, `LauncherSplash`, `StartupHandshake` stages 1/2, `StartupJobQueue`).
   - Engine & `FrameLoop` (`6602`-`6611`): `ClientActorManager` and streaming microsecond budgets, `ClientActorManager::LoginCompletePerFrameEnable`, `EngineVariable::SetFloat`/`SetBool`/`SetInt32`, `FrameLoop::Update_AntiLagCall`, and `FrameTimer::GetCutSceneFastForwardSpeed`.

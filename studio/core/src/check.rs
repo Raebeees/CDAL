@@ -2516,4 +2516,66 @@ mod tests {
         assert_eq!(r2.items.iter().find(|i| i.id == "hooks").map(|i| i.state), Some(State::Fail), "{:?}", r2.items);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn overlay_wrappers_rc_data_bins_and_sysdir_dxgi_pass_check() {
+        let cat = Catalog::embedded().unwrap();
+        let dir = std::env::temp_dir().join(format!("studio-check-overlay-fp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("res")).unwrap();
+        std::fs::create_dir_all(dir.join("data")).unwrap();
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("data/pictures.bin"), b"KCBP\x2c\x02\x00\x00img").unwrap();
+        std::fs::write(dir.join("res/mod.rc"), "1001 RCDATA \"../data/pictures.bin\"\n").unwrap();
+        std::fs::write(
+            dir.join("CMakeLists.txt"),
+            "target_compile_definitions(m PRIVATE CDAL_SHARED)\ntarget_link_libraries(m PRIVATE \"${SDK}/lib/cdal.lib\")\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("src/OwnedHookInstall.h"),
+            "namespace dl_owned_hook {\n\
+             inline bool Arm(void* target, void* detour, void** orig) {\n\
+               return MH_CreateHook(target, detour, orig) == MH_OK;\n\
+             }\n\
+             }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("src/main.cpp"),
+            "static bool in_game_process();\n\
+             BOOL WINAPI DllMain(HINSTANCE, DWORD r, LPVOID) {\n\
+               if (r == DLL_PROCESS_ATTACH && in_game_process()) CreateThread(nullptr, 0, nullptr, nullptr, 0, nullptr);\n\
+               return TRUE;\n\
+             }\n\
+             static bool PatchVtableSlot(void** vt, int i, void* fn) {\n\
+               DWORD old = 0;\n\
+               if (!VirtualProtect(&vt[i], sizeof(void*), PAGE_READWRITE, &old)) return false;\n\
+               VirtualProtect(&vt[i], sizeof(void*), old, &old);\n\
+               return true;\n\
+             }\n\
+             void setup_overlay(IDXGISwapChain* sc, IDXGIFactory2* fac) {\n\
+               MH_Initialize();\n\
+               wchar_t sys[MAX_PATH]; if (GetSystemDirectoryW(sys, MAX_PATH)) { wcscat_s(sys, L\"\\\\dxgi.dll\"); LoadLibraryW(sys); }\n\
+               void** fvt = *reinterpret_cast<void***>(fac);\n\
+               PatchVtableSlot(fvt, 15, nullptr);\n\
+               void** svt = *reinterpret_cast<void***>(sc);\n\
+               dl_owned_hook::Arm(svt[8], nullptr, nullptr);\n\
+             }\n\
+             void start() {\n\
+               if (!cdal::init()) log(cdal::last_error());\n\
+               std::string m;\n\
+               if (!cdal::require({ids::WorldSystem::sInstance}, &m)) return;\n\
+               g.install(ids::WorldSystem::sInstance, &f, {\"My Mod\", 0}, &err);\n\
+             }\n\
+             FunctionHook<F> g;\n",
+        )
+        .unwrap();
+
+        let r = run(&cat, &dir).unwrap();
+        assert_eq!(r.items.iter().find(|i| i.id == "hooks").map(|i| i.state), Some(State::Ok), "{:?}", r.items);
+        assert!(r.items.iter().all(|i| i.id != "binaries"), "{:?}", r.items);
+        assert_eq!(r.verdict, "fully", "{:?}", r.left);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

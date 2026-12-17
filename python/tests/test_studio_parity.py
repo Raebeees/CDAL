@@ -163,3 +163,21 @@ def test_pinned_addresses_code_and_scan_parity(tmp_path, capsys):
     ).stdout.strip()
     assert rs_code == py_code and '"pinned_addresses":true' in py_code
 
+
+def test_overlay_wrappers_rc_non_pe_and_sysdir_parity(tmp_path):
+    """PF-169: Python port-scan and Rust cdal-studio scan agree on non-PE .rc data bins,
+    GetSystemDirectory+append system DLL loads, and non-game hook/vtable wrappers."""
+    from test_tools import _overlay_fp_mod
+
+    _overlay_fp_mod(tmp_path)
+    norm = _norm()
+    py = norm(json.loads(port_scan.to_json(port_scan.scan(sourcedb.load(ROOT / "db"), str(tmp_path)))))
+    rs = norm(json.loads(subprocess.run(
+        [str(EXE), "scan", str(tmp_path), "--json", "--catalog", str(ROOT / "docs" / "reference" / "ids.json")],
+        check=True, capture_output=True, text=True, encoding="utf-8",
+    ).stdout))
+    assert rs == py
+    assert [b[1] for b in py["binaries"] if b[2] == "embed"] == [3, 4, 5, 6]
+    assert [b[1] for b in py["binaries"] if b[2] == "load"] == [9, 11, 13]
+
+

@@ -179,7 +179,7 @@ Studio checks AGENTS.md's "Done means" list against your source when you open th
 - No game address, RVA or byte pattern is left.
 - Every game hook and patch goes through `cdal::hooks` (Win32 and DirectX hooks may stay), and no MinHook, SafetyHook or Detours is left in the build.
 - The build defines `CDAL_SHARED`, links `cdal.lib` and doesn't ship `cdal.dll`.
-- No other program is left unported, and no check of the game's file hash or version is left.
+- No other program is left unported (verified non-PE `.rc` data assets and Windows/graphics DLL loads don't count), and no check of the game's file hash or version is left.
 
 At the top, Check shows **Fully ported** or **Partly ported** with what's left (IDs waiting for a value with **Request it**, unported programs, site-pack work, disabled features) plus non-blocking `cdal-port-handover.md` agent notes. Red lines override a "fully ported" handover.
 

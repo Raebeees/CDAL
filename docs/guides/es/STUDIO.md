@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 2149bc5c -->
+<!-- translated from STUDIO.md @ bf9b7803 -->
 # CDAL Studio: porta o empieza un mod en una sola ventana
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -182,7 +182,7 @@ Studio comprueba la lista «Done means» de AGENTS.md contra tu código cuando a
 - No queda ninguna dirección del juego, RVA ni patrón de bytes.
 - Cada hook y parche del juego pasa por `cdal::hooks` (los hooks de Win32 y DirectX pueden quedarse), y no queda MinHook, SafetyHook ni Detours en la compilación.
 - La compilación define `CDAL_SHARED`, enlaza `cdal.lib` y no incluye `cdal.dll`.
-- No queda ningún otro programa sin portar ni ninguna comprobación del hash o la versión del archivo del juego.
+- No queda ningún otro programa sin portar (los recursos de datos `.rc` no PE verificados y las cargas de DLL de Windows o gráficos no cuentan), ni ninguna comprobación del hash o la versión del archivo del juego.
 
 Arriba, Comprobar muestra **Portado por completo** o **Portado en parte** con lo que falta (ID que esperan un valor con **Pedirla**, programas sin portar, trabajo del paquete de direcciones, funciones desactivadas) y notas no bloqueantes del agente en `cdal-port-handover.md`. Las líneas rojas prevalecen sobre una entrega marcada como «totalmente portada».
 

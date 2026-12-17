@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 2149bc5c -->
+<!-- translated from STUDIO.md @ bf9b7803 -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -182,7 +182,7 @@ Studio prüft die „Done means“-Liste aus AGENTS.md gegen deinen Quellcode, w
 - Keine Spieladresse, kein RVA und kein Bytemuster ist übrig.
 - Jeder Spiel-Hook und Patch geht über `cdal::hooks` (Win32- und DirectX-Hooks dürfen bleiben), und kein MinHook, SafetyHook oder Detours ist im Build übrig.
 - Der Build definiert `CDAL_SHARED`, linkt `cdal.lib` und liefert keine `cdal.dll` mit.
-- Kein anderes Programm bleibt unportiert, und keine Prüfung des Hashs oder der Version der Spieldatei bleibt übrig.
+- Kein anderes Programm bleibt unportiert (geprüfte Nicht-PE-`.rc`-Datendateien und Windows-/Grafik-DLL-Ladevorgänge zählen nicht), und keine Prüfung des Hashs oder der Version der Spieldatei bleibt übrig.
 
 Oben zeigt Prüfen **Vollständig portiert** oder **Teilweise portiert** mit dem, was noch fehlt (IDs, die auf einen Wert warten mit **Anfordern**, unportierte Programme, Adresspaket-Arbeit, deaktivierte Funktionen), sowie nicht blockierende Agenten-Hinweise aus `cdal-port-handover.md`. Rote Zeilen überstimmen eine „vollständig portiert“-Übergabe.
 
